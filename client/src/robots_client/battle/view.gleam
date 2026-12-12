@@ -8,16 +8,28 @@ import lustre/element.{type Element}
 import lustre/element/html
 import robots/meta/blueprint
 import robots/rules/scale.{type Scale}
-import robots_client/battle/board as battle_view
+import robots_client/battle/board/narrow
+import robots_client/battle/board/wide
 import robots_client/battle/model.{
   type Battle, type Msg, type Report, Continue, Play,
 }
+import robots_client/battle/scene
+import robots_client/common/layout.{type Layout, Narrow, Wide}
 import robots_client/common/ui.{button_class, text}
-import robots_client/common/wording.{part_line}
+import robots_client/common/wording.{bar, part_line}
 
-pub fn view_battle(b: Battle, s: Scale, now: Int) -> Element(Msg) {
-  let banner = text("dim", "[1-9] play a card")
-  battle_view.view(b.game, s, now, banner, Play)
+/// The battle, laid out for the screen: both boards draw the same scene.
+pub fn view_battle(
+  b: Battle,
+  s: Scale,
+  now: Int,
+  layout: Layout,
+) -> Element(Msg) {
+  let scene = scene.of(b.game, s, now)
+  case layout {
+    Wide -> wide.view(scene, s, Play)
+    Narrow -> narrow.view(scene, s, Play)
+  }
 }
 
 pub fn view_report(r: Report, s: Scale) -> Element(Msg) {
@@ -27,7 +39,7 @@ pub fn view_report(r: Report, s: Scale) -> Element(Msg) {
       let #(name, before, after, max) = entry
       "  "
       <> string.pad_end(name, 12, " ")
-      <> battle_view.bar(after, max, 20)
+      <> bar(after, max, 20)
       <> " "
       <> hp(before)
       <> " → "
@@ -73,7 +85,7 @@ pub fn view_report(r: Report, s: Scale) -> Element(Msg) {
     text(
       "foe",
       "ENEMY  "
-        <> battle_view.bar(r.enemy_hp, r.enemy_max_hp, 20)
+        <> bar(r.enemy_hp, r.enemy_max_hp, 20)
         <> " "
         <> hp(r.enemy_hp)
         <> "/"

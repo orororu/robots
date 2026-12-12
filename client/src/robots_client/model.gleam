@@ -7,6 +7,7 @@ import gleam/option.{type Option, None}
 import robots/meta/profile.{type Profile}
 import robots/rules/scale.{type Scale}
 import robots/run/state.{type Run}
+import robots_client/common/layout.{type Layout}
 import robots_client/battle/model.{type Combat} as battle_model
 import robots_client/garage/model.{type Garage} as garage_model
 import robots_client/hangar/model.{type Hangar} as hangar_model
@@ -31,6 +32,8 @@ pub type Model {
     garage: Garage,
     combat: Combat,
     scale: Scale,
+    /// How the screen is laid out: from its width, kept up to date.
+    layout: Layout,
     now: Int,
     flash: String,
     flash_until: Int,
@@ -40,6 +43,8 @@ pub type Model {
 pub type Msg {
   Frame(now: Int)
   KeyDown(key: String)
+  /// The window's new width.
+  Resized(width: Int)
   MenuMsg(menu_model.Msg)
   MapMsg(map_model.Msg)
   HangarMsg(hangar_model.Msg)
@@ -52,6 +57,7 @@ pub fn new_model(
   run: Run,
   profile: Profile,
   hangar: Option(Hangar),
+  layout: Layout,
   now: Int,
 ) -> Model {
   Model(
@@ -63,6 +69,7 @@ pub fn new_model(
     garage: garage_model.new_garage(),
     combat: battle_model.new_combat(run),
     scale: scale.default(),
+    layout:,
     now:,
     flash: "",
     flash_until: 0,

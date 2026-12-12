@@ -70,33 +70,7 @@ pub fn view(
   charge charge: Option(Charge),
 ) -> Element(msg) {
   let role = role(c)
-  let shown = scale.value(s, current)
-  let printed = scale.value(s, c.value)
-  let value = case shown == printed {
-    True -> int.to_string(shown)
-    False -> int.to_string(shown) <> " (" <> int.to_string(printed) <> ")"
-  }
-  let value_line = case c.target {
-    card.Launch(drone) -> "launches a " <> string.lowercase(drone.name)
-    card.Burn(_) -> "burns a card at 0"
-    card.NoEffect -> "does nothing"
-    _ -> value
-  }
-  let classes =
-    "cardbox "
-    <> role_class(role)
-    <> case dim {
-      True -> " dim"
-      False -> ""
-    }
-    <> case on_click {
-      Some(_) -> " clickable"
-      None -> ""
-    }
-  let events = case on_click {
-    Some(msg) -> [event.on_click(msg)]
-    None -> []
-  }
+  let classes = classes("cardbox " <> role_class(role), dim, on_click)
   let extras =
     list.flatten([
       case card.has_trait(c, card.Once) {
@@ -108,7 +82,7 @@ pub fn view(
         Error(Nil) -> []
       },
     ])
-  html.div([attribute.class(classes), ..events], [
+  html.div([attribute.class(classes), ..events(on_click)], [
     html.div([attribute.class("cardhead")], [
       html.span([attribute.class("cardrole")], [
         element.text(case key {
@@ -121,7 +95,9 @@ pub fn view(
       ]),
     ]),
     html.div([attribute.class("cardname clamp2")], [element.text(c.name)]),
-    html.div([attribute.class("cardvalue")], [element.text(value_line)]),
+    html.div([attribute.class("cardvalue")], [
+      element.text(value_line(s, c, current)),
+    ]),
     html.div([attribute.class("cardtarget clamp2")], [
       element.text(target_text(c)),
     ]),
@@ -139,6 +115,69 @@ pub fn view(
       None -> []
     }
   ])
+}
+
+/// A small card for a narrow screen: its key, cost, name, value, what it
+/// hits and the charge bar; its color gives its role, and tags are left out.
+pub fn mini(
+  s: Scale,
+  c: Card,
+  current current: Float,
+  key key: String,
+  dim dim: Bool,
+  on_click on_click: Option(msg),
+  charge charge: Charge,
+) -> Element(msg) {
+  let classes = classes("cardbox mini " <> role_class(role(c)), dim, on_click)
+  html.div([attribute.class(classes), ..events(on_click)], [
+    html.div([attribute.class("cardhead")], [
+      html.span([attribute.class("cardrole")], [element.text(key)]),
+      html.span([attribute.class("cardcost")], [
+        element.text("⚡" <> int.to_string(scale.cost(s, c.cost))),
+      ]),
+    ]),
+    html.div([attribute.class("cardname clamp2")], [element.text(c.name)]),
+    html.div([attribute.class("cardvalue")], [
+      element.text(value_line(s, c, current)),
+    ]),
+    html.div([attribute.class("cardtarget clamp2")], [
+      element.text(target_text(c)),
+    ]),
+    charge_bar(c.cost, charge),
+  ])
+}
+
+/// The value now, with the printed one if it differs: "9 (8)"; or what the
+/// card does if it has no value.
+fn value_line(s: Scale, c: Card, current: Float) -> String {
+  let shown = scale.value(s, current)
+  let printed = scale.value(s, c.value)
+  case c.target {
+    card.Launch(drone) -> "launches a " <> string.lowercase(drone.name)
+    card.Burn(_) -> "burns a card at 0"
+    card.NoEffect -> "does nothing"
+    _ if shown == printed -> int.to_string(shown)
+    _ -> int.to_string(shown) <> " (" <> int.to_string(printed) <> ")"
+  }
+}
+
+fn classes(base: String, dim: Bool, on_click: Option(msg)) -> String {
+  base
+  <> case dim {
+    True -> " dim"
+    False -> ""
+  }
+  <> case on_click {
+    Some(_) -> " clickable"
+    None -> ""
+  }
+}
+
+fn events(on_click: Option(msg)) -> List(attribute.Attribute(msg)) {
+  case on_click {
+    Some(msg) -> [event.on_click(msg)]
+    None -> []
+  }
 }
 
 /// A bar filling toward the card's cost, and how long until it's full.

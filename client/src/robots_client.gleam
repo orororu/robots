@@ -25,6 +25,7 @@ import robots/run/state
 import robots_client/battle/prebattle.{view_prebattle}
 import robots_client/battle/view.{view_battle, view_report} as _
 import robots_client/common/browser
+import robots_client/common/layout
 import robots_client/common/styles.{css}
 import robots_client/garage/shop.{view_shop}
 import robots_client/garage/view.{view_of} as _
@@ -36,7 +37,7 @@ import robots_client/menu/model.{Menu} as _
 import robots_client/menu/view.{view_menu} as _
 import robots_client/model.{
   type Model, type Msg, BattleMsg, Frame, GarageMsg, HangarMsg, KeyDown, MapMsg,
-  MenuMsg, Model, frame_ms, new_model,
+  MenuMsg, Model, Resized, frame_ms, new_model,
 }
 import robots_client/update.{update}
 
@@ -51,6 +52,7 @@ fn init(_: Nil) -> #(Model, Effect(Msg)) {
     effect.from(fn(dispatch) {
       browser.every(frame_ms, fn() { dispatch(Frame(browser.now())) })
       browser.on_keydown(fn(key) { dispatch(KeyDown(key)) })
+      browser.on_resize(fn(width) { dispatch(Resized(width)) })
     })
   let profile =
     profile.decode(browser.load_profile()) |> result.unwrap(profile.new())
@@ -60,6 +62,7 @@ fn init(_: Nil) -> #(Model, Effect(Msg)) {
         state.new(browser.random_seed()),
         profile,
         None,
+        layout.for_width(browser.viewport_width()),
         browser.now(),
       ),
       menu: Some(Menu(
@@ -97,7 +100,7 @@ fn view_screen(model: Model) -> Element(Msg) {
       |> element.map(HangarMsg)
     _, _, Some(r), _ -> view_report(r, model.scale) |> element.map(BattleMsg)
     _, _, _, Some(b) ->
-      view_battle(b, model.scale, model.now) |> element.map(BattleMsg)
+      view_battle(b, model.scale, model.now, model.layout) |> element.map(BattleMsg)
     None, None, None, None ->
       case model.run.phase {
         state.Over ->

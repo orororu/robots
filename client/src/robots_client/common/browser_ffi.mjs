@@ -61,3 +61,13 @@ export function saveRun(text) {
     // Not kept: storage is unavailable.
   }
 }
+
+// The window's width in CSS pixels, and a callback when it changes (a phone
+// turned, a window resized).
+export function viewportWidth() {
+  return window.innerWidth;
+}
+
+export function onResize(callback) {
+  window.addEventListener("resize", () => callback(window.innerWidth));
+}

@@ -12,6 +12,7 @@ import robots/run/state.{type Run}
 import robots_client/battle/model.{Combat, Continue, Play, default_order} as battle_model
 import robots_client/battle/update.{Env} as battle_update
 import robots_client/common/browser
+import robots_client/common/layout
 import robots_client/common/wording.{
   describe_error, describe_rejection, describe_reward,
 }
@@ -25,7 +26,7 @@ import robots_client/menu/model.{Menu} as _
 import robots_client/menu/update as menu_update
 import robots_client/model.{
   type Model, type Msg, BattleMsg, Frame, GarageMsg, HangarMsg, KeyDown, MapMsg,
-  MenuMsg, Model, flash_ms, new_model,
+  MenuMsg, Model, Resized, flash_ms, new_model,
 }
 
 pub fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
@@ -40,6 +41,7 @@ fn step(model: Model, msg: Msg) -> Model {
         battle_update.advance(model.combat, model.run, now)
       battle_outcome(Model(..model, combat:), outcome)
     }
+    Resized(width) -> Model(..model, layout: layout.for_width(width))
     KeyDown(key) ->
       case key_message(model, key) {
         Some(msg) -> step(model, msg)
@@ -63,7 +65,7 @@ fn step(model: Model, msg: Msg) -> Model {
             hangar_update.Started(profile:, run:) -> {
               save_profile(model.profile, profile)
               keep(run)
-              new_model(run, profile, None, model.now)
+              new_model(run, profile, None, model.layout, model.now)
             }
             hangar_update.Menu -> Model(..model, menu: Some(Menu(saved: None)))
           }
@@ -105,7 +107,7 @@ fn step(model: Model, msg: Msg) -> Model {
           case menu_update.update(menu, model.profile, msg) {
             menu_update.Nothing -> model
             menu_update.Continued(run) ->
-              new_model(run, model.profile, None, model.now)
+              new_model(run, model.profile, None, model.layout, model.now)
               |> tell("Run continued.", False)
             menu_update.ToHangar(p) ->
               open_hangar(Model(..model, menu: None), p)

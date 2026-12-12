@@ -82,5 +82,34 @@ table.list td { padding: 3px 8px; vertical-align: top; white-space: pre-line; }
 table.list th:last-child, table.list td:last-child { text-align: right; white-space: nowrap; }
 table.list tr.clickable:hover { background: #1f2a1f; }
 table.list tr.group td { opacity: 0.45; padding-top: 0.5rem; text-align: left; }
+/* The narrow (phone) battle board. */
+.board.narrow { display: flex; flex-direction: column; gap: 6px; }
+.fighter { display: flex; flex-direction: column; gap: 3px; }
+.fightername { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fighterinfo { font-size: 11px; opacity: 0.6; }
+.meters { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.meter { position: relative; height: 1.1rem; border: 1px solid currentColor; border-radius: 3px; overflow: hidden; }
+.meterfill { height: 100%; }
+.meter.hp .meterfill { background: currentColor; opacity: 0.35; }
+.meter.energy .meterfill { background: rgba(240, 208, 96, 0.45); }
+.meterlabel { position: absolute; inset: 0; text-align: center; font-size: 11px; line-height: 1.1rem; color: #fff; }
+.minicards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.noted.mini { width: auto; min-width: 0; }
+.cardbox.mini { width: auto; min-width: 0; padding: 3px 4px; gap: 2px; border-width: 1.5px; }
+.mini .cardname { font-size: 11px; }
+.mini .cardvalue { font-size: 16px; }
+.mini .cardtarget { font-size: 9px; }
+.mini .charge { margin-top: 0.1rem; }
+.mini .chargelabel { font-size: 9px; white-space: nowrap; overflow: hidden; }
+.noted.mini .aims { gap: 3px; padding: 0; }
+.noted.mini .aimdots { gap: 2px; }
+.noted.mini .aimdot { width: 6px; height: 6px; }
+.noted.mini .aimbot { width: 9px; height: 7px; margin-right: 1px; }
+.minilog { font-size: 11px; opacity: 0.55; line-height: 1.3; height: 3.9em; overflow: hidden; }
+.minilog div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 700px) {
+  .screen { font-size: 13px; padding: 0.5rem 0.5rem; }
+  pre { margin-bottom: 0.4rem; }
+}
 .tab.active { opacity: 1; background: #2a3a2a; color: #f0d060; }
 "

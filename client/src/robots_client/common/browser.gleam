@@ -24,3 +24,11 @@ pub fn load_run() -> String
 /// Save the run in progress; "" forgets it.
 @external(javascript, "./browser_ffi.mjs", "saveRun")
 pub fn save_run(text: String) -> Nil
+
+/// The window's width in CSS pixels.
+@external(javascript, "./browser_ffi.mjs", "viewportWidth")
+pub fn viewport_width() -> Int
+
+/// Call back with the new width whenever the window is resized.
+@external(javascript, "./browser_ffi.mjs", "onResize")
+pub fn on_resize(callback: fn(Int) -> Nil) -> Nil

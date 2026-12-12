@@ -17,7 +17,6 @@ import robots/rules/scale.{type Scale}
 import robots/run/price
 import robots/run/shop
 import robots/run/state.{type Bot, type Run}
-import robots_client/battle/board as battle_view
 
 pub fn describe_profile_error(e: profile.Error) -> String {
   case e {
@@ -160,7 +159,7 @@ pub fn bot_line(s: Scale, bot: Bot) -> String {
       <> " ("
       <> bot.chassis.name
       <> ") HP "
-      <> battle_view.bar(r.hp, r.max_hp, 10)
+      <> bar(r.hp, r.max_hp, 10)
       <> " "
       <> int.to_string(scale.value(s, r.hp))
       <> "/"
@@ -256,4 +255,15 @@ pub fn num(x: Float) -> String {
     True -> int.to_string(float.truncate(rounded))
     False -> float.to_string(rounded)
   }
+}
+
+/// A text bar: "[######....]", `width` characters inside.
+pub fn bar(value: Float, max: Float, width: Int) -> String {
+  let filled = case max >. 0.0 {
+    True ->
+      float.truncate(value /. max *. int.to_float(width))
+      |> int.clamp(0, width)
+    False -> 0
+  }
+  "[" <> string.repeat("#", filled) <> string.repeat(".", width - filled) <> "]"
 }
