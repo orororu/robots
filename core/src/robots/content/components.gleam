@@ -17,6 +17,7 @@ pub fn all() -> List(Component) {
     kinetic_shield(),
     deflector(),
     buckler(),
+    phase_cloak(),
     targeting_computer(),
     hydraulics(),
     ballistic_computer(),
@@ -254,6 +255,19 @@ pub fn deflector() -> Component {
     cards.deflect(),
     cards.deflect(),
     cards.turn_aside(),
+  ])
+}
+
+/// Dodges every kind of attack, with the biggest dodges in the game, from a
+/// light part. But two Phase lags clog the table until they're played.
+pub fn phase_cloak() -> Component {
+  part.new("Phase cloak", part.Defence, 1.5, [
+    cards.blink(),
+    cards.phase_shift(),
+    cards.phase_shift(),
+    cards.phase_out(),
+    cards.phase_lag(),
+    cards.phase_lag(),
   ])
 }
 

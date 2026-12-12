@@ -337,6 +337,35 @@ pub fn meltdown() -> Card {
   )
 }
 
+// PHASE CLOAK --------------------------------------------------------------------
+// Slips out of phase: dodges every kind of attack (blows, shots, beams),
+// with big ones a shield can't match against everything at once. But the
+// cloak lags: Phase lags do nothing and take a table slot until played.
+
+pub fn blink() -> Card {
+  defence("Blink", [Energy], 0.8, 0.86, One([Attack]))
+}
+
+pub fn phase_shift() -> Card {
+  defence("Phase shift", [Energy], 1.0, 1.2, One([Attack]))
+}
+
+pub fn phase_out() -> Card {
+  defence("Phase out", [Energy], 1.2, 1.82, One([Attack]))
+}
+
+/// The cloak flickers: does nothing, and takes a table slot until played.
+pub fn phase_lag() -> Card {
+  Card(
+    name: "Phase lag",
+    tags: [Energy],
+    cost: 0.4,
+    value: 0.0,
+    target: card.NoEffect,
+    traits: [],
+  )
+}
+
 // WRECKING BALL (the Juggernaut's weapon) -------------------------------------------
 // Huge, slow melee blows: only a Juggernaut's mount holds it. Big cards are
 // the most efficient, and a flat parry barely dents them.
