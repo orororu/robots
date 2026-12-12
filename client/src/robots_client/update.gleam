@@ -15,7 +15,7 @@ import robots_client/common/browser
 import robots_client/common/wording.{
   describe_error, describe_rejection, describe_reward,
 }
-import robots_client/garage/model.{Cancel, Garage, no_pick} as _
+import robots_client/garage/model.{Cancel, Garage, new_garage, no_pick} as _
 import robots_client/garage/update as garage_update
 import robots_client/hangar/model.{hangar_for} as _
 import robots_client/hangar/update as hangar_update
@@ -117,11 +117,9 @@ fn step(model: Model, msg: Msg) -> Model {
         map_update.update(model.journal, model.run, model.profile, msg)
       let model = Model(..model, journal:)
       case outcome {
+        // A new node opens on its front tab (Battle, Buy).
         map_update.Went(run) ->
-          Model(
-            ..change_run(model, run),
-            garage: Garage(..model.garage, pick: no_pick),
-          )
+          Model(..change_run(model, run), garage: new_garage())
         map_update.Failed(e) -> flash(model, describe_error(e))
         map_update.Finished(p) -> open_hangar(model, p)
       }

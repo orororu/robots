@@ -90,7 +90,7 @@ fn view_screen(model: Model) -> Element(Msg) {
   let combat = model.combat
   case model.menu, model.hangar, combat.report, combat.battle {
     Some(menu), _, _, _ ->
-      view_menu(menu, model.profile) |> element.map(MenuMsg)
+      view_menu(menu, model.profile, model.scale) |> element.map(MenuMsg)
     _, Some(h), _, _ ->
       HangarView(profile: model.profile, hangar: h, scale: model.scale)
       |> view_hangar
@@ -101,7 +101,7 @@ fn view_screen(model: Model) -> Element(Msg) {
     None, None, None, None ->
       case model.run.phase {
         state.Over ->
-          view_over(model.run, model.journal, model.profile)
+          view_over(model.run, model.journal, model.profile, model.scale)
           |> element.map(MapMsg)
         state.Fighting(_) -> view_prebattle(garage, combat.order)
         state.Repairing(_) -> view_shop(garage) |> element.map(GarageMsg)

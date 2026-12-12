@@ -30,9 +30,11 @@ pub type Pick {
   SpareChassis(index: Int)
 }
 
-/// The tabs over the garage: Buy and Sell (at a repair shop), a
-/// room per robot, and one to assemble a new robot.
+/// The tabs over the garage: Battle (before a battle), Buy and Sell (at a
+/// repair shop), a room per robot, and one to assemble a new robot.
 pub type Tab {
+  /// Before a battle: the enemy, the battle order, and Battle!
+  BattleTab
   /// At a shop: what it sells.
   BuyTab
   /// At a shop: sell spare parts and chassis.
@@ -94,6 +96,13 @@ pub fn repair_target(pick: Pick) -> Option(state.Repair) {
   }
 }
 
+pub fn at_battle(run: Run) -> Bool {
+  case run.phase {
+    state.Fighting(_) -> True
+    _ -> False
+  }
+}
+
 pub fn at_shop(run: Run) -> Bool {
   case run.phase {
     state.Repairing(_) -> True
@@ -101,8 +110,10 @@ pub fn at_shop(run: Run) -> Bool {
   }
 }
 
-/// The open tab, made valid: the shop's Buy and Sell only at a shop, a robot
-/// that's still there (else the first, or New robot when there's none).
+/// The open tab, made valid: Battle only before a battle, Buy and Sell only
+/// at a shop, a robot that's still there (else the first, or New robot when
+/// there's none). The front tab (Battle, Buy) stands for the other where
+/// it's missing, so a new node opens on its front tab.
 pub fn current_tab(run: Run, tab: Tab) -> Tab {
   let robots = list.length(run.robots)
   let first = case robots {
@@ -110,10 +121,12 @@ pub fn current_tab(run: Run, tab: Tab) -> Tab {
     _ -> RobotTab(0)
   }
   case tab {
-    BuyTab | SellTab ->
-      case at_shop(run) {
-        True -> tab
-        False -> first
+    BattleTab | BuyTab | SellTab ->
+      case at_battle(run), at_shop(run), tab {
+        True, _, _ -> BattleTab
+        _, True, BattleTab -> BuyTab
+        _, True, _ -> tab
+        _, _, _ -> first
       }
     RobotTab(r) if r >= 0 && r < robots -> tab
     RobotTab(_) -> first

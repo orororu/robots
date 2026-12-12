@@ -7,20 +7,34 @@ import lustre/element.{type Element}
 import lustre/element/html
 import robots/meta/blueprint
 import robots/meta/profile.{type Profile}
+import robots/rules/scale.{type Scale}
 import robots/run/state.{type Run}
+import robots_client/common/kinds.{robot_summaries}
 import robots_client/common/ui.{button_class, text}
 import robots_client/map/model.{type Journal, type Msg, ToHangar}
 
-pub fn view_over(run: Run, j: Journal, p: Profile) -> Element(Msg) {
-  html.div([], [
-    text("news", j.news),
-    text(
-      "foe",
-      "THE RUN IS OVER. You reached level " <> int.to_string(run.level) <> ".",
+pub fn view_over(run: Run, j: Journal, p: Profile, s: Scale) -> Element(Msg) {
+  let robots = case run.robots {
+    [] -> [text("dim", "No robots made it to the end.")]
+    bots -> [text("", "YOUR ROBOTS"), ..robot_summaries(s, bots)]
+  }
+  html.div(
+    [],
+    list.append(
+      [
+        text("news", j.news),
+        text(
+          "foe",
+          "THE RUN IS OVER. You reached level "
+            <> int.to_string(run.level)
+            <> ".",
+        ),
+        view_earnings(p, run),
+        button_class(">>> To the hangar", "banner", ToHangar),
+      ],
+      robots,
     ),
-    view_earnings(p, run),
-    button_class(">>> To the hangar", "banner", ToHangar),
-  ])
+  )
 }
 
 /// What the run that just ended pays out.

@@ -20,11 +20,12 @@ import robots_client/common/preview.{preview_section}
 import robots_client/common/ui.{button, tabs, text}
 import robots_client/common/wording.{describe_error, offer_deck, robot_title}
 import robots_client/garage/model.{
-  type Garage, type Msg, type Pick, type Tab, Assemble, BuyTab, Cancel,
-  ClickChassis, ClickInstalled, ClickOwnChassis, ClickSpare, Draft, ForSale,
-  GoTab, Install, NewRobotTab, OwnChassis, Picked, Rebuild, Remove, Repair,
-  RepairPicked, RobotTab, SellTab, SpareChassis, StockPart, StockRobot, Swap,
-  UpgradePicked, at_shop, current_tab, repair_target, upgrade_target,
+  type Garage, type Msg, type Pick, type Tab, Assemble, BattleTab, BuyTab,
+  Cancel, ClickChassis, ClickInstalled, ClickOwnChassis, ClickSpare, Draft,
+  ForSale, GoTab, Install, NewRobotTab, OwnChassis, Picked, Rebuild, Remove,
+  Repair, RepairPicked, RobotTab, SellTab, SpareChassis, StockPart, StockRobot,
+  Swap, UpgradePicked, at_battle, at_shop, current_tab, repair_target,
+  upgrade_target,
 }
 
 /// What the garage shows: the run, what's selected, the open tab (made
@@ -37,11 +38,16 @@ pub fn view_of(run: Run, garage: Garage, scale: Scale) -> GarageView {
   GarageView(run:, pick: garage.pick, tab: current_tab(run, garage.tab), scale:)
 }
 
-/// Buy | Sell (at a shop) | a tab per robot | + New robot.
+/// Battle (before a battle) | Buy | Sell (at a shop) | a tab per robot |
+/// + New robot.
 pub fn garage_tabs(g: GarageView) -> Element(Msg) {
   let open = g.tab
   tabs(
     list.flatten([
+      case at_battle(g.run) {
+        True -> [#("Battle", open == BattleTab, GoTab(BattleTab))]
+        False -> []
+      },
       case at_shop(g.run) {
         True -> [
           #("Buy", open == BuyTab, GoTab(BuyTab)),
@@ -65,7 +71,7 @@ pub fn view_garage(g: GarageView) -> Element(Msg) {
     garage_tabs(g),
     case g.tab {
       RobotTab(r) -> robot_room(g, r)
-      NewRobotTab | BuyTab | SellTab -> new_robot_room(g)
+      NewRobotTab | BattleTab | BuyTab | SellTab -> new_robot_room(g)
     },
   ])
 }

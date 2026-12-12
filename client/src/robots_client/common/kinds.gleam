@@ -7,16 +7,20 @@ import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/string
+import lustre/attribute
 import lustre/element.{type Element}
+import lustre/element/html
 import robots/construction/builder.{type Chassis}
 import robots/construction/part.{type Component, Weapon}
 import robots/rules/scale.{type Scale}
 import robots/run/price
 import robots/run/state.{type Bot}
 import robots_client/common/ui.{
-  table, table_group, table_note, table_plain, table_row,
+  table, table_group, table_note, table_plain, table_row, text,
 }
-import robots_client/common/wording.{kind_groups, kind_plural, num, part_stat}
+import robots_client/common/wording.{
+  kind_groups, kind_plural, num, part_stat, robot_title,
+}
 
 /// Parts in a table grouped by kind: Part, Weight, Stats, and a price
 /// column (`price_header`, `price`). `select(index)` says whether a row is
@@ -51,6 +55,16 @@ pub fn robot_table(
 /// A robot's table to look at: no row can be selected.
 pub fn robot_summary(s: Scale, bot: Bot) -> Element(msg) {
   robot_rows(s, bot, None, fn(_) { None })
+}
+
+/// Robots to look at: each one's title and its table.
+pub fn robot_summaries(s: Scale, bots: List(Bot)) -> List(Element(msg)) {
+  list.map(bots, fn(bot) {
+    html.div([attribute.class("robot")], [
+      text("ally", robot_title(s, bot)),
+      robot_summary(s, bot),
+    ])
+  })
 }
 
 fn robot_rows(

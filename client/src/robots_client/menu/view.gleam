@@ -3,18 +3,19 @@
 import gleam/int
 import gleam/list
 import gleam/option.{None, Some}
-import gleam/string
+
 import lustre/element.{type Element}
 import lustre/element/html
 import robots/meta/profile.{type Profile}
+import robots/rules/scale.{type Scale}
 import robots/run/state
+import robots_client/common/kinds.{robot_summaries}
 import robots_client/common/ui.{button, button_class, text}
 import robots_client/menu/model.{type Menu, type Msg, ContinueRun, NewGame}
 
-pub fn view_menu(menu: Menu, p: Profile) -> Element(Msg) {
+pub fn view_menu(menu: Menu, p: Profile, s: Scale) -> Element(Msg) {
   let continue = case menu.saved {
     Some(run) -> {
-      let robots = run.robots |> list.map(fn(b) { b.name }) |> string.join(", ")
       let where = case run.phase {
         state.Over -> "over, not paid out yet"
         state.Fighting(_) -> "before a battle"
@@ -31,16 +32,16 @@ pub fn view_menu(menu: Menu, p: Profile) -> Element(Msg) {
             <> ", "
             <> where
             <> " · "
-            <> case robots {
-            "" -> "no robots left"
-            _ -> robots
-          }
-            <> " · "
             <> int.to_string(run.money)
             <> " scrap · "
             <> int.to_string(list.length(run.wins))
-            <> " battles won",
+            <> " battles won"
+            <> case run.robots {
+            [] -> " · no robots left"
+            _ -> ""
+          },
         ),
+        ..robot_summaries(s, run.robots)
       ]
     }
     None -> [text("dim", "    Continue: no run in progress")]
