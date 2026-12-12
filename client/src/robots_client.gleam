@@ -100,7 +100,8 @@ fn view_screen(model: Model) -> Element(Msg) {
       |> element.map(HangarMsg)
     _, _, Some(r), _ -> view_report(r, model.scale) |> element.map(BattleMsg)
     _, _, _, Some(b) ->
-      view_battle(b, model.scale, model.now, model.layout) |> element.map(BattleMsg)
+      view_battle(b, model.scale, model.now, model.layout)
+      |> element.map(BattleMsg)
     None, None, None, None ->
       case model.run.phase {
         state.Over ->

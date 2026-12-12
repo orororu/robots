@@ -66,6 +66,10 @@ pre { margin: 0 0 0.75rem; white-space: pre-wrap; font: inherit; }
 .chargefill { height: 100%; background: rgba(240, 208, 96, 0.35); }
 .chargefill.ready { background: rgba(240, 208, 96, 0.8); }
 .chargelabel { position: absolute; inset: 0; text-align: center; font-size: 10px; line-height: 0.9rem; color: #fff; }
+/* A card that would hit nothing now: hatched, its bar empty, NO TARGET. */
+.cardbox.notarget { background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0 6px, transparent 6px 12px); }
+.notarget .chargefill { background: transparent; }
+.notarget .chargelabel { color: #f0a090; letter-spacing: 0.05em; }
 .cardbox.special { border-color: #9a9a9a; background: #1e1e1e; color: #d0d0d0; }
 .card { font: inherit; color: inherit; background: none; border: none;
   text-align: left; padding: 2px 4px; cursor: pointer; white-space: pre-wrap; }

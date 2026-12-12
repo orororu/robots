@@ -12,7 +12,9 @@ import robots/rules/card.{type Card}
 import robots/rules/energy
 import robots/rules/game.{type Combatant, type Game}
 import robots/rules/scale.{type Scale}
-import robots_client/common/card_view.{type Charge, Charge}
+import robots_client/common/card_view.{
+  type Charge, type OnTable, Charge, OnTable,
+}
 
 pub type Scene {
   /// `log` is newest first.
@@ -48,7 +50,8 @@ pub type Slot {
     /// "A", "B"... for the foe's cards, "1", "2"... (its key) for yours.
     label: String,
     affordable: Bool,
-    charge: Charge,
+    /// The charge bar, and whether the card would hit anything now.
+    table: OnTable,
     aims: Aims,
   )
 }
@@ -107,16 +110,14 @@ fn fighter(
       |> list.map(part.display_name),
     next: list.map(c.reserve, fn(r) { r.name }),
     cards: list.index_map(c.table, fn(slot, index) {
+      let aims = aims(game.aims(game, side, index, now), game.config.table_size)
       Slot(
         card: slot.card,
         current: slot.value,
         label: label(index),
         affordable: amount.at_least(available, slot.card.cost),
-        charge: charge(c, now),
-        aims: aims(
-          game.aims(game, side, index, now),
-          game.config.table_size,
-        ),
+        table: OnTable(charge: charge(c, now), targeted: targeted(aims)),
+        aims:,
       )
     }),
   )
@@ -157,6 +158,16 @@ fn aims(aims: List(game.Aim), size: Int) -> Aims {
       }),
     launch: list.contains(aims, game.AimLaunch),
   )
+}
+
+/// Whether a card would do anything if played now: hit a robot, a card, or
+/// launch a drone. A defence with no matching foe card, a buff with nothing
+/// to raise, a burn with nothing to burn would not.
+fn targeted(aims: Aims) -> Bool {
+  aims.foe_robot
+  || aims.own_robot
+  || aims.launch
+  || list.any(aims.slots, fn(dot) { dot.foe || dot.own })
 }
 
 fn charge(c: Combatant, now: Int) -> Charge {

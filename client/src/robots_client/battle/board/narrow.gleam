@@ -95,7 +95,11 @@ fn meter(label: String, class: String, m: Meter) -> Element(msg) {
 }
 
 /// A fighter's cards; `on_play` makes them playable (dimmed until affordable).
-fn cards(f: Fighter, s: Scale, on_play: Option(fn(Int) -> msg)) -> Element(msg) {
+fn cards(
+  f: Fighter,
+  s: Scale,
+  on_play: Option(fn(Int) -> msg),
+) -> Element(msg) {
   html.div(
     [attribute.class("minicards")],
     list.index_map(f.cards, fn(slot, index) {
@@ -106,7 +110,7 @@ fn cards(f: Fighter, s: Scale, on_play: Option(fn(Int) -> msg)) -> Element(msg) 
         key: slot.label,
         dim: on_play != None && !slot.affordable,
         on_click: option.map(on_play, fn(play) { play(index) }),
-        charge: slot.charge,
+        table: slot.table,
       )
       |> aimed(slot.aims, "noted mini")
     }),

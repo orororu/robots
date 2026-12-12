@@ -20,6 +20,13 @@ pub type Charge {
   Charge(available: Float, rate: Float, cap: Float)
 }
 
+/// A card on the battle table: its owner's energy, for the charge bar, and
+/// whether it would hit anything if played now. A card that wouldn't is
+/// hatched and its bar says NO TARGET.
+pub type OnTable {
+  OnTable(charge: Charge, targeted: Bool)
+}
+
 pub type Role {
   Attack
   Defence
@@ -58,8 +65,8 @@ fn role_name(role: Role) -> String {
 /// A card. `current` is its value now (on the table it may be raised or
 /// lowered; elsewhere pass `c.value`). `key` labels it ("1" for the key
 /// that plays it); `dim` greys it out (can't afford it); `on_click` makes
-/// it a button. `charge` adds a bar that fills as the owner's energy builds
-/// up toward the card's cost (in battle).
+/// it a button. `table` (in battle) adds a bar that fills as the owner's
+/// energy builds up toward the card's cost.
 pub fn view(
   s: Scale,
   c: Card,
@@ -67,10 +74,15 @@ pub fn view(
   key key: Option(String),
   dim dim: Bool,
   on_click on_click: Option(msg),
-  charge charge: Option(Charge),
+  table table: Option(OnTable),
 ) -> Element(msg) {
   let role = role(c)
-  let classes = classes("cardbox " <> role_class(role), dim, on_click)
+  let classes =
+    classes("cardbox " <> role_class(role), dim, on_click)
+    <> case table {
+      Some(OnTable(targeted: False, ..)) -> " notarget"
+      _ -> ""
+    }
   let extras =
     list.flatten([
       case card.has_trait(c, card.Once) {
@@ -110,8 +122,8 @@ pub fn view(
         },
       ),
     ]),
-    ..case charge {
-      Some(ch) -> [charge_bar(c.cost, ch)]
+    ..case table {
+      Some(t) -> [charge_bar(c.cost, t)]
       None -> []
     }
   ])
@@ -126,9 +138,14 @@ pub fn mini(
   key key: String,
   dim dim: Bool,
   on_click on_click: Option(msg),
-  charge charge: Charge,
+  table table: OnTable,
 ) -> Element(msg) {
-  let classes = classes("cardbox mini " <> role_class(role(c)), dim, on_click)
+  let classes =
+    classes("cardbox mini " <> role_class(role(c)), dim, on_click)
+    <> case table.targeted {
+      True -> ""
+      False -> " notarget"
+    }
   html.div([attribute.class(classes), ..events(on_click)], [
     html.div([attribute.class("cardhead")], [
       html.span([attribute.class("cardrole")], [element.text(key)]),
@@ -143,7 +160,7 @@ pub fn mini(
     html.div([attribute.class("cardtarget clamp2")], [
       element.text(target_text(c)),
     ]),
-    charge_bar(c.cost, charge),
+    charge_bar(c.cost, table),
   ])
 }
 
@@ -180,18 +197,21 @@ fn events(on_click: Option(msg)) -> List(attribute.Attribute(msg)) {
   }
 }
 
-/// A bar filling toward the card's cost, and how long until it's full.
-fn charge_bar(cost: Float, ch: Charge) -> Element(msg) {
+/// A bar filling toward the card's cost, and how long until it's full; or,
+/// if the card would hit nothing now, NO TARGET over an empty bar.
+fn charge_bar(cost: Float, table: OnTable) -> Element(msg) {
+  let ch = table.charge
   let fraction = case cost >. 0.0 {
     True -> float.min(1.0, ch.available /. cost)
     False -> 1.0
   }
   let ready = fraction >=. 1.0
-  let label = case ready, cost >. ch.cap, ch.rate >. 0.0 {
-    True, _, _ -> "ready"
-    False, True, _ -> "can't hold enough"
-    False, False, False -> "not charging"
-    False, False, True -> {
+  let label = case table.targeted, ready, cost >. ch.cap, ch.rate >. 0.0 {
+    False, _, _, _ -> "NO TARGET"
+    True, True, _, _ -> "ready"
+    True, False, True, _ -> "can't hold enough"
+    True, False, False, False -> "not charging"
+    True, False, False, True -> {
       let tenths =
         float.ceiling({ cost -. ch.available } /. ch.rate *. 10.0)
         |> float.truncate

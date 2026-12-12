@@ -7,8 +7,8 @@ import gleam/option.{type Option, None}
 import robots/meta/profile.{type Profile}
 import robots/rules/scale.{type Scale}
 import robots/run/state.{type Run}
-import robots_client/common/layout.{type Layout}
 import robots_client/battle/model.{type Combat} as battle_model
+import robots_client/common/layout.{type Layout}
 import robots_client/garage/model.{type Garage} as garage_model
 import robots_client/hangar/model.{type Hangar} as hangar_model
 import robots_client/map/model.{type Journal} as map_model

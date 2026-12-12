@@ -52,7 +52,7 @@ fn cards(
         key: Some(slot.label),
         dim: on_play != None && !slot.affordable,
         on_click: option.map(on_play, fn(play) { play(index) }),
-        charge: Some(slot.charge),
+        table: Some(slot.table),
       )
       |> aimed(slot.aims, "noted")
     }),

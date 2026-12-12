@@ -58,7 +58,7 @@ pub fn plain_card(s: Scale, c: card.Card) -> Element(msg) {
     key: None,
     dim: False,
     on_click: None,
-    charge: None,
+    table: None,
   )
 }
 
