@@ -134,6 +134,7 @@ pub fn all_three_event_kinds_appear_in_the_middle_test() {
       Battle(tier:, ..) -> map.tier_name(tier)
       RepairShop -> "shop"
       map.Workshop -> "workshop"
+      map.CrashSite(..) -> "crash site"
     }
   }
   let kinds = list.unique(list.map(middle, kind))
@@ -162,5 +163,47 @@ pub fn reachable_follows_links_to_the_boss_test() {
         assert other.row >= n.row
       })
     })
+  })
+}
+
+pub fn mysteries_are_only_in_the_middle_and_never_shops_test() {
+  let nodes = list.flat_map(maps(), fn(m) { m.nodes })
+  let hidden = list.filter(nodes, fn(n) { n.hidden })
+  assert hidden != []
+  assert list.all(hidden, fn(n) {
+    n.row > 0
+    && n.row < map.rows
+    && n.event != RepairShop
+    && n.event != map.Workshop
+  })
+}
+
+pub fn crash_sites_hide_behind_mysteries_test() {
+  let nodes = list.flat_map(maps(), fn(m) { m.nodes })
+  let crashes =
+    list.filter(nodes, fn(n) {
+      case n.event {
+        map.CrashSite(..) -> True
+        _ -> False
+      }
+    })
+  assert crashes != []
+  assert list.all(crashes, fn(n) { n.hidden })
+  // Every wreck holds at least one part and some scrap.
+  assert list.all(crashes, fn(n) {
+    case n.event {
+      map.CrashSite(parts:, money:, ..) -> parts != [] && money > 0
+      _ -> False
+    }
+  })
+}
+
+pub fn some_mysteries_are_ambushes_test() {
+  let nodes = list.flat_map(maps(), fn(m) { m.nodes })
+  assert list.any(nodes, fn(n) {
+    case n.hidden, n.event {
+      True, Battle(..) -> True
+      _, _ -> False
+    }
   })
 }

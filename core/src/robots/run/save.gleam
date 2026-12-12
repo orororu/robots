@@ -169,8 +169,19 @@ fn node_data(n: Node) -> Data {
       L([S("battle"), S(map.tier_name(tier)), enemy_data(enemy)])
     map.RepairShop -> L([S("shop")])
     map.Workshop -> L([S("workshop")])
+    map.CrashSite(parts:, chassis:, money:) ->
+      L([
+        S("crash"),
+        L(list.map(parts, component_data)),
+        option_data(chassis, chassis_data),
+        I(money),
+      ])
   }
-  L([I(n.id), I(n.row), event, L(list.map(n.next, I))])
+  let hidden = case n.hidden {
+    True -> 1
+    False -> 0
+  }
+  L([I(n.id), I(n.row), event, L(list.map(n.next, I)), I(hidden)])
 }
 
 fn enemy_data(e: Enemy) -> Data {
@@ -188,6 +199,7 @@ fn phase_data(p: Phase) -> Data {
     state.Fighting(node) -> L([S("fighting"), I(node)])
     state.Repairing(node) -> L([S("repairing"), I(node)])
     state.Upgrading(node) -> L([S("upgrading"), I(node)])
+    state.Salvaging(node) -> L([S("salvaging"), I(node)])
     state.Over -> L([S("over")])
   }
 }
@@ -326,7 +338,7 @@ fn to_map(d: Data) -> Result(Map, Nil) {
 
 fn to_node(d: Data) -> Result(Node, Nil) {
   case d {
-    L([I(id), I(row), event, L(next)]) -> {
+    L([I(id), I(row), event, L(next), I(hidden)]) -> {
       use event <- result.try(case event {
         L([S("battle"), tier, enemy]) -> {
           use tier <- result.try(to_tier(tier))
@@ -335,10 +347,19 @@ fn to_node(d: Data) -> Result(Node, Nil) {
         }
         L([S("shop")]) -> Ok(map.RepairShop)
         L([S("workshop")]) -> Ok(map.Workshop)
+        L([S("crash"), L(parts), chassis, I(money)]) -> {
+          use parts <- result.try(list.try_map(parts, to_component))
+          use chassis <- result.try(case chassis {
+            L([c]) -> to_chassis(c) |> result.map(Some)
+            L([]) -> Ok(None)
+            _ -> Error(Nil)
+          })
+          Ok(map.CrashSite(parts:, chassis:, money:))
+        }
         _ -> Error(Nil)
       })
       use next <- result.try(list.try_map(next, to_int))
-      Ok(Node(id:, row:, event:, next:))
+      Ok(Node(id:, row:, event:, next:, hidden: hidden == 1))
     }
     _ -> Error(Nil)
   }
@@ -367,6 +388,7 @@ fn to_phase(d: Data) -> Result(Phase, Nil) {
     L([S("fighting"), I(node)]) -> Ok(state.Fighting(node))
     L([S("repairing"), I(node)]) -> Ok(state.Repairing(node))
     L([S("upgrading"), I(node)]) -> Ok(state.Upgrading(node))
+    L([S("salvaging"), I(node)]) -> Ok(state.Salvaging(node))
     L([S("over")]) -> Ok(state.Over)
     _ -> Error(Nil)
   }

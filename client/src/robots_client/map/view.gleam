@@ -33,14 +33,14 @@ pub fn view_map(run: Run, j: Journal, s: Scale) -> Element(Msg) {
     map_svg(run, choices),
     text(
       "dim",
-      "E enemy · S strong enemy · R repair shop · U workshop · B boss · green: your path · yellow: where you can go · faded: out of reach",
+      "E enemy · S strong enemy · R repair shop · U workshop · ? unknown · C crash site · B boss · green: your path · yellow: where you can go · faded: out of reach",
     ),
     text("", "WHERE NEXT"),
     html.div(
       [attribute.class("table")],
       list.map(choices, fn(n) {
         button_class(
-          "→ " <> node_label(n) <> node_detail(n),
+          "→ " <> node_label(run, n) <> node_detail(run, n),
           "choice",
           Go(n.id),
         )
@@ -148,12 +148,14 @@ pub fn map_node(
   reachable: List(Int),
 ) -> Element(Msg) {
   let #(x, y) = node_xy(m, node)
-  let #(letter, fill, stroke) = case node.event {
-    map.RepairShop -> #("R", "#1f3340", "#7ab0d0")
-    map.Workshop -> #("U", "#2a3a1f", "#a8d07a")
-    map.Battle(tier: map.Normal, ..) -> #("E", "#33241f", "#e08a7a")
-    map.Battle(tier: map.Strong, ..) -> #("S", "#4a1c1c", "#ff6a5a")
-    map.Battle(tier: map.Boss, ..) -> #("B", "#3a2048", "#c890f0")
+  let #(letter, fill, stroke) = case state.revealed(run, node), node.event {
+    False, _ -> #("?", "#2e2a1a", "#d8c070")
+    True, map.CrashSite(..) -> #("C", "#2a2824", "#c0b090")
+    True, map.RepairShop -> #("R", "#1f3340", "#7ab0d0")
+    True, map.Workshop -> #("U", "#2a3a1f", "#a8d07a")
+    True, map.Battle(tier: map.Normal, ..) -> #("E", "#33241f", "#e08a7a")
+    True, map.Battle(tier: map.Strong, ..) -> #("S", "#4a1c1c", "#ff6a5a")
+    True, map.Battle(tier: map.Boss, ..) -> #("B", "#3a2048", "#c890f0")
   }
   let here = run.at == Some(node.id)
   let visited = list.contains(run.path, node.id)
@@ -171,13 +173,15 @@ pub fn map_node(
     True -> "#22331f"
     False -> fill
   }
-  let lines = label_lines(node_label(node))
+  let lines = label_lines(node_label(run, node))
   let events = case choice {
     True -> [event.on_click(Go(node.id)), attribute.class("clickable")]
     False -> []
   }
   svg.g([attribute.attribute("opacity", opacity), ..events], [
-    svg.title([], [element.text(node_label(node) <> node_detail(node))]),
+    svg.title([], [
+      element.text(node_label(run, node) <> node_detail(run, node)),
+    ]),
     svg.circle([
       attribute.attribute("cx", int.to_string(x)),
       attribute.attribute("cy", int.to_string(y)),
@@ -227,21 +231,26 @@ pub fn label_lines(label: String) -> List(String) {
   }
 }
 
-/// " · A small, quick scrapper..." for battles.
-pub fn node_detail(node: map.Node) -> String {
-  case node.event {
-    map.Battle(enemy:, ..) -> " · " <> enemy.description
-    map.RepairShop -> " · repair your robots for scrap"
-    map.Workshop -> " · upgrade one component, free"
+/// " · A small, quick scrapper..." for battles. A mystery says nothing of
+/// what it is until visited.
+pub fn node_detail(run: Run, node: map.Node) -> String {
+  case state.revealed(run, node), node.event {
+    False, _ -> " · a wreck to salvage, or an ambush"
+    True, map.CrashSite(..) -> " · a wreck, salvaged"
+    True, map.Battle(enemy:, ..) -> " · " <> enemy.description
+    True, map.RepairShop -> " · repair your robots for scrap"
+    True, map.Workshop -> " · upgrade one component, free"
   }
 }
 
-pub fn node_label(node: map.Node) -> String {
-  case node.event {
-    map.RepairShop -> "Repair shop"
-    map.Workshop -> "Workshop"
-    map.Battle(tier: map.Normal, enemy:) -> enemy.name
-    map.Battle(tier: map.Strong, enemy:) -> "STRONG " <> enemy.name
-    map.Battle(tier: map.Boss, enemy:) -> "BOSS " <> enemy.name
+pub fn node_label(run: Run, node: map.Node) -> String {
+  case state.revealed(run, node), node.event {
+    False, _ -> "Unknown"
+    True, map.CrashSite(..) -> "Crash site"
+    True, map.RepairShop -> "Repair shop"
+    True, map.Workshop -> "Workshop"
+    True, map.Battle(tier: map.Normal, enemy:) -> enemy.name
+    True, map.Battle(tier: map.Strong, enemy:) -> "STRONG " <> enemy.name
+    True, map.Battle(tier: map.Boss, enemy:) -> "BOSS " <> enemy.name
   }
 }

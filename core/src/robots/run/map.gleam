@@ -18,6 +18,9 @@
 ////   never follow one another.
 //// - One workshop (upgrade a component) on each of the level's
 ////   `workshop_rows`, never the whole row.
+//// - Some middle-row nodes are **mysteries** (`mystery_percent`): the map
+////   shows "?" until the player steps on one. Behind it: a crash site (a
+////   wreck to salvage, no fight) or an ambush (a battle).
 //// - Then the boss, alone in its row.
 ////
 //// Enemies are spawned when the map is made, so the map can show who waits
@@ -27,8 +30,12 @@
 
 import gleam/int
 import gleam/list
+import gleam/option.{type Option}
+import robots/construction/builder.{type Chassis}
+import robots/construction/part.{type Component}
 import robots/content/enemies.{type Enemy}
 import robots/rules/rng.{type Seed}
+import robots/run/loot
 
 /// Rows before the boss. Twice the first maps' 6, which were short enough
 /// for a tutorial level but over too soon for a real one.
@@ -72,11 +79,27 @@ pub type Event {
   RepairShop
   /// Upgrade one component, once (see `run/upgrade`).
   Workshop
+  /// A wreck to salvage, no fight: what it holds is rolled with the map.
+  CrashSite(parts: List(Component), chassis: Option(Chassis), money: Int)
 }
 
 pub type Node {
-  Node(id: Int, row: Int, event: Event, next: List(Int))
+  /// `hidden`: a mystery, shown as "?" until visited.
+  Node(id: Int, row: Int, event: Event, next: List(Int), hidden: Bool)
 }
+
+/// Percent chance that a middle-row node that isn't a shop or workshop is a
+/// mystery.
+pub const mystery_percent = 25
+
+/// What a mystery turns out to be, in percent: a crash site, else an
+/// ambush by an ordinary enemy, else (from row 2) a strong one.
+pub const crash_site_percent = 50
+
+pub const ambush_strong_percent = 15
+
+/// Scrap lying in a wreck: at least the first, below the second.
+pub const crash_money = #(5, 21)
 
 pub type Map {
   Map(level: Int, nodes: List(Node))
@@ -140,19 +163,24 @@ pub fn generate(level: Int, seed: Seed) -> #(Map, Seed) {
     |> list.flat_map(fn(pair) { list.map(pair.1, fn(id) { #(pair.0, id) }) })
     |> list.map_fold(seed, fn(seed, pair) {
       let #(row, id) = pair
+      let #(roll, seed) = rng.int_below(seed, 100)
+      let hidden = row > 0 && row < rows && roll < mystery_percent
       let #(event, seed) = case
         list.contains(shops, id),
-        list.contains(workshops, id)
+        list.contains(workshops, id),
+        hidden
       {
-        True, _ -> #(RepairShop, seed)
-        _, True -> #(Workshop, seed)
-        _, _ -> battle_at(row, roster, level, seed)
+        True, _, _ -> #(RepairShop, seed)
+        _, True, _ -> #(Workshop, seed)
+        _, _, True -> mystery(row, roster, level, seed)
+        _, _, False -> battle_at(row, roster, level, seed)
       }
+      let hidden = hidden && event != RepairShop && event != Workshop
       let next =
         links
         |> list.filter(fn(link) { link.0 == id })
         |> list.map(fn(link) { link.1 })
-      #(seed, Node(id:, row:, event:, next:))
+      #(seed, Node(id:, row:, event:, next:, hidden:))
     })
   #(Map(level:, nodes:), seed)
 }
@@ -260,6 +288,39 @@ fn group(items: List(a), sizes: List(Int)) -> List(List(a)) {
       ..group(list.drop(items, size), rest)
     ]
   }
+}
+
+/// What a mystery node holds: a crash site, or an ambush.
+fn mystery(
+  row: Int,
+  roster: enemies.Level,
+  level: Int,
+  seed: Seed,
+) -> #(Event, Seed) {
+  let #(roll, seed) = rng.int_below(seed, 100)
+  case roll < crash_site_percent {
+    True -> crash_site(level, seed)
+    False if row >= 2 && roll >= 100 - ambush_strong_percent ->
+      battle(Strong, roster.strong, level, seed)
+    False -> battle(Normal, roster.enemies, level, seed)
+  }
+}
+
+/// A wreck: a part from the level's loot chart and some scrap; sometimes a
+/// chassis too, with the worn weapon and battery that make it a robot (as a
+/// strong enemy drops it).
+pub fn crash_site(level: Int, seed: Seed) -> #(Event, Seed) {
+  let #(parts, seed) = loot.rolls(level, 1, seed)
+  let #(chassis, seed) = loot.strong_chassis(level, seed)
+  let #(parts, seed) = case chassis {
+    option.Some(c) -> {
+      let #(wreck, seed) = loot.wreck(level, c, seed)
+      #(list.append(parts, wreck), seed)
+    }
+    option.None -> #(parts, seed)
+  }
+  let #(extra, seed) = rng.int_below(seed, crash_money.1 - crash_money.0)
+  #(CrashSite(parts:, chassis:, money: crash_money.0 + extra), seed)
 }
 
 /// The battle on a node that isn't a shop.

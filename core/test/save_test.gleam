@@ -70,3 +70,31 @@ pub fn a_broken_save_does_not_load_test() {
   let gone = text |> string.replace("\"Laser\"", "\"Gone gun\"")
   assert save.decode(gone) == Error(Nil)
 }
+
+pub fn crash_sites_and_salvaging_survive_saving_test() {
+  // A wreck with a chassis, its parts worn, in a mystery node; and a run
+  // standing at it.
+  let #(crash, _) = map.crash_site(2, rng.new(3))
+  let crash = case crash {
+    map.CrashSite(parts:, money:, ..) ->
+      map.CrashSite(parts:, chassis: Some(components.scout()), money:)
+    other -> other
+  }
+  let run = state.new(4)
+  let nodes =
+    list.map(run.map.nodes, fn(n) {
+      case n.row {
+        1 -> map.Node(..n, event: crash, hidden: True)
+        _ -> n
+      }
+    })
+  let assert [node, ..] = list.filter(nodes, fn(n) { n.row == 1 })
+  let run =
+    Run(
+      ..run,
+      map: map.Map(..run.map, nodes:),
+      at: Some(node.id),
+      phase: state.Salvaging(node.id),
+    )
+  assert save.decode(save.encode(run)) == Ok(run)
+}

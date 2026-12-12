@@ -88,6 +88,7 @@ fn event_text(event: map.Event) -> String {
   case event {
     map.RepairShop -> "[repair]"
     map.Workshop -> "[workshop]"
+    map.CrashSite(..) -> "[crash site]"
     map.Battle(tier: map.Normal, enemy:) -> enemy.name
     map.Battle(tier: map.Strong, enemy:) -> "STRONG " <> enemy.name
     map.Battle(tier: map.Boss, enemy:) -> "BOSS " <> enemy.name
@@ -180,6 +181,13 @@ fn play(
       let shopped = run |> shop_for_robot |> shop_for_parts |> improve
       let team = count(team, run, shopped)
       let assert Ok(run) = state.leave(shopped)
+      play(run, seed, battles, fights, team)
+    }
+    state.Salvaging(_) -> {
+      // Fit what the wreck held, like after a battle.
+      let salvaged = improve(run)
+      let team = count(team, run, salvaged)
+      let assert Ok(run) = state.leave(salvaged)
       play(run, seed, battles, fights, team)
     }
     state.Upgrading(_) -> {

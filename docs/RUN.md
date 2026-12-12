@@ -19,7 +19,18 @@ undecided ones under "Open questions".
   - **Enemy**: a battle.
   - **Strong enemy**: a harder battle with better rewards.
   - **Repair shop**: pay to repair.
+  - **Workshop**: upgrade one component, once.
+  - **Crash site**: a wreck to salvage, no fight: a part from the level's
+    loot chart, 5-20 scrap, and sometimes (as often as a strong enemy
+    drops one) a chassis with the worn weapon and battery that make it a
+    robot. Added to the spares on arrival.
   - More event types later.
+- **Mysteries:** about a quarter of the middle-row nodes that aren't shops
+  or workshops show as "?" until the player steps on one. Behind it: a
+  crash site (half the time), else an ambush by an ordinary enemy, or from
+  row 2 sometimes a strong one (15%). What a mystery holds is rolled with
+  the map, so reloading doesn't change it; crash sites appear only behind
+  "?".
 - **Every graph ends with a boss battle.**
 - **Battles are the duels we have now**: the real-time card game.
 - **After a battle** the player gets **money** and **a few good parts**

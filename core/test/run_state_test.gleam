@@ -1,5 +1,7 @@
+import gleam/int
 import gleam/list
 import gleam/option.{None, Some}
+import gleam/result
 import robots/ai/brain
 import robots/balance/simulation
 import robots/construction/builder
@@ -32,6 +34,7 @@ fn at(run: Run, event: fn(map.Event) -> Bool) -> Run {
     map.RepairShop -> state.Repairing(node.id)
     map.Battle(..) -> state.Fighting(node.id)
     map.Workshop -> state.Upgrading(node.id)
+    map.CrashSite(..) -> state.Salvaging(node.id)
   }
   Run(..run, at: Some(node.id), phase:)
 }
@@ -350,4 +353,38 @@ pub fn rebuilding_on_another_chassis_keeps_what_fits_test() {
       Bot(..bot, parts: [components.laser(), components.cell()]),
     ])
   let assert Error(state.CantBuild(..)) = state.rebuild(laser_only, 0, 0)
+}
+
+/// A run one step before a crash site: standing on a node that links to
+/// one, or at the start if it's on the first row.
+fn before_crash_site() -> #(Run, map.Node) {
+  // The first seed whose map has a crash site.
+  let assert Ok(#(run, crash)) =
+    list.find_map(int.range(1, 51, [], list.prepend), fn(seed) {
+      let run = state.new(seed)
+      list.find(run.map.nodes, fn(n) {
+        case n.event {
+          map.CrashSite(..) -> True
+          _ -> False
+        }
+      })
+      |> result.map(fn(crash) { #(run, crash) })
+    })
+  let assert Ok(from) =
+    list.find(run.map.nodes, fn(n) { list.contains(n.next, crash.id) })
+  #(Run(..run, at: Some(from.id), path: [from.id]), crash)
+}
+
+pub fn a_crash_site_is_salvaged_on_arrival_test() {
+  let #(run, crash) = before_crash_site()
+  let assert map.CrashSite(parts:, chassis:, money:) = crash.event
+  assert !state.revealed(run, crash)
+  let assert Ok(there) = state.go(run, crash.id)
+  assert there.phase == state.Salvaging(crash.id)
+  assert there.parts == list.append(run.parts, parts)
+  assert there.chassis == list.append(run.chassis, option.values([chassis]))
+  assert there.money == run.money + money
+  assert state.revealed(there, crash)
+  let assert Ok(left) = state.leave(there)
+  assert left.phase == state.Choosing
 }

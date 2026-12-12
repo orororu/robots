@@ -27,6 +27,7 @@ import robots_client/battle/view.{view_battle, view_report} as _
 import robots_client/common/browser
 import robots_client/common/layout
 import robots_client/common/styles.{css}
+import robots_client/garage/crash_site.{view_crash_site}
 import robots_client/garage/shop.{view_shop}
 import robots_client/garage/view.{view_of} as _
 import robots_client/garage/workshop.{view_workshop}
@@ -110,6 +111,7 @@ fn view_screen(model: Model) -> Element(Msg) {
         state.Fighting(_) -> view_prebattle(garage, combat.order)
         state.Repairing(_) -> view_shop(garage) |> element.map(GarageMsg)
         state.Upgrading(_) -> view_workshop(garage) |> element.map(GarageMsg)
+        state.Salvaging(_) -> view_crash_site(garage) |> element.map(GarageMsg)
         state.Choosing ->
           view_map(model.run, model.journal, model.scale)
           |> element.map(MapMsg)

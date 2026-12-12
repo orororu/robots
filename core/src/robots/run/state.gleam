@@ -13,7 +13,9 @@
 //// 3. A repair shop (`Repairing`): `repair` robots for money, then `leave`.
 //// 4. A workshop (`Upgrading`): `upgrade` one component for free, once,
 ////    or `leave`.
-//// 5. When every robot is destroyed, the run is `Over`. It pays out
+//// 5. A crash site (`Salvaging`): what the wreck holds is added on arrival
+////    (spare parts, a chassis, scrap); fit it in the garage, then `leave`.
+//// 6. When every robot is destroyed, the run is `Over`. It pays out
 ////    `data`, and the blueprints it `found` (see docs/META.md).
 ////
 //// The truck carries at most `truck` robots: assembling or buying one more
@@ -75,6 +77,8 @@ pub type Phase {
   Repairing(node: Int)
   /// At a workshop, before the upgrade.
   Upgrading(node: Int)
+  /// At a crash site, its wreck already salvaged.
+  Salvaging(node: Int)
   /// Every robot was destroyed.
   Over
 }
@@ -241,9 +245,25 @@ pub fn go(run: Run, id: Int) -> Result(Run, Error) {
           Ok(Run(..run, phase: Repairing(id), shop: stock, seed:))
         }
         map.Workshop -> Ok(Run(..run, phase: Upgrading(id)))
+        map.CrashSite(parts:, chassis:, money:) ->
+          Ok(
+            Run(
+              ..run,
+              phase: Salvaging(id),
+              parts: list.append(run.parts, parts),
+              chassis: list.append(run.chassis, option.values([chassis])),
+              money: run.money + money,
+            ),
+          )
       }
     }
   }
+}
+
+/// Whether the player knows what's at a node: it's no mystery, or they've
+/// been there.
+pub fn revealed(run: Run, node: Node) -> Bool {
+  !node.hidden || list.contains(run.path, node.id)
 }
 
 /// The battle waiting at the current node.
@@ -547,7 +567,7 @@ pub fn repair(run: Run, robot: Int) -> Result(Run, Error) {
 pub fn leave(run: Run) -> Result(Run, Error) {
   case run.phase {
     Repairing(_) -> Ok(Run(..run, phase: Choosing, shop: shop.empty))
-    Upgrading(_) -> Ok(Run(..run, phase: Choosing))
+    Upgrading(_) | Salvaging(_) -> Ok(Run(..run, phase: Choosing))
     _ -> Error(WrongPhase)
   }
 }
