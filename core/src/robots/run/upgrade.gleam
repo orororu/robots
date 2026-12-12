@@ -9,12 +9,14 @@
 ////   Overcharged → Masterwork.
 //// - When every attribute is at its top tier, there's nothing to upgrade.
 
+import gleam/bool
+import gleam/float
 import gleam/int
 import gleam/list
 import gleam/option.{type Option}
 import gleam/result
 import robots/construction/attribute.{type Attribute} as a
-import robots/construction/part.{type Component}
+import robots/construction/part.{type Component, Component}
 import robots/rules/card.{type Card}
 import robots/rules/rng.{type Seed}
 
@@ -166,4 +168,70 @@ fn pick_weighted(entries: List(#(Int, x)), roll: Int) -> x {
       }
     [] -> panic as "no attributes to pick from"
   }
+}
+
+// OVERCLOCK BAY -----------------------------------------------------------------
+
+/// Chance, in percent, that an Overclock bay's gamble pays off.
+pub const overclock_percent = 60
+
+/// The Overclock bay's gamble on a part. It works (`overclock_percent`):
+/// every card gets better, one upgrade each, as at a workshop. It fails:
+/// every card is Damaged (a later upgrade replaces that; Broken plate cards
+/// stay Broken). Returns the part and whether it worked; `Error(Nil)` if
+/// the part can't be upgraded at all.
+pub fn overclock(
+  component: Component,
+  seed: Seed,
+) -> Result(#(Component, Bool, Seed), Nil) {
+  use <- bool.guard(!can_upgrade(component), Error(Nil))
+  let #(roll, seed) = rng.int_below(seed, 100)
+  case roll < overclock_percent {
+    True -> {
+      let #(better, seed) =
+        list.fold(component.cards, #(component, seed), fn(acc, _) {
+          case apply(acc.0, acc.1) {
+            Ok(#(c, _, seed)) -> #(c, seed)
+            Error(Nil) -> acc
+          }
+        })
+      Ok(#(better, True, seed))
+    }
+    False -> {
+      let damaged =
+        list.index_fold(component.cards, component, fn(c, _, i) {
+          case list.key_find(c.attributes, i) {
+            Ok(attr) if attr.name == "Broken" -> c
+            _ -> part.attach(c, i, a.damaged())
+          }
+        })
+      Ok(#(damaged, False, seed))
+    }
+  }
+}
+
+// FUSION PRESS -----------------------------------------------------------------
+
+/// Two copies of the same part pressed into one: `keep` made Overclocked
+/// (once more), each card with the better attribute of the two, and the
+/// less worn of the two (armor). `Error(Nil)` unless both are the same part.
+pub fn fuse(keep: Component, melt: Component) -> Result(Component, Nil) {
+  use <- bool.guard(
+    keep.name != melt.name || keep.kind != melt.kind,
+    Error(Nil),
+  )
+  let attributes =
+    list.index_map(keep.cards, fn(c, i) {
+      let mine = list.key_find(keep.attributes, i)
+      let theirs = list.key_find(melt.attributes, i)
+      case a.worth(c, theirs, 1.0) >. a.worth(c, mine, 1.0) {
+        True -> result.map(theirs, fn(attr) { #(i, attr) })
+        False -> result.map(mine, fn(attr) { #(i, attr) })
+      }
+    })
+    |> result.values
+  Ok(part.with(
+    Component(..keep, attributes:, wear: float.min(keep.wear, melt.wear)),
+    part.overclocked(),
+  ))
 }

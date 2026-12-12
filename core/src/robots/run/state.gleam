@@ -15,6 +15,9 @@
 ////    or `leave`.
 //// 5. A crash site (`Salvaging`): what the wreck holds is added on arrival
 ////    (spare parts, a chassis, scrap); fit it in the garage, then `leave`.
+////    An Overclock bay (`Overclocking`): `overclock` one part, a gamble,
+////    or `leave`. A Fusion press (`Fusing`): `fuse` two copies of a part
+////    (see `fusions`), or `leave`.
 //// 6. When every robot is destroyed, the run is `Over`. It pays out
 ////    `data`, and the blueprints it `found` (see docs/META.md).
 ////
@@ -79,6 +82,10 @@ pub type Phase {
   Upgrading(node: Int)
   /// At a crash site, its wreck already salvaged.
   Salvaging(node: Int)
+  /// At an Overclock bay, before the gamble.
+  Overclocking(node: Int)
+  /// At a Fusion press, before pressing.
+  Fusing(node: Int)
   /// Every robot was destroyed.
   Over
 }
@@ -143,6 +150,8 @@ pub type Error {
   TruckFull(robots: Int)
   /// Every card of the component is at its best attribute already.
   CantUpgrade
+  /// Only two copies of the same part fuse.
+  CantFuse
 }
 
 /// A component to upgrade: installed on a robot, or a spare.
@@ -255,6 +264,8 @@ pub fn go(run: Run, id: Int) -> Result(Run, Error) {
               money: run.money + money,
             ),
           )
+        map.OverclockBay -> Ok(Run(..run, phase: Overclocking(id)))
+        map.FusionPress -> Ok(Run(..run, phase: Fusing(id)))
       }
     }
   }
@@ -567,7 +578,8 @@ pub fn repair(run: Run, robot: Int) -> Result(Run, Error) {
 pub fn leave(run: Run) -> Result(Run, Error) {
   case run.phase {
     Repairing(_) -> Ok(Run(..run, phase: Choosing, shop: shop.empty))
-    Upgrading(_) | Salvaging(_) -> Ok(Run(..run, phase: Choosing))
+    Upgrading(_) | Salvaging(_) | Overclocking(_) | Fusing(_) ->
+      Ok(Run(..run, phase: Choosing))
     _ -> Error(WrongPhase)
   }
 }
@@ -599,15 +611,88 @@ pub fn upgrade(run: Run, target: Target) -> Result(#(Run, Change), Error) {
   use #(upgraded, change, seed) <- result.try(
     upgrade.apply(p, run.seed) |> result.replace_error(CantUpgrade),
   )
-  let run = case target {
+  let run = put_part(run, target, upgraded)
+  Ok(#(Run(..run, phase: Choosing, seed:), change))
+}
+
+// OVERCLOCK BAY AND FUSION PRESS -------------------------------------------------
+
+/// The Overclock bay's gamble on the component at `target` (see
+/// `upgrade.overclock`), after which the player moves on. Returns whether
+/// it worked.
+pub fn overclock(run: Run, target: Target) -> Result(#(Run, Bool), Error) {
+  use <- require(
+    case run.phase {
+      Overclocking(_) -> True
+      _ -> False
+    },
+    WrongPhase,
+  )
+  use p <- result.try(target_part(run, target))
+  use #(changed, worked, seed) <- result.try(
+    upgrade.overclock(p, run.seed) |> result.replace_error(CantUpgrade),
+  )
+  let run = put_part(run, target, changed)
+  Ok(#(Run(..run, phase: Choosing, seed:), worked))
+}
+
+/// A fusion the press could make: spare part `melt` pressed into the
+/// component at `keep`, a copy of the same part.
+pub type Fusion {
+  Fusion(keep: Target, melt: Int)
+}
+
+/// Every fusion possible: each spare melted into an installed copy of the
+/// same part, or into another spare copy listed before it.
+pub fn fusions(run: Run) -> List(Fusion) {
+  let same = fn(x: Component, y: Component) {
+    x.name == y.name && x.kind == y.kind
+  }
+  list.index_map(run.parts, fn(melt, j) {
+    let installed =
+      list.index_map(run.robots, fn(bot, r) {
+        list.index_map(bot.parts, fn(p, i) { #(Installed(r, i), p) })
+      })
+      |> list.flatten
+    let spares =
+      list.index_map(run.parts, fn(p, k) { #(Spare(k), p) })
+      |> list.take(j)
+    list.append(installed, spares)
+    |> list.filter(fn(pair) { same(pair.1, melt) })
+    |> list.map(fn(pair) { Fusion(keep: pair.0, melt: j) })
+  })
+  |> list.flatten
+}
+
+/// Press spare `melt` into the component at `keep` (see `upgrade.fuse`):
+/// the spare is used up, after which the player moves on.
+pub fn fuse(run: Run, fusion: Fusion) -> Result(Run, Error) {
+  use <- require(
+    case run.phase {
+      Fusing(_) -> True
+      _ -> False
+    },
+    WrongPhase,
+  )
+  use <- require(fusion.keep != Spare(fusion.melt), CantFuse)
+  use keep <- result.try(target_part(run, fusion.keep))
+  use melt <- result.try(part_at(run.parts, fusion.melt))
+  use fused <- result.try(
+    upgrade.fuse(keep, melt) |> result.replace_error(CantFuse),
+  )
+  let run = put_part(run, fusion.keep, fused)
+  Ok(Run(..run, parts: remove_at(run.parts, fusion.melt), phase: Choosing))
+}
+
+fn put_part(run: Run, target: Target, p: Component) -> Run {
+  case target {
     Installed(robot:, part:) -> {
       let assert Ok(bot) = robot_at(run, robot)
-      let bot = Bot(..bot, parts: replace(bot.parts, part, upgraded))
+      let bot = Bot(..bot, parts: replace(bot.parts, part, p))
       Run(..run, robots: replace(run.robots, robot, bot))
     }
-    Spare(part:) -> Run(..run, parts: replace(run.parts, part, upgraded))
+    Spare(part:) -> Run(..run, parts: replace(run.parts, part, p))
   }
-  Ok(#(Run(..run, phase: Choosing, seed:), change))
 }
 
 /// What the player could pay at a shop: their money plus what their spare

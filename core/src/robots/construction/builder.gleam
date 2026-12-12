@@ -37,7 +37,29 @@ pub type Chassis {
     cards: List(Card),
     /// Damage the chassis has taken and kept during a run (0 when new).
     wear: Float,
+    /// What its weapon mounts take.
+    mounts_take: MountRule,
   )
+}
+
+pub type MountRule {
+  AnyWeapon
+  /// Only weapons that launch drones (a Carrier).
+  DroneBaysOnly
+}
+
+/// Whether the chassis' mounts take this kind of weapon (weight aside).
+pub fn takes(chassis: Chassis, weapon: Component) -> Bool {
+  case chassis.mounts_take {
+    AnyWeapon -> True
+    DroneBaysOnly ->
+      list.any(weapon.cards, fn(c) {
+        case c.target {
+          card.Launch(_) -> True
+          _ -> False
+        }
+      })
+  }
 }
 
 /// The chassis' HP left after wear.
@@ -49,6 +71,8 @@ pub type BuildError {
   Overweight(total: Float, capacity: Float)
   TooManyWeapons(count: Int, mounts: Int)
   WeaponTooHeavy(weapon: String, weight: Float, mount_limit: Float)
+  /// The chassis' mounts only take drone bays.
+  NotADroneBay(weapon: String)
   /// Chassis cards alone (Kick, Ram) can't win a match in reasonable time.
   NoWeapon
   NoBattery
@@ -220,7 +244,11 @@ fn check_weapons(chassis: Chassis, parts: List(Component)) -> List(BuildError) {
           ))
       }
     })
-  list.flatten([none, too_many, too_heavy])
+  let wrong_kind =
+    weapons
+    |> list.filter(fn(w) { !takes(chassis, w) })
+    |> list.map(fn(w) { NotADroneBay(part.display_name(w)) })
+  list.flatten([none, too_many, too_heavy, wrong_kind])
 }
 
 fn check_battery(parts: List(Component)) -> List(BuildError) {
@@ -299,6 +327,8 @@ pub fn describe_error(error: BuildError) -> String {
       <> num(weight)
       <> "; no free mount holds more than "
       <> num(mount_limit)
+    NotADroneBay(weapon:) ->
+      weapon <> " doesn't fit: this chassis' mounts only take drone bays"
     NoWeapon -> "At least one weapon is required"
     NoBattery -> "A battery is required"
   }

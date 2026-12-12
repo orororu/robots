@@ -20,7 +20,8 @@
 ////   `workshop_rows`, never the whole row.
 //// - Some middle-row nodes are **mysteries** (`mystery_percent`): the map
 ////   shows "?" until the player steps on one. Behind it: a crash site (a
-////   wreck to salvage, no fight) or an ambush (a battle).
+////   wreck to salvage, no fight), an Overclock bay (gamble one part), a
+////   Fusion press (two copies of a part into one) or an ambush (a battle).
 //// - Then the boss, alone in its row.
 ////
 //// Enemies are spawned when the map is made, so the map can show who waits
@@ -81,6 +82,12 @@ pub type Event {
   Workshop
   /// A wreck to salvage, no fight: what it holds is rolled with the map.
   CrashSite(parts: List(Component), chassis: Option(Chassis), money: Int)
+  /// Gamble one part: every card better, or every card Damaged (see
+  /// `upgrade.overclock`). Once, optional.
+  OverclockBay
+  /// Press two copies of a part into one, Overclocked (see
+  /// `upgrade.fuse`). Once, optional.
+  FusionPress
 }
 
 pub type Node {
@@ -92,9 +99,14 @@ pub type Node {
 /// mystery.
 pub const mystery_percent = 25
 
-/// What a mystery turns out to be, in percent: a crash site, else an
-/// ambush by an ordinary enemy, else (from row 2) a strong one.
-pub const crash_site_percent = 50
+/// What a mystery turns out to be, in percent: a crash site, an Overclock
+/// bay, a Fusion press, else an ambush: by a strong enemy
+/// (`ambush_strong_percent`, from row 2), or an ordinary one.
+pub const crash_site_percent = 40
+
+pub const overclock_bay_percent = 10
+
+pub const fusion_press_percent = 10
 
 pub const ambush_strong_percent = 15
 
@@ -298,11 +310,15 @@ fn mystery(
   seed: Seed,
 ) -> #(Event, Seed) {
   let #(roll, seed) = rng.int_below(seed, 100)
-  case roll < crash_site_percent {
-    True -> crash_site(level, seed)
-    False if row >= 2 && roll >= 100 - ambush_strong_percent ->
+  let overclock = crash_site_percent + overclock_bay_percent
+  let fusion = overclock + fusion_press_percent
+  case roll {
+    _ if roll < crash_site_percent -> crash_site(level, seed)
+    _ if roll < overclock -> #(OverclockBay, seed)
+    _ if roll < fusion -> #(FusionPress, seed)
+    _ if row >= 2 && roll >= 100 - ambush_strong_percent ->
       battle(Strong, roster.strong, level, seed)
-    False -> battle(Normal, roster.enemies, level, seed)
+    _ -> battle(Normal, roster.enemies, level, seed)
   }
 }
 

@@ -85,3 +85,38 @@ pub fn upgrades_keep_going_until_the_top_test() {
   assert !upgrade.can_upgrade(p)
   assert list.all(attributes(p), fn(n) { n == "Masterwork" || n == "Rapid" })
 }
+
+pub fn an_overclock_improves_every_card_or_damages_every_card_test() {
+  let laser = components.laser()
+  let outcomes =
+    list.map([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], fn(seed) {
+      let assert Ok(#(p, worked, _)) = upgrade.overclock(laser, rng.new(seed))
+      let all_good =
+        list.index_map(p.cards, fn(c, i) {
+          case list.key_find(p.attributes, i) {
+            Ok(attr) -> a.is_good(attr, c)
+            Error(Nil) -> False
+          }
+        })
+        |> list.all(fn(x) { x })
+      let all_damaged = list.all(attributes(p), fn(n) { n == "Damaged" })
+      // Worked: every card got a good attribute; failed: every card Damaged.
+      assert case worked {
+        True -> all_good
+        False -> all_damaged
+      }
+      worked
+    })
+  // Both outcomes happen.
+  assert list.contains(outcomes, True)
+  assert list.contains(outcomes, False)
+}
+
+pub fn fusing_two_copies_overclocks_and_keeps_the_better_attributes_test() {
+  let keep = part.attach(components.laser(), 0, a.damaged())
+  let melt = part.attach(components.laser(), 0, a.strong())
+  let assert Ok(fused) = upgrade.fuse(keep, melt)
+  assert part.strength(fused) >. part.strength(keep)
+  assert list.key_find(fused.attributes, 0) == Ok(a.strong())
+  assert upgrade.fuse(components.laser(), components.cannon()) == Error(Nil)
+}

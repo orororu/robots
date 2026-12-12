@@ -73,7 +73,11 @@ pub type Msg {
   Buy
   // Workshop
   UpgradePicked
-  /// Leave the shop or workshop.
+  // Overclock bay: gamble the selected component.
+  OverclockPicked
+  // Fusion press
+  Fuse(fusion: state.Fusion)
+  /// Leave the shop, workshop, crash site, Overclock bay or Fusion press.
   Leave
 }
 

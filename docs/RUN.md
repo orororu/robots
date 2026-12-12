@@ -24,11 +24,18 @@ undecided ones under "Open questions".
     loot chart, 5-20 scrap, and sometimes (as often as a strong enemy
     drops one) a chassis with the worn weapon and battery that make it a
     robot. Added to the spares on arrival.
+  - **Overclock bay**: gamble one part, once, optional: 60% every card
+    gets better (one upgrade each), else every card is Damaged (a later
+    workshop upgrade replaces that).
+  - **Fusion press**: press a spare into another copy of the same part
+    (installed or spare), once, optional: it becomes Overclocked (+15%,
+    stacking), each card keeping the better attribute of the two, and the
+    less worn of the two; the spare is used up.
   - More event types later.
 - **Mysteries:** about a quarter of the middle-row nodes that aren't shops
   or workshops show as "?" until the player steps on one. Behind it: a
-  crash site (half the time), else an ambush by an ordinary enemy, or from
-  row 2 sometimes a strong one (15%). What a mystery holds is rolled with
+  crash site (40%), an Overclock bay (10%), a Fusion press (10%), else an
+  ambush by an ordinary enemy, or from row 2 sometimes a strong one (15%). What a mystery holds is rolled with
   the map, so reloading doesn't change it; crash sites appear only behind
   "?".
 - **Every graph ends with a boss battle.**
@@ -449,6 +456,16 @@ monsters; 5% before enemies were worn down).
 6. **Prices and strength:** prices come from a formula, not from how parts
    do in the tournament. The Cannon is the strongest weapon but priced like
    a Laser.
+
+## Ideas for later
+
+- **Rival:** a named robot that comes back stronger on each level; beating
+  it the third time gives its signature part.
+- **Choose loot:** pick 1 of 3 parts after a battle (2 of 4 from a strong
+  enemy or a boss), once there are enough distinct parts to choose from.
+- **Sponsors:** a run-start choice that changes the economy (cheap used
+  robots, Overclocked shop weapons, more workshops, salvaging beaten
+  enemies' parts).
 
 ## Implementation sketch
 

@@ -96,6 +96,7 @@ pub fn charts() -> List(Chart) {
         #(5, c.machine_gun()),
         #(8, c.laser()),
         #(6, c.flamethrower()),
+        #(3, c.napalm_tank()),
         #(5, c.missile_rack()),
         #(4, c.arc_welder()),
         #(5, c.needle_gun()),
@@ -114,12 +115,13 @@ pub fn charts() -> List(Chart) {
         #(4, c.big_battery()),
         #(4, c.capacitor()),
         #(3, c.big_capacitor()),
+        #(3, c.unstable_reactor()),
         #(4, c.servo_pack()),
         #(3, c.big_servo_pack()),
       ],
       light_percent: 20,
       overclocked_percent: 20,
-      boss_chassis: [c.scout(), c.tank()],
+      boss_chassis: [c.scout(), c.tank(), c.carrier()],
       strong_chassis: [c.mosquito(), c.frame()],
       attribute_percent: 40,
       attributes: [
@@ -144,6 +146,8 @@ pub fn charts() -> List(Chart) {
         #(4, c.saw_arm()),
         #(6, c.laser()),
         #(5, c.flamethrower()),
+        #(4, c.napalm_tank()),
+        #(3, c.wrecking_ball()),
         #(6, c.missile_rack()),
         #(5, c.cannon()),
         #(5, c.drone_bay()),
@@ -160,12 +164,13 @@ pub fn charts() -> List(Chart) {
         #(3, c.battery()),
         #(6, c.big_battery()),
         #(4, c.big_capacitor()),
+        #(4, c.unstable_reactor()),
         #(4, c.big_servo_pack()),
       ],
       light_percent: 30,
       overclocked_percent: 30,
-      boss_chassis: [c.tank()],
-      strong_chassis: [c.frame(), c.brute()],
+      boss_chassis: [c.tank(), c.juggernaut()],
+      strong_chassis: [c.frame(), c.brute(), c.carrier()],
       attribute_percent: 50,
       attributes: [
         #(4, a.quick()),
@@ -318,11 +323,14 @@ pub fn wreck(
   let weapons =
     chart(level).entries
     |> list.filter(fn(e) {
-      { e.1 }.kind == part.Weapon && part.weight(e.1) <=. biggest_mount
+      { e.1 }.kind == part.Weapon
+      && part.weight(e.1) <=. biggest_mount
+      && builder.takes(chassis, e.1)
     })
-  let #(weapon, seed) = case weapons {
-    [] -> #(c.fist(), seed)
-    _ -> {
+  let #(weapon, seed) = case weapons, chassis.mounts_take {
+    [], builder.DroneBaysOnly -> #(c.drone_bay(), seed)
+    [], builder.AnyWeapon -> #(c.fist(), seed)
+    _, _ -> {
       let total = int.sum(list.map(weapons, fn(e) { e.0 }))
       let #(pick, seed) = rng.int_below(seed, total)
       #(pick_entry(weapons, pick), seed)

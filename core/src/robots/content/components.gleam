@@ -2,7 +2,9 @@
 //// `robots/content/cards`), its weight, HP and energy. Plain data, so
 //// balancing is just editing numbers.
 
-import robots/construction/builder.{type Chassis, Chassis}
+import robots/construction/builder.{
+  type Chassis, AnyWeapon, Chassis, DroneBaysOnly,
+}
 import robots/construction/part.{type Component}
 import robots/content/cards
 
@@ -27,6 +29,8 @@ pub fn all() -> List(Component) {
     point_defence(),
     smoke_launcher(),
     flamethrower(),
+    napalm_tank(),
+    wrecking_ball(),
     railgun(),
     arc_welder(),
     needle_gun(),
@@ -35,6 +39,7 @@ pub fn all() -> List(Component) {
     big_battery(),
     capacitor(),
     big_capacitor(),
+    unstable_reactor(),
     servo_pack(),
     big_servo_pack(),
     plating(),
@@ -43,7 +48,7 @@ pub fn all() -> List(Component) {
 }
 
 pub fn chassis() -> List(Chassis) {
-  [frame(), brute(), tank(), scout(), mosquito()]
+  [frame(), brute(), tank(), scout(), mosquito(), juggernaut(), carrier()]
 }
 
 // DAMAGE ----------------------------------------------------------------------
@@ -161,6 +166,33 @@ pub fn flamethrower() -> Component {
     cards.blaze(),
     cards.ignite(),
     cards.ignite(),
+  ])
+}
+
+/// Sticky fire for combo builds: Napalm splashes lower every enemy attack a
+/// little, which leaves cards at 0 for its Ignites to burn, and a Sticky
+/// gel burns hotter the longer it waits. Fewer straight attacks than a
+/// Flamethrower.
+pub fn napalm_tank() -> Component {
+  part.new("Napalm tank", part.Weapon, 3.0, [
+    cards.napalm_splash(),
+    cards.napalm_splash(),
+    cards.sticky_gel(),
+    cards.flame(),
+    cards.ignite(),
+    cards.ignite(),
+  ])
+}
+
+/// The Juggernaut's huge weapon: only its mount holds one. A few slow,
+/// enormous blows.
+pub fn wrecking_ball() -> Component {
+  part.new("Wrecking ball", part.Weapon, 9.0, [
+    cards.swing(),
+    cards.swing(),
+    cards.wrecking_blow(),
+    cards.wrecking_blow(),
+    cards.demolish(),
   ])
 }
 
@@ -317,6 +349,20 @@ pub fn big_capacitor() -> Component {
   ])
 }
 
+/// Holds more than a Big battery at less weight, and pours it into energy
+/// attacks (Laser, Rail shot, Arc welder, drones). But it leaks: two
+/// Meltdowns that take a table slot until played, and hurt your own robot
+/// when they are.
+pub fn unstable_reactor() -> Component {
+  part.battery("Unstable reactor", 2.5, 12.0, [
+    cards.overload(),
+    cards.overload(),
+    cards.reactor_surge(),
+    cards.meltdown(),
+    cards.meltdown(),
+  ])
+}
+
 /// Melee batteries: raise melee attacks.
 pub fn servo_pack() -> Component {
   part.battery("Servo pack", 1.5, 5.0, [cards.quick_torque(), cards.torque()])
@@ -359,6 +405,7 @@ pub fn frame() -> Chassis {
     weapon_mounts: [4.0, 4.0],
     cards: [cards.sidestep(), cards.kick()],
     wear: 0.0,
+    mounts_take: AnyWeapon,
   )
 }
 
@@ -371,6 +418,7 @@ pub fn brute() -> Chassis {
     weapon_mounts: [4.0, 2.0],
     cards: [cards.ram(), cards.ram()],
     wear: 0.0,
+    mounts_take: AnyWeapon,
   )
 }
 
@@ -383,6 +431,7 @@ pub fn tank() -> Chassis {
     weapon_mounts: [8.0],
     cards: [cards.brace()],
     wear: 0.0,
+    mounts_take: AnyWeapon,
   )
 }
 
@@ -395,6 +444,7 @@ pub fn scout() -> Chassis {
     weapon_mounts: [2.0, 2.0, 2.0, 2.0],
     cards: [cards.jump(), cards.jump(), cards.dodge(), cards.dodge()],
     wear: 0.0,
+    mounts_take: AnyWeapon,
   )
 }
 
@@ -416,5 +466,35 @@ pub fn mosquito() -> Chassis {
       cards.dodge(),
     ],
     wear: 0.0,
+    mounts_take: AnyWeapon,
+  )
+}
+
+/// Huge and slow: the toughest chassis, the most capacity, and one mount
+/// big enough for a Wrecking ball. It can't get out of the way: two Dead
+/// weights that do nothing but take a slot, and a feeble Stagger.
+pub fn juggernaut() -> Chassis {
+  Chassis(
+    "Juggernaut",
+    hp: 4.5,
+    capacity: 20.0,
+    weapon_mounts: [10.0],
+    cards: [cards.dead_weight(), cards.dead_weight(), cards.stagger()],
+    wear: 0.0,
+    mounts_take: AnyWeapon,
+  )
+}
+
+/// A drone carrier: launches drones of its own, and its two mounts only
+/// take drone bays. Its drones soak the attacks it can't dodge.
+pub fn carrier() -> Chassis {
+  Chassis(
+    "Carrier",
+    hp: 2.5,
+    capacity: 12.0,
+    weapon_mounts: [3.0, 3.0],
+    cards: [cards.launch_drone(), cards.launch_drone(), cards.brace()],
+    wear: 0.0,
+    mounts_take: DroneBaysOnly,
   )
 }

@@ -292,6 +292,67 @@ pub fn fire() -> Card {
   )
 }
 
+// NAPALM TANK ------------------------------------------------------------------
+// Sticky fire: splashes lower every enemy attack a little, so Ignite finds
+// zeroed cards to burn; and a gel that burns hotter the longer it waits.
+
+/// Lowers every attack on the enemy's table a little.
+pub fn napalm_splash() -> Card {
+  defence("Napalm splash", [Fire], 0.8, 0.43, All([Attack]))
+}
+
+/// Burning gel: 4 when drawn, growing to 17 over about 20 s (display
+/// scale). Rated by its full value, like a Rail shot.
+pub fn sticky_gel() -> Card {
+  Card(..attack("Sticky gel", [Fire], 1.4, 0.4), traits: [
+    card.Grows(per_second: 0.065, cap: 1.68),
+  ])
+}
+
+// UNSTABLE REACTOR ---------------------------------------------------------------
+// A light battery that holds a lot and pours it into energy attacks, but
+// it leaks: each Meltdown sits on the table taking a slot until it's
+// played, and playing it hurts your own robot.
+
+/// A big raise for one energy attack.
+pub fn overload() -> Card {
+  buff("Overload", [Energy], 1.0, 1.2, One([Attack, Energy]))
+}
+
+/// Raises every energy attack on the table.
+pub fn reactor_surge() -> Card {
+  buff("Reactor surge", [Energy], 1.2, 0.83, All([Attack, Energy]))
+}
+
+/// The reactor flares up: 10 damage to your own robot. Cheap, so clearing
+/// the slot is quick; leaving it there costs a card slot.
+pub fn meltdown() -> Card {
+  Card(
+    name: "Meltdown",
+    tags: [Energy],
+    cost: 0.2,
+    value: 1.0,
+    target: card.OwnHp,
+    traits: [],
+  )
+}
+
+// WRECKING BALL (the Juggernaut's weapon) -------------------------------------------
+// Huge, slow melee blows: only a Juggernaut's mount holds it. Big cards are
+// the most efficient, and a flat parry barely dents them.
+
+pub fn swing() -> Card {
+  attack("Swing", [Melee, Kinetic], 1.6, 2.08)
+}
+
+pub fn wrecking_blow() -> Card {
+  attack("Wrecking blow", [Melee, Kinetic], 2.4, 4.08)
+}
+
+pub fn demolish() -> Card {
+  attack("Demolish", [Melee, Kinetic], 3.0, 6.0)
+}
+
 // COUNTERS (Smoke launcher, Point defence) ------------------------------------
 // Outside the efficiency band; balanced by matchups (`counter_check`).
 
@@ -503,6 +564,25 @@ pub fn barrel_roll() -> Card {
 /// Weaves through every shot on the table, a little each.
 pub fn zigzag() -> Card {
   defence("Zigzag", [Mobility], 0.8, 0.43, All([Attack, Range]))
+}
+
+/// Juggernaut moves: it's too slow to get out of the way.
+/// The Juggernaut's bulk: does nothing, but takes a table slot until it's
+/// played (cheap to clear).
+pub fn dead_weight() -> Card {
+  Card(
+    name: "Dead weight",
+    tags: [Mobility],
+    cost: 0.3,
+    value: 0.0,
+    target: card.NoEffect,
+    traits: [],
+  )
+}
+
+/// A slow half-step aside: a very weak dodge.
+pub fn stagger() -> Card {
+  defence("Stagger", [Mobility], 0.4, 0.28, One([Attack]))
 }
 
 pub fn dodge() -> Card {

@@ -33,7 +33,7 @@ pub fn view_map(run: Run, j: Journal, s: Scale) -> Element(Msg) {
     map_svg(run, choices),
     text(
       "dim",
-      "E enemy · S strong enemy · R repair shop · U workshop · ? unknown · C crash site · B boss · green: your path · yellow: where you can go · faded: out of reach",
+      "E enemy · S strong enemy · R repair shop · U workshop · ? unknown · C crash site · O overclock bay · F fusion press · B boss · green: your path · yellow: where you can go · faded: out of reach",
     ),
     text("", "WHERE NEXT"),
     html.div(
@@ -151,6 +151,8 @@ pub fn map_node(
   let #(letter, fill, stroke) = case state.revealed(run, node), node.event {
     False, _ -> #("?", "#2e2a1a", "#d8c070")
     True, map.CrashSite(..) -> #("C", "#2a2824", "#c0b090")
+    True, map.OverclockBay -> #("O", "#33201a", "#f0a060")
+    True, map.FusionPress -> #("F", "#1f2a33", "#90b8e0")
     True, map.RepairShop -> #("R", "#1f3340", "#7ab0d0")
     True, map.Workshop -> #("U", "#2a3a1f", "#a8d07a")
     True, map.Battle(tier: map.Normal, ..) -> #("E", "#33241f", "#e08a7a")
@@ -235,8 +237,10 @@ pub fn label_lines(label: String) -> List(String) {
 /// what it is until visited.
 pub fn node_detail(run: Run, node: map.Node) -> String {
   case state.revealed(run, node), node.event {
-    False, _ -> " · a wreck to salvage, or an ambush"
+    False, _ -> " · a wreck, a gamble, a press, or an ambush"
     True, map.CrashSite(..) -> " · a wreck, salvaged"
+    True, map.OverclockBay -> " · gamble one part: all better, or all Damaged"
+    True, map.FusionPress -> " · two copies of a part into one, Overclocked"
     True, map.Battle(enemy:, ..) -> " · " <> enemy.description
     True, map.RepairShop -> " · repair your robots for scrap"
     True, map.Workshop -> " · upgrade one component, free"
@@ -247,6 +251,8 @@ pub fn node_label(run: Run, node: map.Node) -> String {
   case state.revealed(run, node), node.event {
     False, _ -> "Unknown"
     True, map.CrashSite(..) -> "Crash site"
+    True, map.OverclockBay -> "Overclock bay"
+    True, map.FusionPress -> "Fusion press"
     True, map.RepairShop -> "Repair shop"
     True, map.Workshop -> "Workshop"
     True, map.Battle(tier: map.Normal, enemy:) -> enemy.name

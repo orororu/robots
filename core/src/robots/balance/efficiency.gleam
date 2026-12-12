@@ -98,8 +98,9 @@ pub fn outside_band(card: Card) -> Bool {
   case card.target {
     // Smoke also lowers your own cards: its worth depends on the matchup.
     // Burn only works in a combo (after a defence zeroes a card).
-    // A Malfunction is a penalty, not a card anyone picks.
-    Launch(_) | Both(_) | Burn(_) | OwnHp -> True
+    // A Malfunction (or a Meltdown) is a penalty, not a card anyone picks,
+    // and so is a card that does nothing (a Juggernaut's Dead weight).
+    Launch(_) | Both(_) | Burn(_) | OwnHp | NoEffect -> True
     _ -> narrow_counter(card)
   }
 }

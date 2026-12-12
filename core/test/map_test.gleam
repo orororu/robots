@@ -135,6 +135,8 @@ pub fn all_three_event_kinds_appear_in_the_middle_test() {
       RepairShop -> "shop"
       map.Workshop -> "workshop"
       map.CrashSite(..) -> "crash site"
+      map.OverclockBay -> "overclock bay"
+      map.FusionPress -> "fusion press"
     }
   }
   let kinds = list.unique(list.map(middle, kind))

@@ -22,6 +22,8 @@ pub fn view_menu(menu: Menu, p: Profile, s: Scale) -> Element(Msg) {
         state.Repairing(_) -> "at a repair shop"
         state.Upgrading(_) -> "at a workshop"
         state.Salvaging(_) -> "at a crash site"
+        state.Overclocking(_) -> "at an Overclock bay"
+        state.Fusing(_) -> "at a Fusion press"
         state.Choosing -> "on the map"
       }
       [

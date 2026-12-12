@@ -35,6 +35,8 @@ fn at(run: Run, event: fn(map.Event) -> Bool) -> Run {
     map.Battle(..) -> state.Fighting(node.id)
     map.Workshop -> state.Upgrading(node.id)
     map.CrashSite(..) -> state.Salvaging(node.id)
+    map.OverclockBay -> state.Overclocking(node.id)
+    map.FusionPress -> state.Fusing(node.id)
   }
   Run(..run, at: Some(node.id), phase:)
 }
@@ -300,8 +302,16 @@ pub fn a_dropped_chassis_comes_as_a_wreck_that_can_fight_test() {
         let assert [weapon, battery] = parts
         assert weapon.kind == part.Weapon
         assert battery.name == "Cell"
-        // Worn: every card has a wear attribute.
-        assert list.length(weapon.attributes) == list.length(weapon.cards)
+        // Worn: every card that can take a wear attribute has one (Ignite
+        // has no value to wear down).
+        let wearable =
+          list.index_map(weapon.cards, fn(_, i) { i })
+          |> list.filter(fn(i) {
+            list.any(loot.wreck_condition(), fn(e) {
+              part.can_attach(weapon, i, e.1)
+            })
+          })
+        assert list.length(weapon.attributes) == list.length(wearable)
         let assert Ok(_) = builder.build("Wreck", c, parts)
       })
     })
@@ -387,4 +397,36 @@ pub fn a_crash_site_is_salvaged_on_arrival_test() {
   assert state.revealed(there, crash)
   let assert Ok(left) = state.leave(there)
   assert left.phase == state.Choosing
+}
+
+pub fn a_fusion_press_presses_a_spare_into_a_copy_test() {
+  let run = at(state.new(1), fn(e) { e == map.FusionPress })
+  let run =
+    Run(..run, parts: [
+      components.laser(),
+      components.cannon(),
+      components.laser(),
+    ])
+  // The Tinker's own parts may match too; the spare Laser into the first
+  // spare Laser is one of the options.
+  let fusion = state.Fusion(keep: state.Spare(0), melt: 2)
+  assert list.contains(state.fusions(run), fusion)
+  let assert Ok(fused) = state.fuse(run, fusion)
+  assert fused.phase == state.Choosing
+  let assert [laser, cannon] = fused.parts
+  assert part.strength(laser) >. 1.0
+  assert cannon.name == "Cannon"
+  // Not into itself, and not two different parts.
+  let assert Error(_) =
+    state.fuse(run, state.Fusion(keep: state.Spare(2), melt: 2))
+  let assert Error(_) =
+    state.fuse(run, state.Fusion(keep: state.Spare(1), melt: 2))
+}
+
+pub fn an_overclock_bay_gambles_once_test() {
+  let run = at(state.new(1), fn(e) { e == map.OverclockBay })
+  let run = Run(..run, parts: [components.laser()])
+  let assert Ok(#(after, _worked)) = state.overclock(run, state.Spare(0))
+  assert after.phase == state.Choosing
+  assert after.parts != run.parts
 }

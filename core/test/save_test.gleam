@@ -98,3 +98,22 @@ pub fn crash_sites_and_salvaging_survive_saving_test() {
     )
   assert save.decode(save.encode(run)) == Ok(run)
 }
+
+pub fn overclock_bays_and_fusion_presses_survive_saving_test() {
+  let run = state.new(5)
+  let nodes =
+    list.map(run.map.nodes, fn(n) {
+      case n.row {
+        1 -> map.Node(..n, event: map.OverclockBay, hidden: True)
+        2 -> map.Node(..n, event: map.FusionPress, hidden: True)
+        _ -> n
+      }
+    })
+  let run = Run(..run, map: map.Map(..run.map, nodes:))
+  assert save.decode(save.encode(run)) == Ok(run)
+  let at = fn(phase) { Run(..run, phase:) }
+  assert save.decode(save.encode(at(state.Overclocking(3))))
+    == Ok(at(state.Overclocking(3)))
+  assert save.decode(save.encode(at(state.Fusing(3))))
+    == Ok(at(state.Fusing(3)))
+}

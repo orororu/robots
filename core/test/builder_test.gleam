@@ -297,3 +297,19 @@ pub fn fit_keeps_what_fits_a_chassis_test() {
   assert kept == [components.cell(), components.plating()]
   assert dropped == [components.laser()]
 }
+
+pub fn a_carrier_only_mounts_drone_bays_test() {
+  let carrier = components.carrier()
+  let battery = components.battery()
+  let assert Ok(_) =
+    builder.build("Carrier", carrier, [components.drone_bay(), battery])
+  let assert Error(errors) =
+    builder.build("Carrier", carrier, [components.laser(), battery])
+  assert list.contains(errors, builder.NotADroneBay("Laser"))
+}
+
+pub fn only_a_juggernaut_holds_a_wrecking_ball_test() {
+  let parts = [components.wrecking_ball(), components.big_battery()]
+  let assert Ok(_) = builder.build("Juggernaut", components.juggernaut(), parts)
+  let assert Error(_) = builder.build("Tank", components.tank(), parts)
+}

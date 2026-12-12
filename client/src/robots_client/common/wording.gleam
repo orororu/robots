@@ -84,6 +84,7 @@ pub fn describe_error(error: state.Error) -> String {
       <> " scrap; you have "
       <> int.to_string(money)
     state.CantUpgrade -> "Every card of it is at its best already."
+    state.CantFuse -> "Only two copies of the same part can be pressed."
     state.TruckFull(robots:) ->
       "The truck carries "
       <> int.to_string(robots)

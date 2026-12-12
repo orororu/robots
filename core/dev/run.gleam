@@ -89,6 +89,8 @@ fn event_text(event: map.Event) -> String {
     map.RepairShop -> "[repair]"
     map.Workshop -> "[workshop]"
     map.CrashSite(..) -> "[crash site]"
+    map.OverclockBay -> "[overclock bay]"
+    map.FusionPress -> "[fusion press]"
     map.Battle(tier: map.Normal, enemy:) -> enemy.name
     map.Battle(tier: map.Strong, enemy:) -> "STRONG " <> enemy.name
     map.Battle(tier: map.Boss, enemy:) -> "BOSS " <> enemy.name
@@ -181,6 +183,30 @@ fn play(
       let shopped = run |> shop_for_robot |> shop_for_parts |> improve
       let team = count(team, run, shopped)
       let assert Ok(run) = state.leave(shopped)
+      play(run, seed, battles, fights, team)
+    }
+    // The autopilot doesn't gamble; it fuses when it can (into the first
+    // copy: an installed part, or the earlier spare).
+    state.Overclocking(_) -> {
+      let assert Ok(run) = state.leave(run)
+      play(run, seed, battles, fights, team)
+    }
+    state.Fusing(_) -> {
+      let run = case state.fusions(run) {
+        [fusion, ..] ->
+          case state.fuse(run, fusion) {
+            Ok(fused) -> fused
+            Error(_) -> run
+          }
+        [] -> run
+      }
+      let run = case run.phase {
+        state.Fusing(_) -> {
+          let assert Ok(left) = state.leave(run)
+          left
+        }
+        _ -> run
+      }
       play(run, seed, battles, fights, team)
     }
     state.Salvaging(_) -> {

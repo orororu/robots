@@ -292,7 +292,7 @@ pub fn target_text(c: Card) -> String {
     card.Self(scope) -> "raises " <> scope_text(scope, "own")
     card.Both(scope) -> "lowers " <> scope_text(scope, "every")
     card.Burn(_) -> "foe card at 0 burns"
-    card.NoEffect -> "clears when played"
+    card.NoEffect -> "takes a slot until played"
     card.Launch(_) -> "it strikes later"
     card.OwnHp -> "hits your own robot"
   }

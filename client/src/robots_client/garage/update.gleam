@@ -13,10 +13,10 @@ import robots/run/upgrade
 import robots_client/garage/model.{
   type Garage, type Msg, type Pick, type Tab, Assemble, Buy, BuyTab, Cancel,
   ClickChassis, ClickForSale, ClickInstalled, ClickOwnChassis, ClickSpare, Draft,
-  ForSale, Garage, GoTab, Install, Leave, NewRobotTab, OwnChassis, Picked,
-  Rebuild, Remove, Repair, RepairPicked, RobotTab, SellPicked, SpareChassis,
-  StockPart, StockRobot, Swap, UpgradePicked, current_tab, no_pick,
-  repair_target, upgrade_target,
+  ForSale, Fuse, Garage, GoTab, Install, Leave, NewRobotTab, OverclockPicked,
+  OwnChassis, Picked, Rebuild, Remove, Repair, RepairPicked, RobotTab,
+  SellPicked, SpareChassis, StockPart, StockRobot, Swap, UpgradePicked,
+  current_tab, no_pick, repair_target, upgrade_target,
 }
 
 /// What a message did to the run.
@@ -200,6 +200,52 @@ fn act(
         }
         None -> #(Nothing, same)
       }
+    OverclockPicked, _ ->
+      case upgrade_target(pick) {
+        Some(target) -> {
+          let gambled = {
+            use p <- result.try(state.target_part(run, target))
+            use #(after, worked) <- result.map(state.overclock(run, target))
+            #(part.display_name(p), after, worked)
+          }
+          case gambled {
+            Ok(#(name, after, True)) -> #(
+              Changed(
+                after,
+                "Overclocked " <> name <> ": every card got better!",
+                True,
+                None,
+              ),
+              same,
+            )
+            Ok(#(name, after, False)) -> #(
+              Changed(
+                after,
+                "The overclock fried " <> name <> ": every card is Damaged.",
+                True,
+                None,
+              ),
+              same,
+            )
+            Error(e) -> #(Failed(e), same)
+          }
+        }
+        None -> #(Nothing, same)
+      }
+    Fuse(fusion), _ -> {
+      let pressed = {
+        use after <- result.try(state.fuse(run, fusion))
+        use p <- result.map(state.target_part(after, fusion.keep))
+        #(after, part.display_name(p))
+      }
+      case pressed {
+        Ok(#(after, name)) -> #(
+          Changed(after, "Pressed into one: " <> name <> ".", True, None),
+          same,
+        )
+        Error(e) -> #(Failed(e), same)
+      }
+    }
     _, _ -> #(Nothing, same)
   }
 }

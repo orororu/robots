@@ -176,6 +176,8 @@ fn node_data(n: Node) -> Data {
         option_data(chassis, chassis_data),
         I(money),
       ])
+    map.OverclockBay -> L([S("overclock")])
+    map.FusionPress -> L([S("fusion")])
   }
   let hidden = case n.hidden {
     True -> 1
@@ -200,6 +202,8 @@ fn phase_data(p: Phase) -> Data {
     state.Repairing(node) -> L([S("repairing"), I(node)])
     state.Upgrading(node) -> L([S("upgrading"), I(node)])
     state.Salvaging(node) -> L([S("salvaging"), I(node)])
+    state.Overclocking(node) -> L([S("overclocking"), I(node)])
+    state.Fusing(node) -> L([S("fusing"), I(node)])
     state.Over -> L([S("over")])
   }
 }
@@ -356,6 +360,8 @@ fn to_node(d: Data) -> Result(Node, Nil) {
           })
           Ok(map.CrashSite(parts:, chassis:, money:))
         }
+        L([S("overclock")]) -> Ok(map.OverclockBay)
+        L([S("fusion")]) -> Ok(map.FusionPress)
         _ -> Error(Nil)
       })
       use next <- result.try(list.try_map(next, to_int))
@@ -389,6 +395,8 @@ fn to_phase(d: Data) -> Result(Phase, Nil) {
     L([S("repairing"), I(node)]) -> Ok(state.Repairing(node))
     L([S("upgrading"), I(node)]) -> Ok(state.Upgrading(node))
     L([S("salvaging"), I(node)]) -> Ok(state.Salvaging(node))
+    L([S("overclocking"), I(node)]) -> Ok(state.Overclocking(node))
+    L([S("fusing"), I(node)]) -> Ok(state.Fusing(node))
     L([S("over")]) -> Ok(state.Over)
     _ -> Error(Nil)
   }

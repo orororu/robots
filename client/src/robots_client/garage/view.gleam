@@ -22,10 +22,10 @@ import robots_client/common/wording.{describe_error, offer_deck, robot_title}
 import robots_client/garage/model.{
   type Garage, type Msg, type Pick, type Tab, Assemble, BattleTab, BuyTab,
   Cancel, ClickChassis, ClickInstalled, ClickOwnChassis, ClickSpare, Draft,
-  ForSale, GoTab, Install, NewRobotTab, OwnChassis, Picked, Rebuild, Remove,
-  Repair, RepairPicked, RobotTab, SellTab, SpareChassis, StockPart, StockRobot,
-  Swap, UpgradePicked, at_battle, at_shop, current_tab, repair_target,
-  upgrade_target,
+  ForSale, GoTab, Install, NewRobotTab, OverclockPicked, OwnChassis, Picked,
+  Rebuild, Remove, Repair, RepairPicked, RobotTab, SellTab, SpareChassis,
+  StockPart, StockRobot, Swap, UpgradePicked, at_battle, at_shop, current_tab,
+  repair_target, upgrade_target,
 }
 
 /// What the garage shows: the run, what's selected, the open tab (made
@@ -119,6 +119,22 @@ pub fn service_actions(g: GarageView) -> List(Element(Msg)) {
         Ok(p) ->
           case upgrade.can_upgrade(p) {
             True -> [button("[Upgrade]", UpgradePicked)]
+            False -> [text("dim", "  every card is at its best")]
+          }
+        Error(_) -> []
+      }
+    state.Overclocking(_), Some(target) ->
+      case state.target_part(run, target) {
+        Ok(p) ->
+          case upgrade.can_upgrade(p) {
+            True -> [
+              button(
+                "[Overclock · "
+                  <> int.to_string(upgrade.overclock_percent)
+                  <> "%: every card better · else every card Damaged]",
+                OverclockPicked,
+              ),
+            ]
             False -> [text("dim", "  every card is at its best")]
           }
         Error(_) -> []
