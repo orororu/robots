@@ -466,6 +466,10 @@ monsters; 5% before enemies were worn down).
 - **Sponsors:** a run-start choice that changes the economy (cheap used
   robots, Overclocked shop weapons, more workshops, salvaging beaten
   enemies' parts).
+- **Linked fire** (every matching attack on the table fires at once): too
+  strong as free damage. If added, limit it: it pays every fired card's
+  cost plus an overhead, the linked cards leave the match (Once), and it
+  only drops on level 3.
 
 ## Implementation sketch
 

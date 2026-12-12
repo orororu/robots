@@ -18,6 +18,8 @@ pub fn all() -> List(Component) {
     deflector(),
     buckler(),
     phase_cloak(),
+    mirror_plating(),
+    mimic_arm(),
     targeting_computer(),
     hydraulics(),
     ballistic_computer(),
@@ -32,6 +34,12 @@ pub fn all() -> List(Component) {
     flamethrower(),
     napalm_tank(),
     wrecking_ball(),
+    gatling_array(),
+    wolf_claws(),
+    hive_bay(),
+    scrap_launcher(),
+    combat_servos(),
+    pulse_sequencer(),
     railgun(),
     arc_welder(),
     needle_gun(),
@@ -197,6 +205,70 @@ pub fn wrecking_ball() -> Component {
   ])
 }
 
+/// Pack guns: each burst hits harder for every other gun attack waiting on
+/// the table (another Gatling's, a Machine gun's, a Kick...).
+pub fn gatling_array() -> Component {
+  part.new("Gatling array", part.Weapon, 3.0, [
+    cards.gatling_burst(),
+    cards.gatling_burst(),
+    cards.gatling_burst(),
+    cards.gatling_storm(),
+  ])
+}
+
+/// Light pack claws: stronger with every other melee attack on the table,
+/// a Brute's Rams and a Frame's Kick included. Fits a Scout's mount.
+pub fn wolf_claws() -> Component {
+  part.new("Wolf claws", part.Weapon, 2.0, [
+    cards.claw(),
+    cards.claw(),
+    cards.claw(),
+    cards.pounce(),
+  ])
+}
+
+/// A swarm: smaller drones than a Drone bay's, each striking harder for
+/// every other drone in the air. A Carrier's mounts take it.
+pub fn hive_bay() -> Component {
+  let launch = cards.launch_hive_drone()
+  part.new("Hive bay", part.Weapon, 3.0, [launch, launch, launch, launch])
+}
+
+/// Fires your own table's cards: clears clutter (Dead weight, Phase lag,
+/// Meltdown) for damage, or turns a cheap card into a shot.
+pub fn scrap_launcher() -> Component {
+  part.new("Scrap launcher", part.Weapon, 2.5, [
+    cards.scrap_shot(),
+    cards.scrap_shot(),
+    cards.scrap_shot(),
+    cards.scrap_volley(),
+  ])
+}
+
+/// A boxing combo: Lead jab raises the Crosses on the table, a Cross the
+/// Uppercut. Each step hits on its own too.
+pub fn combat_servos() -> Component {
+  part.new("Combat servos", part.Weapon, 3.0, [
+    cards.lead_jab(),
+    cards.lead_jab(),
+    cards.cross(),
+    cards.cross(),
+    cards.uppercut(),
+  ])
+}
+
+/// A beam combo: Target ping raises the Trace beams on the table, a Trace
+/// beam the Lance.
+pub fn pulse_sequencer() -> Component {
+  part.new("Pulse sequencer", part.Weapon, 3.0, [
+    cards.target_ping(),
+    cards.target_ping(),
+    cards.trace_beam(),
+    cards.trace_beam(),
+    cards.lance(),
+  ])
+}
+
 /// The Compactor's weapon (boss only: not in `all`, so it never drops and
 /// the tournament doesn't build with it). Two slowly growing Compresses and
 /// two Shoves to keep the table moving. Heavy: needs a Tank's mount.
@@ -268,6 +340,28 @@ pub fn phase_cloak() -> Component {
     cards.phase_out(),
     cards.phase_lag(),
     cards.phase_lag(),
+  ])
+}
+
+/// Turns beams back: each Reflect copies the opponent's strongest energy
+/// attack onto your table, at its value now, to fire once. Deflects too.
+pub fn mirror_plating() -> Component {
+  part.new("Mirror plating", part.Defence, 1.5, [
+    cards.reflect(),
+    cards.reflect(),
+    cards.deflect(),
+    cards.deflect(),
+  ])
+}
+
+/// Learns blows: each Mimic copies the opponent's strongest melee attack
+/// onto your table, at its value now, to strike once. Parries too.
+pub fn mimic_arm() -> Component {
+  part.new("Mimic arm", part.Defence, 1.5, [
+    cards.mimic(),
+    cards.mimic(),
+    cards.parry(),
+    cards.parry(),
   ])
 }
 

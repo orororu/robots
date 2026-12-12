@@ -229,10 +229,64 @@ fn cheapest(options: List(Choice)) -> Result(Int, Nil) {
 
 /// Roughly "how much value this card delivers right now".
 fn score(state: Game, side: Side, slot: Slot) -> Float {
+  let me = game.combatant_of(state, side)
+  let others = without(me.table, slot)
+  // A pack card counts its partners; a combo card, what it raises.
+  let slot = table.Slot(..slot, value: game.played_value(slot, others))
+  let combo = case card.chain(slot.card) {
+    Ok(#(_, _, bonus)) ->
+      bonus *. int.to_float(list.length(game.next_steps(others, slot.card)))
+    Error(Nil) -> 0.0
+  }
+  effect_score(state, side, slot, others) +. combo
+}
+
+/// The table without one copy of `slot`.
+fn without(table: List(Slot), slot: Slot) -> List(Slot) {
+  case table {
+    [] -> []
+    [first, ..rest] if first == slot -> rest
+    [first, ..rest] -> [first, ..without(rest, slot)]
+  }
+}
+
+fn effect_score(
+  state: Game,
+  side: Side,
+  slot: Slot,
+  others: List(Slot),
+) -> Float {
   let foe = game.combatant_of(state, game.other(side))
   let me = game.combatant_of(state, side)
   let foe_drones = list.filter(foe.table, table.is_drone)
   case slot.card.target {
+    // Worth the copy it makes: an attack of theirs, for us.
+    card.Copy(scope) ->
+      case game.copy_target(foe.table, scope) {
+        Ok(i) ->
+          case list.drop(foe.table, i) {
+            [target, ..] -> target.value
+            [] -> 0.0
+          }
+        Error(Nil) -> 0.0
+      }
+    // Worth its shot (and the card it fires adds its cost), minus what the
+    // fired card would have done.
+    card.Scrap ->
+      case game.scrap_target(others) {
+        Ok(i) ->
+          case list.drop(others, i) {
+            [loaded, ..] -> {
+              let lost = case loaded.card.target {
+                card.Scrap -> loaded.value
+                _ -> score(state, side, loaded)
+              }
+              slot.value +. loaded.card.cost -. lost
+            }
+            [] -> slot.value
+          }
+        Error(Nil) -> slot.value
+      }
     card.OpponentHp ->
       case still_growing(slot), foe_drones {
         // A growing card waits until fully grown, unless it would win the

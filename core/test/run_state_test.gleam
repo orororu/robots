@@ -400,7 +400,7 @@ pub fn a_crash_site_is_salvaged_on_arrival_test() {
 }
 
 pub fn a_fusion_press_presses_a_spare_into_a_copy_test() {
-  let run = at(state.new(1), fn(e) { e == map.FusionPress })
+  let run = at(run_with(map.FusionPress), fn(e) { e == map.FusionPress })
   let run =
     Run(..run, parts: [
       components.laser(),
@@ -424,9 +424,22 @@ pub fn a_fusion_press_presses_a_spare_into_a_copy_test() {
 }
 
 pub fn an_overclock_bay_gambles_once_test() {
-  let run = at(state.new(1), fn(e) { e == map.OverclockBay })
+  let run = at(run_with(map.OverclockBay), fn(e) { e == map.OverclockBay })
   let run = Run(..run, parts: [components.laser()])
   let assert Ok(#(after, _worked)) = state.overclock(run, state.Spare(0))
   assert after.phase == state.Choosing
   assert after.parts != run.parts
+}
+
+/// A new run whose map has this event somewhere.
+fn run_with(event: map.Event) -> Run {
+  let assert Ok(run) =
+    list.find_map(int.range(1, 301, [], list.prepend), fn(seed) {
+      let run = state.new(seed)
+      case list.any(run.map.nodes, fn(n) { n.event == event }) {
+        True -> Ok(run)
+        False -> Error(Nil)
+      }
+    })
+  run
 }

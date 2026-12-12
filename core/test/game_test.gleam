@@ -783,3 +783,69 @@ pub fn a_buff_aims_at_own_cards_but_not_itself_test() {
   let g = arena([punch(), lock_on(), laser()], [punch()])
   assert game.aims(g, P1, 1, 0) == [game.AimCards(P1, [2], False)]
 }
+
+// PACKS, COMBOS, COPIES, SCRAP --------------------------------------------------
+
+pub fn a_pack_card_hits_harder_for_each_partner_test() {
+  // A Claw (3.3) with two other melee attacks on the table: +1.5 each.
+  let g = arena([cards.claw(), punch(), punch(), laser()], [laser()])
+  let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
+  assert float.loosely_equals(g.p2.robot.hp, 5.0 -. 0.63, 0.0001)
+  // Alone, it's just a Claw.
+  let g = arena([cards.claw(), laser()], [laser()])
+  let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
+  assert float.loosely_equals(g.p2.robot.hp, 5.0 -. 0.33, 0.0001)
+}
+
+pub fn a_combo_step_raises_the_next_step_on_the_table_test() {
+  let g =
+    arena([cards.lead_jab(), cards.cross(), cards.uppercut()], [laser()])
+    |> with_deck([jump(), jump()])
+  let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
+  // The Jab hit, and raised the Cross by 3; the Uppercut is untouched.
+  assert float.loosely_equals(g.p2.robot.hp, 5.0 -. 0.33, 0.0001)
+  assert values(g.p1) == [3, 10, 15]
+  // The Cross raises the Uppercut in turn.
+  let assert Ok(g) = game.update(g, PlayCard(P1, 1, 0))
+  assert values(g.p1) == [3, 3, 19]
+}
+
+pub fn a_copy_takes_the_opponents_strongest_match_test() {
+  let lowered = Slot(laser(), 0.4, 0)
+  let strong = Slot(Card(..laser(), tags: [Attack, Beam, Energy]), 1.2, 0)
+  let weak = Slot(Card(..laser(), tags: [Attack, Beam, Energy]), 0.6, 0)
+  let g =
+    arena([], [])
+    |> with_tables([slot(cards.reflect())], [lowered, weak, strong])
+  let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
+  let assert [copy] = g.p1.table
+  assert copy.card.name == "Laser copy"
+  assert copy.value == 1.2
+  assert card.has_trait(copy.card, card.Once)
+  // Their card stays where it was.
+  assert list.length(g.p2.table) == 3
+}
+
+pub fn scrap_fires_clutter_first_and_adds_its_cost_test() {
+  let shot = cards.scrap_shot()
+  let g =
+    arena([shot, laser(), cards.dead_weight(), punch()], [laser()])
+    |> with_deck([jump(), jump()])
+  let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
+  // 1.2 for the shot, + 0.3: the Dead weight's cost. It's discarded.
+  assert float.loosely_equals(g.p2.robot.hp, 5.0 -. 0.12 -. 0.3, 0.0001)
+  assert list.map(g.p1.table, fn(s) { s.card.name })
+    == ["Jump", "Laser", "Jump", "Punch"]
+  assert list.contains(g.p1.discard, cards.dead_weight())
+  // No clutter: the cheapest card goes (the Punch, 0.5).
+  let g =
+    arena([shot, laser(), punch()], [laser()]) |> with_deck([jump(), jump()])
+  let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
+  assert float.loosely_equals(g.p2.robot.hp, 5.0 -. 0.12 -. 0.5, 0.0001)
+  assert list.map(g.p1.table, fn(s) { s.card.name })
+    == ["Jump", "Laser", "Jump"]
+}
+
+fn with_deck(g: Game, deck: List(Card)) -> Game {
+  Game(..g, p1: Combatant(..g.p1, deck:))
+}

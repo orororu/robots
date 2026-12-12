@@ -306,7 +306,9 @@ fn can_ever_affect(c: Card, deck: List(Card)) -> Bool {
     | Launch(_)
     | Burn(_)
     | NoEffect
-    | OwnHp -> True
+    | OwnHp
+    | card.Copy(_)
+    | card.Scrap -> True
   }
 }
 

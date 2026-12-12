@@ -15,8 +15,8 @@
 import gleam/float
 import gleam/list
 import robots/rules/card.{
-  type Card, All, Both, Burn, Launch, NoEffect, One, Opponent, OpponentHp, OwnHp,
-  Self,
+  type Card, All, Both, Burn, Copy, Launch, NoEffect, One, Opponent, OpponentHp,
+  OwnHp, Scrap, Self,
 }
 
 pub type Role {
@@ -33,7 +33,7 @@ pub const tolerance = 0.1
 
 pub fn role(card: Card) -> Role {
   case card.target {
-    OpponentHp | Launch(_) -> Damage
+    OpponentHp | Launch(_) | Scrap | Copy(_) -> Damage
     Opponent(_) | Both(_) | Burn(_) | NoEffect | OwnHp -> Weaken
     Self(_) -> Strengthen
   }
@@ -100,7 +100,8 @@ pub fn outside_band(card: Card) -> Bool {
     // Burn only works in a combo (after a defence zeroes a card).
     // A Malfunction (or a Meltdown) is a penalty, not a card anyone picks,
     // and so is a card that does nothing (a Juggernaut's Dead weight).
-    Launch(_) | Both(_) | Burn(_) | OwnHp | NoEffect -> True
+    // A Copy is worth whatever the opponent has on the table.
+    Launch(_) | Both(_) | Burn(_) | OwnHp | NoEffect | Copy(_) -> True
     _ -> narrow_counter(card)
   }
 }
@@ -127,9 +128,34 @@ pub fn rating(card: Card) -> Float {
     Launch(drone) -> full_value(drone) /. total_cost(card)
     Opponent(All(_)) | Self(All(_)) ->
       card.value *. expected_all_targets /. card.cost
-    // A growing card (Compress) is worth what it grows into.
-    _ -> full_value(card) /. card.cost
+    // The card it fires adds its cost.
+    Scrap -> { card.value +. expected_scrap_cost } /. card.cost
+    // A growing card (Compress) is worth what it grows into; a pack card,
+    // its value with the partners it usually has; a combo card, its value
+    // and what it raises the next step by, when there is one.
+    _ -> { full_value(card) +. extra(card) } /. card.cost
   }
+}
+
+/// Partners a pack card is expected to have on the table when played.
+pub const expected_pack_partners = 1.0
+
+/// How often a combo card's next step is expected to be on the table.
+pub const expected_next_steps = 0.5
+
+/// The cost of the card a Scrap card is expected to fire.
+pub const expected_scrap_cost = 0.6
+
+fn extra(card: Card) -> Float {
+  let pack = case card.pack(card) {
+    Ok(#(_, bonus)) -> bonus *. expected_pack_partners
+    Error(Nil) -> 0.0
+  }
+  let chain = case card.chain(card) {
+    Ok(#(_, _, bonus)) -> bonus *. expected_next_steps
+    Error(Nil) -> 0.0
+  }
+  pack +. chain
 }
 
 /// A growing card's value once fully grown (a drone, a Compress).

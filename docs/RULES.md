@@ -73,6 +73,25 @@ The `attack`, `defence` and `buff` tags are just names for common kinds of
 cards. A card tagged `defence` usually targets `opponent(one(...))`, but the
 target is what counts.
 
+### Synergies
+
+Some cards depend on the rest of their owner's table:
+
+- **Pack** (Gatling array, Wolf claws, Hive bay): played, the card is worth a
+  bonus more **for each other card on its table** with the pack's tags
+  (other kinetic attacks, other melee attacks, other drones). The card shows
+  its value with partners counted.
+- **Combo** (Combat servos, Pulse sequencer): steps 1 → 2 → 3. Each step does
+  its own effect, then **raises the next step's cards on the table** by its
+  bonus. Play them in order.
+- **Copy** (Reflect on Mirror plating, Mimic on Mimic arm): copies the
+  opponent's strongest energy (or melee) attack **at its current value** into
+  the slot it frees. The copy is played once; the opponent keeps its card.
+- **Scrap** (Scrap launcher): fires another card of its own table at the
+  opponent: **clutter first** (Dead weight, Phase lag, Meltdown, Fire),
+  otherwise the cheapest card. It goes to the discard pile unplayed, and the
+  shot adds its cost to the damage.
+
 ### Defence is played before the attack
 
 - Defence can't react to an attack that has already been played; by then the

@@ -382,6 +382,151 @@ pub fn demolish() -> Card {
   attack("Demolish", [Melee, Kinetic], 3.0, 6.0)
 }
 
+// PACKS ----------------------------------------------------------------------------
+// Pack cards hit harder for each partner waiting on the table with them:
+// hold several, then fire. Holding takes slots, and a shield or Smoke can
+// lower the whole pack.
+
+/// A Gatling array's burst: +2.5 for each other gun attack (kinetic) on the
+/// table.
+pub fn gatling_burst() -> Card {
+  Card(..attack("Gatling burst", [Range, Kinetic], 0.7, 0.35), traits: [
+    card.Pack(matching: [Attack, Kinetic], bonus: 0.25),
+  ])
+}
+
+pub fn gatling_storm() -> Card {
+  Card(..attack("Gatling storm", [Range, Kinetic], 1.2, 0.97), traits: [
+    card.Pack(matching: [Attack, Kinetic], bonus: 0.35),
+  ])
+}
+
+/// Wolf claws: +1.5 for each other melee attack on the table (Kicks and
+/// Rams count).
+pub fn claw() -> Card {
+  Card(..attack("Claw", [Melee], 0.6, 0.33), traits: [
+    card.Pack(matching: [Attack, Melee], bonus: 0.15),
+  ])
+}
+
+pub fn pounce() -> Card {
+  Card(..attack("Pounce", [Melee], 1.0, 0.75), traits: [
+    card.Pack(matching: [Attack, Melee], bonus: 0.25),
+  ])
+}
+
+/// A Hive bay's drone: smaller than a Drone bay's, but it strikes harder
+/// for each other drone in the air (10 to 20 over 10 s, +5 per drone).
+pub fn hive_drone() -> Card {
+  Card(
+    name: "Hive drone",
+    tags: [Drone, Energy],
+    cost: 0.1,
+    value: 1.0,
+    target: OpponentHp,
+    traits: [
+      card.Once,
+      card.Grows(per_second: 0.1, cap: 2.0),
+      card.Pack(matching: [Drone], bonus: 0.5),
+    ],
+  )
+}
+
+pub fn launch_hive_drone() -> Card {
+  Card(
+    name: "Launch hive drone",
+    tags: [],
+    cost: 1.0,
+    value: 0.0,
+    target: card.Launch(hive_drone()),
+    traits: [card.Once],
+  )
+}
+
+// SCRAP LAUNCHER -------------------------------------------------------------------
+// Fires another card from your own table: clutter first (Dead weight,
+// Phase lag, Meltdown, Fire), else your cheapest card. The shot adds that
+// card's cost; the card goes to the discard pile unplayed.
+
+pub fn scrap_shot() -> Card {
+  Card(..attack("Scrap shot", [Range, Kinetic], 0.8, 0.12), target: card.Scrap)
+}
+
+pub fn scrap_volley() -> Card {
+  Card(
+    ..attack("Scrap volley", [Range, Kinetic], 1.4, 1.08),
+    target: card.Scrap,
+  )
+}
+
+// REFLECTORS -------------------------------------------------------------------------
+// Copy the opponent's strongest matching attack, at its value right now,
+// into your table. The copy is played once, at its own cost.
+
+pub fn reflect() -> Card {
+  Card(
+    name: "Reflect",
+    tags: [Energy],
+    cost: 0.6,
+    value: 0.0,
+    target: card.Copy(One([Attack, Energy])),
+    traits: [],
+  )
+}
+
+pub fn mimic() -> Card {
+  Card(
+    name: "Mimic",
+    tags: [Melee],
+    cost: 0.6,
+    value: 0.0,
+    target: card.Copy(One([Attack, Melee])),
+    traits: [],
+  )
+}
+
+// COMBOS ----------------------------------------------------------------------------
+// Each step does its own damage, then raises the next step of its combo if
+// that's on the table: play them in order.
+
+/// Combat servos: Lead jab → Cross (+3) → Uppercut (+4).
+pub fn lead_jab() -> Card {
+  Card(..attack("Lead jab", [Melee, Kinetic], 0.6, 0.33), traits: [
+    card.Chain(chain: "boxing", step: 1, bonus: 0.3),
+  ])
+}
+
+pub fn cross() -> Card {
+  Card(..attack("Cross", [Melee, Kinetic], 0.9, 0.65), traits: [
+    card.Chain(chain: "boxing", step: 2, bonus: 0.4),
+  ])
+}
+
+pub fn uppercut() -> Card {
+  Card(..attack("Uppercut", [Melee, Kinetic], 1.3, 1.5), traits: [
+    card.Chain(chain: "boxing", step: 3, bonus: 0.0),
+  ])
+}
+
+/// Pulse sequencer: Target ping → Trace beam (+3) → Lance (+4).
+pub fn target_ping() -> Card {
+  Card(..attack("Target ping", [Beam, Energy], 0.6, 0.33), traits: [
+    card.Chain(chain: "sequence", step: 1, bonus: 0.3),
+  ])
+}
+
+pub fn trace_beam() -> Card {
+  Card(..attack("Trace beam", [Beam, Energy], 0.9, 0.65), traits: [
+    card.Chain(chain: "sequence", step: 2, bonus: 0.4),
+  ])
+}
+
+pub fn lance() -> Card {
+  Card(..attack("Lance", [Beam, Energy], 1.3, 1.5), traits: [
+    card.Chain(chain: "sequence", step: 3, bonus: 0.0),
+  ])
+}
+
 // COUNTERS (Smoke launcher, Point defence) ------------------------------------
 // Outside the efficiency band; balanced by matchups (`counter_check`).
 

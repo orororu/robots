@@ -111,9 +111,12 @@ fn fighter(
     next: list.map(c.reserve, fn(r) { r.name }),
     cards: list.index_map(c.table, fn(slot, index) {
       let aims = aims(game.aims(game, side, index, now), game.config.table_size)
+      let others =
+        list.append(list.take(c.table, index), list.drop(c.table, index + 1))
       Slot(
         card: slot.card,
-        current: slot.value,
+        // A pack card shows what it'd hit for now, partners counted.
+        current: game.played_value(slot, others),
         label: label(index),
         affordable: amount.at_least(available, slot.card.cost),
         table: OnTable(charge: charge(c, now), targeted: targeted(aims)),
@@ -199,6 +202,8 @@ fn describe_event(game: Game, s: Scale, event: game.Event) -> String {
       }
     game.Burned(side:, card: c) ->
       "  → " <> name(side) <> "'s " <> c.name <> " burns up!"
+    game.Scrapped(side: _, card: c) -> "  → fired its " <> c.name
+    game.Copied(side: _, card: c) -> "  → copied " <> c.name
     game.DroneDestroyed(side:, drone:) ->
       "  → " <> name(side) <> "'s " <> drone.name <> " is destroyed!"
     game.Played(side:, card: c, targets:, effect:, ..) -> {
@@ -210,6 +215,9 @@ fn describe_event(game: Game, s: Scale, event: game.Event) -> String {
       <> case c.target, targets {
         card.OpponentHp, _ -> " for " <> shown <> " damage"
         card.Launch(drone), _ -> ": launches a " <> drone.name
+        card.Copy(_), 0 -> ": nothing to copy"
+        card.Copy(_), _ -> ""
+        card.Scrap, _ -> " for " <> shown <> " damage"
         card.NoEffect, _ -> ": does nothing"
         card.OwnHp, _ -> ": " <> shown <> " damage to itself"
         card.Burn(_), 0 -> ": nothing to burn"

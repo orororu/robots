@@ -12,6 +12,7 @@
 //// discard action.
 
 import gleam/float
+import gleam/int
 import gleam/list
 import gleam/result
 import robots/construction/robot.{type Robot}
@@ -93,6 +94,10 @@ pub type Event {
   /// One of `side`'s cards was burnt: it left the match, and a Fire card
   /// took its slot.
   Burned(side: Side, card: Card)
+  /// A Scrap card of `side`'s fired `card`, another card of their table.
+  Scrapped(side: Side, card: Card)
+  /// A card of `side`'s copied the opponent's `card` onto their table.
+  Copied(side: Side, card: Card)
   Destroyed(side: Side)
   /// `side`'s next robot entered the battle after the last was destroyed.
   Entered(side: Side, robot: Robot)
@@ -221,24 +226,198 @@ fn play(
     True -> c.discard
     False -> [played.card, ..c.discard]
   }
+  // A pack card is worth more for each partner left on the table.
+  let played = Slot(..played, value: played_value(played, rest))
   let game =
     put(game, side, Combatant(..c, table: rest, energy: spent, discard:))
   let #(game, targets, effect) = resolve(game, side, played, now)
+  let game = follow_up(game, side, played.card)
+  let place = fn(game, card) {
+    let c = combatant_of(game, side)
+    let #(before, after) = list.split(c.table, index)
+    let table = list.flatten([before, [table.placed(card, now)], after])
+    #(Combatant(..c, table:), game.seed)
+  }
   let #(refilled, seed) = case played.card.target {
     // A launched drone takes the slot of the card that launched it.
-    card.Launch(drone) -> {
-      let c = combatant_of(game, side)
-      let #(before, after) = list.split(c.table, index)
-      let table = list.flatten([before, [table.placed(drone, now)], after])
-      #(Combatant(..c, table:), game.seed)
-    }
+    card.Launch(drone) -> place(game, drone)
+    // So does a copy of the opponent's card.
+    card.Copy(scope) ->
+      case copy_of(combatant_of(game, other(side)).table, scope) {
+        Ok(copy) -> place(game, copy)
+        Error(Nil) -> refill(combatant_of(game, side), index, game.seed, now)
+      }
     _ -> refill(combatant_of(game, side), index, game.seed, now)
   }
   Game(..game, seed:)
   |> put(side, refilled)
+  |> fn(game) {
+    case played.card.target {
+      card.Copy(scope) ->
+        case copy_of(combatant_of(game, other(side)).table, scope) {
+          Ok(copy) -> log(game, Copied(side, copy))
+          Error(Nil) -> game
+        }
+      _ -> game
+    }
+  }
   |> log(Played(side, played.card, played.value, targets, effect))
   |> check_destroyed(now)
   |> Ok
+}
+
+// PACKS, COMBOS, COPIES, SCRAP ----------------------------------------------------
+
+/// What a card is worth if played now: its value, plus a pack card's bonus
+/// for each partner among `others` (the rest of its owner's table).
+pub fn played_value(slot: Slot, others: List(Slot)) -> Float {
+  case card.pack(slot.card) {
+    Ok(#(tags, bonus)) ->
+      slot.value
+      +. bonus
+      *. int.to_float(list.count(others, fn(s) { card.matches(s.card, tags) }))
+    Error(Nil) -> slot.value
+  }
+}
+
+/// The indexes of the cards on `table` that are the next step of the combo
+/// `played` belongs to.
+pub fn next_steps(table: List(Slot), played: Card) -> List(Int) {
+  case card.chain(played) {
+    Ok(#(name, step, _)) ->
+      table
+      |> list.index_map(fn(s, i) { #(i, s) })
+      |> list.filter(fn(pair) {
+        case card.chain({ pair.1 }.card) {
+          Ok(#(other, next, _)) -> other == name && next == step + 1
+          Error(Nil) -> False
+        }
+      })
+      |> list.map(fn(pair) { pair.0 })
+    Error(Nil) -> []
+  }
+}
+
+/// A combo card, played, raises the next steps of its combo on the table.
+fn follow_up(game: Game, side: Side, played: Card) -> Game {
+  case card.chain(played), next_steps(combatant_of(game, side).table, played) {
+    Ok(#(_, _, bonus)), [_, ..] as steps -> {
+      let c = combatant_of(game, side)
+      let table =
+        list.index_map(c.table, fn(s, i) {
+          case list.contains(steps, i) {
+            True -> Slot(..s, value: s.value +. bonus)
+            False -> s
+          }
+        })
+      put(game, side, Combatant(..c, table:))
+    }
+    _, _ -> game
+  }
+}
+
+/// Which opponent card a Copy takes: the strongest matching one now.
+pub fn copy_target(table: List(Slot), scope: card.Scope) -> Result(Int, Nil) {
+  let tags = case scope {
+    card.One(tags) | card.All(tags) -> tags
+  }
+  table
+  |> list.index_map(fn(s, i) { #(i, s) })
+  |> list.filter(fn(pair) { card.matches({ pair.1 }.card, tags) })
+  |> list.fold(
+    Error(Nil),
+    fn(best: Result(#(Int, Slot), Nil), pair: #(Int, Slot)) {
+      case best {
+        Ok(#(_, b)) ->
+          case b.value >=. { pair.1 }.value {
+            True -> best
+            False -> Ok(pair)
+          }
+        Error(Nil) -> Ok(pair)
+      }
+    },
+  )
+  |> result.map(fn(pair) { pair.0 })
+}
+
+/// The copy a Copy card puts on its owner's table: the opponent's card at
+/// its current value, played once.
+fn copy_of(table: List(Slot), scope: card.Scope) -> Result(Card, Nil) {
+  use i <- result.try(copy_target(table, scope))
+  use s <- result.map(list.drop(table, i) |> list.first)
+  card.Card(..s.card, name: s.card.name <> " copy", value: s.value, traits: [
+    card.Once,
+    ..list.filter(s.card.traits, fn(t) { t != card.Once })
+  ])
+}
+
+/// Which card of its own table a Scrap card fires: clutter first (cards
+/// that do nothing or hurt their owner), otherwise the cheapest. Never a
+/// drone.
+pub fn scrap_target(table: List(Slot)) -> Result(Int, Nil) {
+  let cards =
+    table
+    |> list.index_map(fn(s, i) { #(i, s) })
+    |> list.filter(fn(pair) { !table.is_drone(pair.1) })
+  let clutter =
+    list.find(cards, fn(pair) {
+      case { pair.1 }.card.target {
+        card.NoEffect | card.OwnHp -> True
+        _ -> False
+      }
+    })
+  case clutter {
+    Ok(pair) -> Ok(pair.0)
+    Error(Nil) ->
+      cards
+      |> list.fold(
+        Error(Nil),
+        fn(best: Result(#(Int, Slot), Nil), pair: #(Int, Slot)) {
+          case best {
+            Ok(#(_, b)) ->
+              case b.card.cost <=. { pair.1 }.card.cost {
+                True -> best
+                False -> Ok(pair)
+              }
+            Error(Nil) -> Ok(pair)
+          }
+        },
+      )
+      |> result.map(fn(pair) { pair.0 })
+  }
+}
+
+/// Fire a Scrap card: the loaded card goes to the discard pile unplayed
+/// (or leaves, if it's played once) and its slot is refilled; the shot hits
+/// for `value` plus the loaded card's cost.
+fn scrap(
+  game: Game,
+  side: Side,
+  value: Float,
+  now: Int,
+) -> #(Game, Int, Float) {
+  let c = combatant_of(game, side)
+  case scrap_target(c.table) {
+    Error(Nil) -> attack(game, other(side), value, now)
+    Ok(i) -> {
+      let assert [loaded, ..] = list.drop(c.table, i)
+      let discard = case card.has_trait(loaded.card, card.Once) {
+        True -> c.discard
+        False -> [loaded.card, ..c.discard]
+      }
+      let #(before, after) = list.split(c.table, i)
+      let c =
+        Combatant(
+          ..c,
+          table: list.append(before, list.drop(after, 1)),
+          discard:,
+        )
+      let #(c, seed) = refill(c, i, game.seed, now)
+      let game =
+        Game(..game, seed:) |> put(side, c) |> log(Scrapped(side, loaded.card))
+      attack(game, other(side), value +. loaded.card.cost, now)
+    }
+  }
 }
 
 // AIMING ----------------------------------------------------------------------
@@ -292,6 +471,22 @@ pub fn aims(game: Game, side: Side, index: Int, now: Int) -> List(Aim) {
         }
       }
       let lower = lowered(_, played.value, game.config.defence_floor)
+      // A combo card also raises the next steps of its combo.
+      let combo = case next_steps(rest, played.card) {
+        [] -> []
+        steps -> [AimCards(side, own_slots(steps), True)]
+      }
+      let hits_robot = fn() {
+        case
+          list.index_map(foe.table, fn(s, i) { #(i, s) })
+          |> list.filter(fn(pair) { table.is_drone(pair.1) })
+          |> list.map(fn(pair) { pair.0 })
+        {
+          [] -> [AimRobot(other(side))]
+          drones -> [AimCards(other(side), drones, False)]
+        }
+      }
+      use <- fn(aim) { list.append(aim(), combo) }
       case played.card.target {
         card.OpponentHp ->
           case
@@ -331,6 +526,17 @@ pub fn aims(game: Game, side: Side, index: Int, now: Int) -> List(Aim) {
         card.Launch(_) -> [AimLaunch]
         card.NoEffect -> []
         card.OwnHp -> [AimRobot(side)]
+        card.Copy(scope) ->
+          case copy_target(foe.table, scope) {
+            Ok(i) -> [AimCards(other(side), [i], True)]
+            Error(Nil) -> []
+          }
+        // The robot (or its drones), and the card it fires.
+        card.Scrap ->
+          case scrap_target(rest) {
+            Ok(i) -> [AimCards(side, own_slots([i]), True), ..hits_robot()]
+            Error(Nil) -> hits_robot()
+          }
       }
     }
   }
@@ -371,6 +577,13 @@ fn resolve(
     card.NoEffect -> #(game, 0, 0.0)
     // Straight to the robot: its own drones don't shield it from itself.
     card.OwnHp -> map_robot(game, side, robot.take_damage(_, value))
+    // The copy is placed in the card's slot (see `play`).
+    card.Copy(scope) ->
+      case copy_target(combatant_of(game, other(side)).table, scope) {
+        Ok(_) -> #(game, 1, 0.0)
+        Error(Nil) -> #(game, 0, 0.0)
+      }
+    card.Scrap -> scrap(game, side, value, now)
   }
 }
 

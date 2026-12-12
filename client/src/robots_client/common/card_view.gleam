@@ -37,10 +37,10 @@ pub type Role {
 /// What a card does, from its target (tags are descriptive only).
 pub fn role(c: Card) -> Role {
   case c.target {
-    card.OpponentHp | card.Launch(_) -> Attack
+    card.OpponentHp | card.Launch(_) | card.Scrap -> Attack
     card.Opponent(_) | card.Both(_) -> Defence
     card.Self(_) -> Buff
-    card.Burn(_) | card.NoEffect | card.OwnHp -> Special
+    card.Burn(_) | card.NoEffect | card.OwnHp | card.Copy(_) -> Special
   }
 }
 
@@ -93,6 +93,7 @@ pub fn view(
         Ok(#(_, cap)) -> ["grows to " <> int.to_string(scale.value(s, cap))]
         Error(Nil) -> []
       },
+      synergy_text(s, c),
     ])
   html.div([attribute.class(classes), ..events(on_click)], [
     html.div([attribute.class("cardhead")], [
@@ -158,7 +159,11 @@ pub fn mini(
       element.text(value_line(s, c, current)),
     ]),
     html.div([attribute.class("cardtarget clamp2")], [
-      element.text(target_text(c)),
+      // A pack or combo says what it adds: more useful than "hits the foe".
+      element.text(case synergy_text(s, c) {
+        [first, ..] -> first
+        [] -> target_text(c)
+      }),
     ]),
     charge_bar(c.cost, table),
   ])
@@ -173,6 +178,7 @@ fn value_line(s: Scale, c: Card, current: Float) -> String {
     card.Launch(drone) -> "launches a " <> string.lowercase(drone.name)
     card.Burn(_) -> "burns a card at 0"
     card.NoEffect -> "does nothing"
+    card.Copy(_) -> "copies a card"
     _ if shown == printed -> int.to_string(shown)
     _ -> int.to_string(shown) <> " (" <> int.to_string(printed) <> ")"
   }
@@ -257,7 +263,7 @@ pub fn change_text(s: Scale, from: Card, to: Card) -> String {
   let value = #(scale.value(s, from.value), scale.value(s, to.value))
   let cost = #(scale.cost(s, from.cost), scale.cost(s, to.cost))
   let shows_value = case from.target {
-    card.Launch(_) | card.Burn(_) | card.NoEffect -> False
+    card.Launch(_) | card.Burn(_) | card.NoEffect | card.Copy(_) -> False
     _ -> True
   }
   let parts =
@@ -295,7 +301,34 @@ pub fn target_text(c: Card) -> String {
     card.NoEffect -> "takes a slot until played"
     card.Launch(_) -> "it strikes later"
     card.OwnHp -> "hits your own robot"
+    card.Copy(scope) -> "copies " <> scope_text(scope, "foe")
+    card.Scrap -> "fires one of your cards: + its cost"
   }
+}
+
+/// What a card's pack or combo adds: "+3 per other melee attack", "combo 1 ·
+/// next step +3".
+pub fn synergy_text(s: Scale, c: Card) -> List(String) {
+  let pack = case card.pack(c) {
+    Ok(#(tags, bonus)) -> [
+      "+"
+      <> int.to_string(scale.value(s, bonus))
+      <> " per "
+      <> string.drop_start(scope_text(card.One(tags), "other"), 4),
+    ]
+    Error(Nil) -> []
+  }
+  let chain = case card.chain(c) {
+    Ok(#(_, step, bonus)) if bonus >. 0.0 -> [
+      "combo "
+      <> int.to_string(step)
+      <> " · next step +"
+      <> int.to_string(scale.value(s, bonus)),
+    ]
+    Ok(#(_, step, _)) -> ["combo " <> int.to_string(step) <> " · finisher"]
+    Error(Nil) -> []
+  }
+  list.append(pack, chain)
 }
 
 /// "one foe melee attack", "all own attacks", "one foe drone".

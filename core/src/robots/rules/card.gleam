@@ -47,6 +47,15 @@ pub type Target {
   NoEffect
   /// Damage your own robot (a Malfunction: a deck too small to run well).
   OwnHp
+  /// Copy the opponent's strongest table card matching the scope, at its
+  /// current value, into the played card's slot. The copy is played once
+  /// (it leaves the match after), at its own cost.
+  Copy(scope: Scope)
+  /// Fire another card of your own table at the opponent: it goes to the
+  /// discard pile unplayed, and this card hits for its value plus that
+  /// card's cost. Clutter goes first (cards that do nothing or hurt you),
+  /// otherwise the cheapest card.
+  Scrap
 }
 
 /// Which table cards are affected.
@@ -78,6 +87,13 @@ pub type Trait {
   /// The card's value grows by `per_second` while it waits on the table, up
   /// to `cap` (drones).
   Grows(per_second: Float, cap: Float)
+  /// Played, it's worth `bonus` more for each other card on its owner's
+  /// table that has all the `matching` tags (guns firing together).
+  Pack(matching: List(Tag), bonus: Float)
+  /// A step of a combo: after its own effect, it raises every card on its
+  /// owner's table that is the next step (`step + 1`) of the same `chain`,
+  /// by `bonus`.
+  Chain(chain: String, step: Int, bonus: Float)
 }
 
 /// A drone's growth, if the card has any.
@@ -85,6 +101,26 @@ pub fn growth(card: Card) -> Result(#(Float, Float), Nil) {
   list.find_map(card.traits, fn(t) {
     case t {
       Grows(per_second:, cap:) -> Ok(#(per_second, cap))
+      _ -> Error(Nil)
+    }
+  })
+}
+
+/// A pack card's tags and bonus per partner, if it is one.
+pub fn pack(card: Card) -> Result(#(List(Tag), Float), Nil) {
+  list.find_map(card.traits, fn(t) {
+    case t {
+      Pack(matching:, bonus:) -> Ok(#(matching, bonus))
+      _ -> Error(Nil)
+    }
+  })
+}
+
+/// A combo card's chain, step and bonus for the next step, if it is one.
+pub fn chain(card: Card) -> Result(#(String, Int, Float), Nil) {
+  list.find_map(card.traits, fn(t) {
+    case t {
+      Chain(chain:, step:, bonus:) -> Ok(#(chain, step, bonus))
       _ -> Error(Nil)
     }
   })
