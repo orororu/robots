@@ -213,9 +213,9 @@ enemies for each level.
 | Level | Enemies | Strong | Boss |
 |---|---|---|---|
 | 1 (Dump) | Rusty brawler, Scrap gunner, Rust bucket, Grinder, Junk fly, Bottle fly, Welder, Junk hound, Scrap boxer | Hubcap knight, Incinerator, Foreman, Scrap slinger | Compactor |
-| 2 (Toxic waste) | Rocket turtle, Firebug, Beam knight, Smoke ripper, Wasp, Hailstorm, Pincushion, Sludge crawler, Rattler | Iron grinder, Twin beam, Copycat | Warhead |
+| 2 (Toxic waste) | Sludge tank, Firebug, Fume belcher, Mutant mosquito, Sludge crawler, Acid spitter, Fume crawler | Barrel lobber, Acid knight, Burner | Acid hydra |
 | 3 (Drone factory) | Spark fly, Gun drone, Hive keeper, Drone tender, Inspector | Assembly carrier, Swarm mother, Gunship | Foundry queen |
-| 4 (Reactor, military) | Iron grinder, Twin beam, Gunship, Flare, Railgunner, Hot core, Sequencer, Phantom | Bulwark, Hornet, Bastion, Mirror knight, Wrecker | Siege tank |
+| 4 (Reactor, military) | Beam knight, Hailstorm, Pincushion, Rattler, Iron grinder, Twin beam, Gunship, Flare, Railgunner, Hot core, Sequencer, Phantom | Bulwark, Hornet, Bastion, Mirror knight, Copycat, Warhead, Wrecker | Siege tank |
 
 - **Synergy and signature parts have their own enemies,** by level theme:
   the Dump's scrap fighters (Junk hound: Wolf claws; Scrap boxer: Combat
@@ -234,16 +234,17 @@ enemies for each level.
   than before (`map.condition`: strong +1, boss +3). A fresh run, without
   meta progress, should rarely get through: the autopilot reaches level 2
   in about 18% of runs (it was about 35%). As met, the Tinker beats the
-  Compactor 40% of the time (was 86%) and the Warhead 61% (was 90%).
+  Compactor 40% of the time (was 86%) and the Acid hydra 50% (the Warhead,
+  level 2's boss before, 61%; it was 90%).
 
 - **Level themes:** each level has a theme, its robots fit it, and its boss
   has a weapon of its own. Level 1 is the **Dump**; themes for the other
   levels are ideas so far. See docs/LEVELS.md.
-- **Level monsters:** Junk fly, Bottle fly and Wasp fly Mosquitoes. They are not
+- **Level monsters:** Junk fly, Bottle fly, Mutant mosquito and Spark fly fly Mosquitoes. They are not
   duelists and never win against a starter, but each takes a bite out of
   your HP. They arrive `monster_freshness` (2) condition steps less worn
   than other enemies, so they bite as hard as ordinary ones: the Tinker
-  loses 17-19% of its HP to a Junk fly or Bottle fly on level 1, 13% to a Wasp
+  loses 17-19% of its HP to a Junk fly or Bottle fly on level 1, 13% to a Mutant mosquito
   on level 2 (8-9% when they were as worn as the rest). Other robots have one strategy
   each: Hailstorm raises all its guns with Salvos, Hubcap knight stops melee
   with boosted parries, Bastion aims its cannon behind a boosted shield.

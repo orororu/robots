@@ -341,6 +341,60 @@ pub fn fire() -> Card {
   )
 }
 
+// ACID SPRAYER -------------------------------------------------------------------
+// Corrodes defence cards: a shield lowered to 0 stops nothing, and Dissolve
+// melts it into Sludge.
+
+pub fn corrode() -> Card {
+  defence("Corrode", [Range], 0.8, 0.86, One([Defence]))
+}
+
+pub fn acid_bath() -> Card {
+  defence("Acid bath", [Range], 1.0, 0.65, All([Defence]))
+}
+
+/// Melts one opponent card that was lowered to 0: it leaves the match and
+/// Sludge takes its slot (as Ignite and Fire).
+pub fn dissolve() -> Card {
+  Card(
+    name: "Dissolve",
+    tags: [Range],
+    cost: 0.4,
+    value: 0.0,
+    target: card.Burn(sludge()),
+    traits: [],
+  )
+}
+
+/// What a dissolved card leaves behind: it does nothing, costs as much to
+/// clear as the card was (at least 5), then leaves the match.
+pub fn sludge() -> Card {
+  Card(
+    name: "Sludge",
+    tags: [],
+    cost: 0.5,
+    value: 0.0,
+    target: card.NoEffect,
+    traits: [card.Once],
+  )
+}
+
+// HYDRA HEADS (the Acid hydra's weapon, boss only) -------------------------------
+// Many heads: each bite is stronger for every other head (or blow) waiting
+// on the table.
+
+pub fn hydra_bite() -> Card {
+  Card(..attack("Hydra bite", [Melee, Kinetic], 0.8, 0.7), traits: [
+    card.Pack(matching: [Attack, Melee], bonus: 0.35),
+  ])
+}
+
+pub fn hydra_lunge() -> Card {
+  Card(..attack("Hydra lunge", [Melee, Kinetic], 1.3, 1.5), traits: [
+    card.Pack(matching: [Attack, Melee], bonus: 0.45),
+  ])
+}
+
 // NAPALM TANK ------------------------------------------------------------------
 // Sticky fire: splashes lower every enemy attack a little, so Ignite finds
 // zeroed cards to burn; and a gel that burns hotter the longer it waits.

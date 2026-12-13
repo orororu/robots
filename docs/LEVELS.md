@@ -47,19 +47,40 @@ would have counted from the start of the match). Attributes scale a growing
 card's growth with its value (a Broken Compress grows to 10, not 50). The AI
 never throws a growing card away as clutter.
 
-## 2. Toxic waste (idea)
+## 2. Toxic waste (built)
 
-Fire, smoke and corrosion. Loot: flamethrowers, smoke launchers, missiles.
+Fire, fumes and acid. Loot leans on flamethrowers, napalm tanks, acid
+sprayers, smoke launchers and missiles (toxic barrels).
 
-- **Sludge crawler:** flamethrower and buckler.
-- **Fume belcher:** fights under smoke with a saw (Smoke ripper, renamed).
-- **Barrel lobber:** missiles as toxic barrels (Rocket turtle, renamed).
-- **Mutant mosquito:** a level monster (Wasp, renamed).
-- **BOSS Acid hydra**, with an **Acid sprayer**: its sprays corrode your
-  *defence* cards (`defence(..., One([Defence]))`). No new rule needed:
-  targeting is by tags. Check: Acid removes defence rather than preventing
-  damage, so it likely sits outside the efficiency band like Smoke and is
-  tuned with `counter_check`. Acid plus Ignite would burn zeroed shields.
+**Acid sprayer** (defence, weight 2, loot from level 2): 2 **Corrode**
+(lowers one defence card), **Acid bath** (lowers every defence card a
+little) and **Dissolve** (melts a card lowered to 0 into Sludge, as Ignite
+burns one into Fire).
+
+| Robot | Build |
+|---|---|
+| Sludge tank | Frame: napalm tank, machine gun, smoke |
+| Firebug | flamethrower and machine gun |
+| Fume belcher | saw under smoke (was Smoke ripper) |
+| Mutant mosquito | Mosquito with an aimed machine gun (level monster, was Wasp) |
+| Sludge crawler | napalm tank and fist |
+| Acid spitter | acid sprayer and saw |
+| Fume crawler | flamethrower and fist under smoke |
+| **strong** Barrel lobber | missiles behind deflectors (was Rocket turtle) |
+| **strong** Acid knight | acid sprayer, saw and missiles |
+| **strong** Burner | two flamethrowers |
+| **BOSS Acid hydra** | Tank: Hydra heads, acid sprayer, kinetic shield |
+
+**The Acid hydra's Hydra heads** (weight 6, boss only): 3 **Hydra bite**
+and 2 **Hydra lunge**, pack melee attacks: each is worth more for every
+other melee attack on the hydra's table. Its acid strips your shields
+while the heads gather.
+
+Measured, as met: the Tinker beats every regular enemy (losing 10-34% of
+its HP), the strong ones 88-100% (39-77% HP), and the Acid hydra 50%.
+
+The old level 2 robots that didn't fit (Beam knight, Hailstorm,
+Pincushion, Rattler, Copycat) moved to level 4.
 
 ## 3. Drone factory (built)
 

@@ -18,6 +18,7 @@ pub fn all() -> List(Component) {
     deflector(),
     buckler(),
     phase_cloak(),
+    acid_sprayer(),
     mirror_plating(),
     mimic_arm(),
     targeting_computer(),
@@ -280,6 +281,18 @@ pub fn assembly_line() -> Component {
   ])
 }
 
+/// The Acid hydra's weapon (boss only: it never drops): five heads, each
+/// biting harder for every other head on the table.
+pub fn hydra_heads() -> Component {
+  part.new("Hydra heads", part.Weapon, 6.0, [
+    cards.hydra_bite(),
+    cards.hydra_bite(),
+    cards.hydra_bite(),
+    cards.hydra_lunge(),
+    cards.hydra_lunge(),
+  ])
+}
+
 /// The Compactor's weapon (boss only: not in `all`, so it never drops and
 /// the tournament doesn't build with it). Two slowly growing Compresses and
 /// two Shoves to keep the table moving. Heavy: needs a Tank's mount.
@@ -351,6 +364,18 @@ pub fn phase_cloak() -> Component {
     cards.phase_out(),
     cards.phase_lag(),
     cards.phase_lag(),
+  ])
+}
+
+/// Corrodes the opponent's shields: Corrode lowers one defence card, Acid
+/// bath every one a little, and Dissolve melts a card lowered to 0 into
+/// Sludge.
+pub fn acid_sprayer() -> Component {
+  part.new("Acid sprayer", part.Defence, 2.0, [
+    cards.corrode(),
+    cards.corrode(),
+    cards.acid_bath(),
+    cards.dissolve(),
   ])
 }
 

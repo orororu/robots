@@ -99,7 +99,7 @@ pub fn freshness(enemy: Enemy) -> Int {
 
 /// Weak robots that fill the levels: they never win, but take some HP.
 pub fn level_monsters() -> List(String) {
-  ["Junk fly", "Bottle fly", "Wasp", "Spark fly"]
+  ["Junk fly", "Bottle fly", "Mutant mosquito", "Spark fly"]
 }
 
 /// "Broken rusty brawler": the most impactful card attribute across all
@@ -147,19 +147,18 @@ pub fn levels() -> List(Level) {
     ),
     Level(
       level: 2,
+      // Toxic waste: fire, fumes and acid.
       enemies: [
-        rocket_turtle(),
+        sludge_tank(),
         firebug(),
-        beam_knight(),
-        smoke_ripper(),
-        wasp(),
-        hailstorm(),
-        pincushion(),
+        fume_belcher(),
+        mutant_mosquito(),
         sludge_crawler(),
-        rattler(),
+        acid_spitter(),
+        fume_crawler(),
       ],
-      strong: [iron_grinder(), twin_beam(), copycat()],
-      boss: warhead(),
+      strong: [barrel_lobber(), acid_knight(), burner()],
+      boss: acid_hydra(),
     ),
     Level(
       level: 3,
@@ -176,8 +175,13 @@ pub fn levels() -> List(Level) {
     ),
     Level(
       level: 4,
-      // The Reactor, and heavy military (for now).
+      // The Reactor and heavy military (for now), and robots from before
+      // the levels had themes.
       enemies: [
+        beam_knight(),
+        hailstorm(),
+        pincushion(),
+        rattler(),
         iron_grinder(),
         twin_beam(),
         gunship(),
@@ -192,6 +196,8 @@ pub fn levels() -> List(Level) {
         hornet(),
         bastion(),
         mirror_knight(),
+        copycat(),
+        warhead(),
         wrecker(),
       ],
       boss: siege_tank(),
@@ -443,6 +449,98 @@ pub fn rattler() -> Enemy {
   )
 }
 
+/// Spits acid at your shields, then saws.
+pub fn acid_spitter() -> Enemy {
+  Enemy(
+    "Acid spitter",
+    "Corrodes your shields with acid, then cuts through with a saw.",
+    c.frame(),
+    [c.saw_arm(), c.acid_sprayer(), c.buckler(), c.cell(), c.plating()],
+  )
+}
+
+/// Crawls in under fumes, burning what it can't see.
+pub fn fume_crawler() -> Enemy {
+  Enemy(
+    "Fume crawler",
+    "Crawls in under toxic fumes with a flamethrower and a fist.",
+    c.brute(),
+    [
+      c.flamethrower(),
+      c.fist(),
+      c.smoke_launcher(),
+      c.cell(),
+      c.heavy_plating(),
+    ],
+  )
+}
+
+/// A tank of burning sludge.
+pub fn sludge_tank() -> Enemy {
+  Enemy(
+    "Sludge tank",
+    "A tank of burning sludge on legs: napalm over your attacks, a gun and fumes.",
+    c.frame(),
+    [
+      c.napalm_tank(),
+      c.machine_gun(),
+      c.smoke_launcher(),
+      c.buckler(),
+      c.cell(),
+      c.plating(),
+    ],
+  )
+}
+
+/// Acid on your shields, a saw and fist behind its own.
+pub fn acid_knight() -> Enemy {
+  Enemy(
+    "Acid knight",
+    "Dissolves your shields with acid, then saws and lobs toxic barrels.",
+    c.frame(),
+    [
+      c.saw_arm(),
+      c.missile_rack(),
+      c.acid_sprayer(),
+      c.cell(),
+      c.plating(),
+    ],
+  )
+}
+
+/// Two flamethrowers, and Ignites to burn what's zeroed.
+pub fn burner() -> Enemy {
+  Enemy(
+    "Burner",
+    "Two flamethrowers: everything it zeroes, it burns.",
+    c.frame(),
+    [
+      c.flamethrower(),
+      c.flamethrower(),
+      c.buckler(),
+      c.cell(),
+      c.plating(),
+    ],
+  )
+}
+
+/// The Toxic waste's boss: a many-headed hydra. Its heads bite harder for
+/// every other head on the table; its acid dissolves your shields.
+pub fn acid_hydra() -> Enemy {
+  Enemy(
+    "Acid hydra",
+    "A many-headed hydra: every head bites harder with the others, and its acid melts your shields.",
+    c.tank(),
+    [
+      c.hydra_heads(),
+      c.acid_sprayer(),
+      c.kinetic_shield(),
+      c.battery(),
+      c.heavy_plating(),
+    ],
+  )
+}
+
 /// Learns your blows and throws them back.
 pub fn copycat() -> Enemy {
   Enemy(
@@ -460,10 +558,10 @@ pub fn copycat() -> Enemy {
   )
 }
 
-pub fn rocket_turtle() -> Enemy {
+pub fn barrel_lobber() -> Enemy {
   Enemy(
-    "Rocket turtle",
-    "Hides behind deflectors and a buckler, then fires missiles.",
+    "Barrel lobber",
+    "Hides behind deflectors and a buckler, then lobs toxic barrels (missiles).",
     c.frame(),
     [
       c.deflector(),
@@ -508,10 +606,10 @@ pub fn beam_knight() -> Enemy {
   )
 }
 
-pub fn smoke_ripper() -> Enemy {
+pub fn fume_belcher() -> Enemy {
   Enemy(
-    "Smoke ripper",
-    "Closes in under smoke with an overcharged saw.",
+    "Fume belcher",
+    "Belches toxic fumes (smoke), then closes in with an overcharged saw.",
     c.frame(),
     [
       c.saw_arm(),
@@ -522,10 +620,10 @@ pub fn smoke_ripper() -> Enemy {
   )
 }
 
-pub fn wasp() -> Enemy {
+pub fn mutant_mosquito() -> Enemy {
   Enemy(
-    "Wasp",
-    "A mosquito with a sting: an aimed machine gun and boosted dodges.",
+    "Mutant mosquito",
+    "A mosquito mutated by the waste: an aimed machine gun and boosted dodges.",
     c.mosquito(),
     [
       c.machine_gun(),
@@ -572,7 +670,7 @@ pub fn hubcap_knight() -> Enemy {
   )
 }
 
-/// Level 2 boss.
+/// A missile carrier (it was level 2's boss).
 pub fn warhead() -> Enemy {
   Enemy(
     "Warhead",
