@@ -282,7 +282,22 @@ pub fn battle(run: Run) -> Result(#(Tier, Enemy), Error) {
   case run.phase {
     Fighting(id) ->
       case map.node(run.map, id) {
-        Ok(map.Node(event: map.Battle(tier:, enemy:), ..)) -> Ok(#(tier, enemy))
+        Ok(map.Node(event: map.Battle(tier:, enemy:, ..), ..)) ->
+          Ok(#(tier, enemy))
+        _ -> Error(WrongPhase)
+      }
+    _ -> Error(WrongPhase)
+  }
+}
+
+/// Every enemy of the battle at the current node, in the order they come:
+/// the enemy, then its reinforcements.
+pub fn foes(run: Run) -> Result(List(Enemy), Error) {
+  case run.phase {
+    Fighting(id) ->
+      case map.node(run.map, id) {
+        Ok(map.Node(event: map.Battle(enemy:, reinforcements:, ..), ..)) ->
+          Ok([enemy, ..reinforcements])
         _ -> Error(WrongPhase)
       }
     _ -> Error(WrongPhase)
@@ -333,6 +348,7 @@ pub fn finish(
   outcome: Outcome,
 ) -> Result(#(Run, Reward), Error) {
   use #(tier, _) <- result.try(battle(run))
+  use foes <- result.try(foes(run))
   use team <- result.try(team(run, order))
   use <- require(list.length(outcome.hp_left) == list.length(order), BadOrder)
   // Each robot's state after the battle, by its index in `run.robots`.
@@ -366,21 +382,29 @@ pub fn finish(
         Run(..run, phase: Over),
         Reward(money: 0, parts: [], chassis: None, blueprint: None),
       ))
-    True, _ -> Ok(reward(run, tier))
+    True, _ -> Ok(reward(run, tier, list.length(foes) - 1))
   }
 }
 
-fn reward(run: Run, tier: Tier) -> #(Run, Reward) {
-  let money = case tier {
-    map.Normal -> money_normal
-    map.Strong -> money_strong
-    map.Boss -> money_boss
-  }
-  let drops = case tier {
-    map.Normal -> drops_normal
-    map.Strong -> drops_strong
-    map.Boss -> drops_boss
-  }
+/// What a won battle pays: its tier's money and drops, and an ordinary
+/// enemy's for each reinforcement beaten too.
+fn reward(run: Run, tier: Tier, reinforcements: Int) -> #(Run, Reward) {
+  let money =
+    case tier {
+      map.Normal -> money_normal
+      map.Strong -> money_strong
+      map.Boss -> money_boss
+    }
+    + reinforcements
+    * money_normal
+  let drops =
+    case tier {
+      map.Normal -> drops_normal
+      map.Strong -> drops_strong
+      map.Boss -> drops_boss
+    }
+    + reinforcements
+    * drops_normal
   let #(parts, seed) = loot.rolls(run.level, drops, run.seed)
   let #(chassis, seed) = case tier {
     map.Boss -> {

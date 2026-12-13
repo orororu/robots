@@ -230,6 +230,14 @@ enemies for each level.
   never on level 1: shields and parries can't touch drones, so the
   starters lose to them almost every time. Point defence, or an edge from
   meta progress, is the answer. Level 4 holds what was level 3.
+- **Reinforcements** (`map.reinforcement_percent`): some battles bring a
+  second enemy, one of the level's ordinary ones, that comes in as soon as
+  the first is destroyed. The player's robots fight on with the HP they
+  have left (a team battle, `game.teams`). Strong battles bring one 50% of
+  the time on level 2 and 75% from level 3; ordinary battles 25% from
+  level 3; level 1 and bosses never. Each reinforcement beaten pays an
+  ordinary enemy's money and drops on top. The map names it ("STRONG Acid
+  knight, then Firebug") and the battle tab describes it.
 - **Bosses are the level's gate:** they arrive one condition step fresher
   than before (`map.condition`: strong +1, boss +3). A fresh run, without
   meta progress, should rarely get through: the autopilot reaches level 2

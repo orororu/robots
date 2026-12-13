@@ -443,3 +443,29 @@ fn run_with(event: map.Event) -> Run {
     })
   run
 }
+
+pub fn a_reinforcement_fights_after_the_enemy_and_pays_too_test() {
+  let run = at_first_battle()
+  let assert Some(id) = run.at
+  let assert Ok(#(_, enemy)) = state.battle(run)
+  // Give the first battle a reinforcement.
+  let nodes =
+    list.map(run.map.nodes, fn(n) {
+      case n.id == id {
+        True ->
+          map.Node(
+            ..n,
+            event: map.Battle(tier: map.Normal, enemy:, reinforcements: [enemy]),
+          )
+        False -> n
+      }
+    })
+  let run = state.Run(..run, map: map.Map(..run.map, nodes:))
+  let assert Ok([first, second]) = state.foes(run)
+  assert first == enemy && second == enemy
+  let assert Ok(#(after, reward)) =
+    state.finish(run, [0], Outcome(won: True, hp_left: [tinker_hp()]))
+  assert reward.money == 2 * state.money_normal
+  assert list.length(reward.parts) == 2 * state.drops_normal
+  assert after.money == reward.money
+}

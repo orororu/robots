@@ -5,6 +5,7 @@
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
+import gleam/string
 import robots/ai/brain
 import robots/content/enemies
 import robots/rules/game.{P1, P2}
@@ -96,13 +97,13 @@ fn start(
   seed: Int,
   brain_seed: Int,
 ) -> Result(Battle, state.Error) {
-  use #(_, enemy) <- result.try(state.battle(run))
+  use foes <- result.try(state.foes(run))
   use team <- result.map(state.team(run, order))
   let game =
     game.teams(
       game.default_config(),
       p1: team,
-      p2: [enemies.robot(enemy)],
+      p2: list.map(foes, enemies.robot),
       seed:,
       now:,
     )
@@ -111,7 +112,7 @@ fn start(
     brain: brain.new(P2, reaction: brain.human, seed: brain_seed),
     order:,
     team:,
-    enemy: enemy.name,
+    enemy: foes |> list.map(fn(e) { e.name }) |> string.join(" and "),
     started: now,
   )
 }

@@ -209,3 +209,56 @@ pub fn some_mysteries_are_ambushes_test() {
     }
   })
 }
+
+fn battles_on(level: Int) -> List(map.Event) {
+  int.range(1, 41, [], list.prepend)
+  |> list.flat_map(fn(seed) { map.generate(level, rng.new(seed)).0.nodes })
+  |> list.map(fn(n) { n.event })
+  |> list.filter(fn(e) {
+    case e {
+      Battle(..) -> True
+      _ -> False
+    }
+  })
+}
+
+pub fn no_reinforcements_on_level_1_test() {
+  assert list.all(battles_on(1), fn(e) {
+    case e {
+      Battle(reinforcements: [], ..) -> True
+      _ -> False
+    }
+  })
+}
+
+pub fn level_2_strong_battles_sometimes_bring_reinforcements_test() {
+  let level_2 = battles_on(2)
+  // Some strong battles have a reinforcement, some don't; no other tier has.
+  assert list.any(level_2, fn(e) {
+    case e {
+      Battle(tier: map.Strong, reinforcements: [_], ..) -> True
+      _ -> False
+    }
+  })
+  assert list.any(level_2, fn(e) {
+    case e {
+      Battle(tier: map.Strong, reinforcements: [], ..) -> True
+      _ -> False
+    }
+  })
+  assert list.all(level_2, fn(e) {
+    case e {
+      Battle(tier: map.Strong, ..) | Battle(reinforcements: [], ..) -> True
+      _ -> False
+    }
+  })
+}
+
+pub fn bosses_never_bring_reinforcements_test() {
+  assert list.all(list.flat_map([1, 2, 3, 4], battles_on), fn(e) {
+    case e {
+      Battle(tier: Boss, reinforcements: [_, ..], ..) -> False
+      _ -> True
+    }
+  })
+}

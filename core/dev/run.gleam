@@ -91,9 +91,17 @@ fn event_text(event: map.Event) -> String {
     map.CrashSite(..) -> "[crash site]"
     map.OverclockBay -> "[overclock bay]"
     map.FusionPress -> "[fusion press]"
-    map.Battle(tier: map.Normal, enemy:) -> enemy.name
-    map.Battle(tier: map.Strong, enemy:) -> "STRONG " <> enemy.name
-    map.Battle(tier: map.Boss, enemy:) -> "BOSS " <> enemy.name
+    map.Battle(tier:, enemy:, reinforcements:) ->
+      case tier {
+        map.Normal -> ""
+        map.Strong -> "STRONG "
+        map.Boss -> "BOSS "
+      }
+      <> enemy.name
+      <> case reinforcements {
+        [] -> ""
+        _ -> " +" <> int.to_string(list.length(reinforcements))
+      }
   }
 }
 
@@ -235,7 +243,8 @@ fn play(
       play(run, seed, battles, fights, team)
     }
     state.Fighting(_) -> {
-      let assert Ok(#(tier, enemy)) = state.battle(run)
+      let assert Ok(#(tier, _)) = state.battle(run)
+      let assert Ok(foes) = state.foes(run)
       let order = battle_order(run)
       let assert Ok(squad) = state.team(run, order)
       let #(battle_seed, seed) = rng.next(seed)
@@ -243,7 +252,7 @@ fn play(
         simulation.teams(
           game.default_config(),
           squad,
-          [enemies.robot(enemy)],
+          list.map(foes, enemies.robot),
           battle_seed,
           brain.human,
         )
@@ -506,7 +515,7 @@ fn last_enemy(run: Run) -> String {
   case run.at {
     Some(id) ->
       case map.node(run.map, id) {
-        Ok(map.Node(event: map.Battle(tier:, enemy:), ..)) ->
+        Ok(map.Node(event: map.Battle(tier:, enemy:, ..), ..)) ->
           case tier {
             map.Normal -> ""
             map.Strong -> "STRONG "

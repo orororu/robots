@@ -30,24 +30,39 @@ pub fn view_prebattle(g: GarageView, order: List(Int)) -> Element(Msg) {
   }
 }
 
+/// "Acid knight (Frame, 60 HP)\n  Dissolves your shields..."
+fn foe_line(g: GarageView, enemy: enemies.Enemy) -> String {
+  let foe = enemies.robot(enemy)
+  enemy.name
+  <> " ("
+  <> enemy.chassis.name
+  <> ", "
+  <> int.to_string(scale.value(g.scale, foe.hp))
+  <> " HP)\n  "
+  <> enemy.description
+}
+
 /// The enemy in brief, the battle order, and Battle!
 fn view_battle_tab(g: GarageView, order: List(Int)) -> Element(Msg) {
   case state.battle(g.run) {
     Error(_) -> text("", "")
     Ok(#(tier, enemy)) -> {
-      let foe = enemies.robot(enemy)
+      let reinforcements = case state.foes(g.run) {
+        Ok([_, ..rest]) -> rest
+        _ -> []
+      }
       html.div([], [
         text(
           "foe",
           string.uppercase(map.tier_name(tier))
             <> ": "
-            <> enemy.name
-            <> " ("
-            <> enemy.chassis.name
-            <> ", "
-            <> int.to_string(scale.value(g.scale, foe.hp))
-            <> " HP)\n  "
-            <> enemy.description,
+            <> foe_line(g, enemy)
+            <> case reinforcements {
+            [] -> ""
+            _ ->
+              "\n\nREINFORCEMENT · comes in when it's destroyed; your robot fights on with the HP it has left:\n"
+              <> string.join(list.map(reinforcements, foe_line(g, _)), "\n")
+          },
         ),
         text("", "BATTLE ORDER · click a robot to send it in first"),
         html.div(

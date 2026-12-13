@@ -165,8 +165,13 @@ fn map_data(m: Map) -> Data {
 
 fn node_data(n: Node) -> Data {
   let event = case n.event {
-    map.Battle(tier:, enemy:) ->
-      L([S("battle"), S(map.tier_name(tier)), enemy_data(enemy)])
+    map.Battle(tier:, enemy:, reinforcements:) ->
+      L([
+        S("battle"),
+        S(map.tier_name(tier)),
+        enemy_data(enemy),
+        L(list.map(reinforcements, enemy_data)),
+      ])
     map.RepairShop -> L([S("shop")])
     map.Workshop -> L([S("workshop")])
     map.CrashSite(parts:, chassis:, money:) ->
@@ -344,10 +349,14 @@ fn to_node(d: Data) -> Result(Node, Nil) {
   case d {
     L([I(id), I(row), event, L(next), I(hidden)]) -> {
       use event <- result.try(case event {
-        L([S("battle"), tier, enemy]) -> {
+        L([S("battle"), tier, enemy, L(reinforcements)]) -> {
           use tier <- result.try(to_tier(tier))
           use enemy <- result.try(to_enemy(enemy))
-          Ok(map.Battle(tier:, enemy:))
+          use reinforcements <- result.try(list.try_map(
+            reinforcements,
+            to_enemy,
+          ))
+          Ok(map.Battle(tier:, enemy:, reinforcements:))
         }
         L([S("shop")]) -> Ok(map.RepairShop)
         L([S("workshop")]) -> Ok(map.Workshop)

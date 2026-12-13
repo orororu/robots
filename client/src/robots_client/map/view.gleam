@@ -255,8 +255,13 @@ pub fn node_label(run: Run, node: map.Node) -> String {
     True, map.FusionPress -> "Fusion press"
     True, map.RepairShop -> "Repair shop"
     True, map.Workshop -> "Workshop"
-    True, map.Battle(tier: map.Normal, enemy:) -> enemy.name
-    True, map.Battle(tier: map.Strong, enemy:) -> "STRONG " <> enemy.name
-    True, map.Battle(tier: map.Boss, enemy:) -> "BOSS " <> enemy.name
+    True, map.Battle(tier:, enemy:, reinforcements:) ->
+      case tier {
+        map.Normal -> ""
+        map.Strong -> "STRONG "
+        map.Boss -> "BOSS "
+      }
+      <> enemy.name
+      <> string.concat(list.map(reinforcements, fn(e) { ", then " <> e.name }))
   }
 }

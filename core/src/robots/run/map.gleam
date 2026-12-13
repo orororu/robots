@@ -76,7 +76,10 @@ pub type Tier {
 }
 
 pub type Event {
-  Battle(tier: Tier, enemy: Enemy)
+  /// A battle: `enemy`, then each of the `reinforcements` in turn as the
+  /// one before is destroyed. The player's robots fight on with the HP they
+  /// have left.
+  Battle(tier: Tier, enemy: Enemy, reinforcements: List(Enemy))
   RepairShop
   /// Upgrade one component, once (see `run/upgrade`).
   Workshop
@@ -317,8 +320,8 @@ fn mystery(
     _ if roll < overclock -> #(OverclockBay, seed)
     _ if roll < fusion -> #(FusionPress, seed)
     _ if row >= 2 && roll >= 100 - ambush_strong_percent ->
-      battle(Strong, roster.strong, level, seed)
-    _ -> battle(Normal, roster.enemies, level, seed)
+      battle(Strong, roster.strong, roster, level, seed)
+    _ -> battle(Normal, roster.enemies, roster, level, seed)
   }
 }
 
@@ -347,13 +350,13 @@ fn battle_at(
   seed: Seed,
 ) -> #(Event, Seed) {
   case row {
-    0 -> battle(Normal, roster.enemies, level, seed)
-    _ if row == rows -> battle(Boss, [roster.boss], level, seed)
+    0 -> battle(Normal, roster.enemies, roster, level, seed)
+    _ if row == rows -> battle(Boss, [roster.boss], roster, level, seed)
     _ -> {
       let #(roll, seed) = rng.int_below(seed, 100)
       case roll < strong_percent && row >= 2 {
-        True -> battle(Strong, roster.strong, level, seed)
-        False -> battle(Normal, roster.enemies, level, seed)
+        True -> battle(Strong, roster.strong, roster, level, seed)
+        False -> battle(Normal, roster.enemies, roster, level, seed)
       }
     }
   }
@@ -362,13 +365,40 @@ fn battle_at(
 fn battle(
   tier: Tier,
   options: List(Enemy),
+  roster: enemies.Level,
   level: Int,
   seed: Seed,
 ) -> #(Event, Seed) {
   let #(i, seed) = rng.int_below(seed, list.length(options))
   let assert [enemy, ..] = list.drop(options, i)
   let #(enemy, seed) = enemies.spawn(enemy, level, condition(level, tier), seed)
-  #(Battle(tier:, enemy:), seed)
+  // Sometimes one of the level's ordinary enemies comes to help.
+  let #(roll, seed) = rng.int_below(seed, 100)
+  let #(reinforcements, seed) = case roll < reinforcement_percent(level, tier) {
+    True -> {
+      let #(j, seed) = rng.int_below(seed, list.length(roster.enemies))
+      let assert [helper, ..] = list.drop(roster.enemies, j)
+      let #(helper, seed) =
+        enemies.spawn(helper, level, condition(level, Normal), seed)
+      #([helper], seed)
+    }
+    False -> #([], seed)
+  }
+  #(Battle(tier:, enemy:, reinforcements:), seed)
+}
+
+/// How often (percent) a battle brings a reinforcement: an ordinary enemy
+/// of the level that comes in when the first is destroyed. From level 2's
+/// strong battles on; from level 3, ordinary battles too. Never a boss.
+pub fn reinforcement_percent(level: Int, tier: Tier) -> Int {
+  case tier, level {
+    Boss, _ -> 0
+    Strong, 1 -> 0
+    Strong, 2 -> 50
+    Strong, _ -> 75
+    Normal, l if l >= 3 -> 25
+    Normal, _ -> 0
+  }
 }
 
 /// The enemy's condition step (see `enemies.conditions`).
