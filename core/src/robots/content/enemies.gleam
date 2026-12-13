@@ -139,8 +139,10 @@ pub fn levels() -> List(Level) {
         junk_fly(),
         bottle_fly(),
         welder(),
+        junk_hound(),
+        scrap_boxer(),
       ],
-      strong: [hubcap_knight(), incinerator(), foreman()],
+      strong: [hubcap_knight(), incinerator(), foreman(), scrap_slinger()],
       boss: compactor(),
     ),
     Level(
@@ -153,14 +155,33 @@ pub fn levels() -> List(Level) {
         wasp(),
         hailstorm(),
         pincushion(),
+        sludge_crawler(),
+        rattler(),
       ],
-      strong: [iron_grinder(), twin_beam()],
+      strong: [iron_grinder(), twin_beam(), copycat()],
       boss: warhead(),
     ),
     Level(
       level: 3,
-      enemies: [iron_grinder(), twin_beam(), gunship(), flare(), railgunner()],
-      strong: [bulwark(), hornet(), bastion()],
+      enemies: [
+        iron_grinder(),
+        twin_beam(),
+        gunship(),
+        flare(),
+        railgunner(),
+        hot_core(),
+        sequencer(),
+        phantom(),
+      ],
+      strong: [
+        bulwark(),
+        hornet(),
+        bastion(),
+        mirror_knight(),
+        hive_keeper(),
+        coolant_carrier(),
+        wrecker(),
+      ],
       boss: siege_tank(),
     ),
   ]
@@ -322,7 +343,110 @@ pub fn foreman() -> Enemy {
   )
 }
 
+/// A scrapyard dog: pack claws, each stronger with every other blow on the
+/// table.
+pub fn junk_hound() -> Enemy {
+  Enemy(
+    "Junk hound",
+    "A scrapyard dog: claws that bite harder with every other blow it holds.",
+    c.scout(),
+    [
+      c.wolf_claws(),
+      c.fist(),
+      c.buckler(),
+      c.servo_pack(),
+      c.heavy_plating(),
+      c.plating(),
+    ],
+  )
+}
+
+/// A combo fighter: jab, cross, uppercut.
+pub fn scrap_boxer() -> Enemy {
+  Enemy(
+    "Scrap boxer",
+    "Boxes in combos: each jab sets up a harder cross, each cross an uppercut.",
+    c.frame(),
+    [
+      c.combat_servos(),
+      c.buckler(),
+      c.hydraulics(),
+      c.servo_pack(),
+      c.heavy_plating(),
+    ],
+  )
+}
+
+/// Fires its own junk at you.
+pub fn scrap_slinger() -> Enemy {
+  Enemy(
+    "Scrap slinger",
+    "Loads its own cheapest cards into a scrap launcher and fires them at you.",
+    c.frame(),
+    [
+      c.scrap_launcher(),
+      c.fist(),
+      c.buckler(),
+      c.buckler(),
+      c.cell(),
+      c.plating(),
+    ],
+  )
+}
+
 // LEVEL 2 ---------------------------------------------------------------------
+
+/// Toxic waste: sticky burning sludge.
+pub fn sludge_crawler() -> Enemy {
+  Enemy(
+    "Sludge crawler",
+    "Sprays burning napalm over your attacks, and burns what's left at 0.",
+    c.brute(),
+    [
+      c.napalm_tank(),
+      c.fist(),
+      c.buckler(),
+      c.deflector(),
+      c.cell(),
+      c.heavy_plating(),
+    ],
+  )
+}
+
+/// Guns firing together: every gun attack on the table makes the bursts
+/// hit harder.
+pub fn rattler() -> Enemy {
+  Enemy(
+    "Rattler",
+    "A Gatling array and a machine gun: it holds its guns, then fires a burst.",
+    c.frame(),
+    [
+      c.gatling_array(),
+      c.machine_gun(),
+      c.kinetic_shield(),
+      c.buckler(),
+      c.cell(),
+      c.plating(),
+    ],
+  )
+}
+
+/// Learns your blows and throws them back.
+pub fn copycat() -> Enemy {
+  Enemy(
+    "Copycat",
+    "A mimic arm copies your strongest blow and hits you with it; a saw does the rest.",
+    c.brute(),
+    [
+      c.saw_arm(),
+      c.fist(),
+      c.mimic_arm(),
+      c.buckler(),
+      c.servo_pack(),
+      c.heavy_plating(),
+    ],
+  )
+}
 
 pub fn rocket_turtle() -> Enemy {
   Enemy(
@@ -602,6 +726,106 @@ pub fn bastion() -> Enemy {
       c.battery(),
       c.plating(),
       c.plating(),
+    ],
+  )
+}
+
+/// The reactor's overloaded robots: big energy boosts, and meltdowns.
+pub fn hot_core() -> Enemy {
+  Enemy(
+    "Hot core",
+    "Runs on an unstable reactor: overloaded beams, and meltdowns that hurt itself.",
+    c.frame(),
+    [
+      c.laser(),
+      c.arc_welder(),
+      c.unstable_reactor(),
+      c.deflector(),
+      c.plating(),
+    ],
+  )
+}
+
+/// A beam combo: ping, trace, lance.
+pub fn sequencer() -> Enemy {
+  Enemy(
+    "Sequencer",
+    "Fires beams in sequence: each ping sets up a trace, each trace a lance.",
+    c.frame(),
+    [
+      c.pulse_sequencer(),
+      c.laser(),
+      c.deflector(),
+      c.capacitor(),
+      c.plating(),
+    ],
+  )
+}
+
+/// Blinks out of the way of your attacks.
+pub fn phantom() -> Enemy {
+  Enemy(
+    "Phantom",
+    "A laser behind a phase cloak: your attacks pass through where it was.",
+    c.frame(),
+    [c.laser(), c.phase_cloak(), c.deflector(), c.cell(), c.heavy_plating()],
+  )
+}
+
+/// Turns your beams back on you.
+pub fn mirror_knight() -> Enemy {
+  Enemy(
+    "Mirror knight",
+    "Mirror plating copies your strongest beam and fires it back.",
+    c.brute(),
+    [
+      c.laser(),
+      c.arc_welder(),
+      c.mirror_plating(),
+      c.deflector(),
+      c.capacitor(),
+      c.plating(),
+    ],
+  )
+}
+
+/// Drones (from level 2 on): shields and parries can't touch them, so a
+/// robot needs point defence, or attacks to spare, to bring them down.
+pub fn hive_keeper() -> Enemy {
+  Enemy(
+    "Hive keeper",
+    "A hive bay and a laser: a drone swarm that strikes harder together.",
+    c.frame(),
+    [c.hive_bay(), c.laser(), c.deflector(), c.cell(), c.plating()],
+  )
+}
+
+/// The reactor's coolant carrier: two bays of drones.
+pub fn coolant_carrier() -> Enemy {
+  Enemy(
+    "Coolant carrier",
+    "A carrier with a hive bay and a drone bay, behind deflectors.",
+    c.carrier(),
+    [
+      c.hive_bay(),
+      c.drone_bay(),
+      c.deflector(),
+      c.deflector(),
+      c.cell(),
+      c.plating(),
+    ],
+  )
+}
+
+/// Slow and huge: one wrecking ball.
+pub fn wrecker() -> Enemy {
+  Enemy(
+    "Wrecker",
+    "A juggernaut swinging a wrecking ball: slow, and every hit is huge.",
+    c.juggernaut(),
+    [
+      c.wrecking_ball(),
+      c.cell(),
     ],
   )
 }

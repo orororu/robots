@@ -184,15 +184,15 @@ enemies for each level.
 - **Early enemies are worn down** (`enemies.conditions`), so a fight costs
   little HP; HP doesn't come back between nodes. When an enemy is met
   (`spawn`), every card gets an attribute for its **condition step**: the
-  level minus 1, plus 1 for a strong enemy and 2 for a boss.
+  level minus 1, plus 1 for a strong enemy and 3 for a boss.
 
   | Step | Card attributes (weights) | Who |
   |---|---|---|
   | 0 | Broken 8, Damaged 2 | level 1 enemies |
   | 1 | Broken 6, Damaged 3, Weak 1 | level 1 strong, level 2 enemies |
-  | 2 | Damaged 5, Weak 3, Broken 2 | level 1 boss, level 2 strong, level 3 enemies |
-  | 3 | Damaged 2, Weak 4, Worn 4 | level 2 boss, level 3 strong |
-  | 4+ | the level's loot chart (30-40% per card, any attribute) | level 3 boss |
+  | 2 | Damaged 5, Weak 3, Broken 2 | level 2 strong, level 3 enemies |
+  | 3 | Damaged 2, Weak 4, Worn 4 | level 1 boss, level 3 strong |
+  | 4+ | the level's loot chart (30-40% per card, any attribute) | level 2 and 3 bosses |
 
   HP the Tinker loses per level 1 fight: 7-22% against enemies, about 35%
   against strong ones, 33% against the boss (it was 25-72% for enemies with
@@ -212,9 +212,28 @@ enemies for each level.
 
 | Level | Enemies | Strong | Boss |
 |---|---|---|---|
-| 1 (Dump) | Rusty brawler, Scrap gunner, Rust bucket, Grinder, Junk fly, Bottle fly | Hubcap knight, Incinerator, Foreman | Compactor |
-| 2 | Rocket turtle, Firebug, Beam knight, Smoke ripper, Wasp, Hailstorm | Iron grinder, Twin beam | Warhead |
-| 3 | Iron grinder, Twin beam, Gunship, Flare | Bulwark, Hornet, Bastion | Siege tank |
+| 1 (Dump) | Rusty brawler, Scrap gunner, Rust bucket, Grinder, Junk fly, Bottle fly, Welder, Junk hound, Scrap boxer | Hubcap knight, Incinerator, Foreman, Scrap slinger | Compactor |
+| 2 (Toxic waste) | Rocket turtle, Firebug, Beam knight, Smoke ripper, Wasp, Hailstorm, Pincushion, Sludge crawler, Rattler | Iron grinder, Twin beam, Copycat | Warhead |
+| 3 (Reactor) | Iron grinder, Twin beam, Gunship, Flare, Railgunner, Hot core, Sequencer, Phantom | Bulwark, Hornet, Bastion, Mirror knight, Hive keeper, Coolant carrier, Wrecker | Siege tank |
+
+- **Synergy and signature parts have their own enemies,** by level theme:
+  the Dump's scrap fighters (Junk hound: Wolf claws; Scrap boxer: Combat
+  servos; strong Scrap slinger: Scrap launcher), Toxic waste's sludge
+  and copies (Sludge crawler: Napalm tank; Rattler: Gatling array; strong
+  Copycat: Mimic arm), the Reactor's energy robots (Hot core: Unstable
+  reactor; Sequencer: Pulse sequencer; Phantom: Phase cloak; strong
+  Mirror knight: Mirror plating) and a Juggernaut (strong Wrecker: Wrecking
+  ball). As met, the Tinker wins 98-100% on levels 1-2 against them; on
+  level 3, 93-100%, and 45% against the Wrecker.
+- **Drone enemies only from level 3, as strong enemies** (Hive keeper,
+  Coolant carrier), never on level 1: shields and parries can't touch
+  drones, so the starters lose to them almost every time. Point defence,
+  or an edge from meta progress, is the answer.
+- **Bosses are the level's gate:** they arrive one condition step fresher
+  than before (`map.condition`: strong +1, boss +3). A fresh run, without
+  meta progress, should rarely get through: the autopilot reaches level 2
+  in about 18% of runs (it was about 35%). As met, the Tinker beats the
+  Compactor 40% of the time (was 86%) and the Warhead 61% (was 90%).
 
 - **Level themes:** each level has a theme, its robots fit it, and its boss
   has a weapon of its own. Level 1 is the **Dump**; themes for the other

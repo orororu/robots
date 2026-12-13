@@ -378,7 +378,9 @@ pub fn condition(level: Int, tier: Tier) -> Int {
   + case tier {
     Normal -> 0
     Strong -> 1
-    Boss -> 2
+    // Bosses are the level's gate: a fresh run should rarely get past
+    // one without the edge that meta progress gives.
+    Boss -> 3
   }
 }
 
