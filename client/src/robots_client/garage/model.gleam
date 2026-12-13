@@ -11,7 +11,7 @@ pub type Garage {
 }
 
 pub fn new_garage() -> Garage {
-  Garage(pick: no_pick, tab: BuyTab)
+  Garage(pick: no_pick, tab: FrontTab)
 }
 
 /// What's selected in the garage; the selected parts' cards are shown.
@@ -30,11 +30,15 @@ pub type Pick {
   SpareChassis(index: Int)
 }
 
-/// The tabs over the garage: Battle (before a battle), Buy and Sell (at a
-/// repair shop), a room per robot, and one to assemble a new robot.
+/// The tabs over the garage: Battle (before a battle) or the place's own
+/// tab (anywhere else), Buy and Sell (at a repair shop), a room per robot,
+/// and one to assemble a new robot.
 pub type Tab {
   /// Before a battle: the enemy, the battle order, and Battle!
   BattleTab
+  /// At a shop, workshop, crash site, Overclock bay or Fusion press: what
+  /// the place is and what happened there. A new stop opens on it.
+  FrontTab
   /// At a shop: what it sells.
   BuyTab
   /// At a shop: sell spare parts and chassis.
@@ -114,23 +118,41 @@ pub fn at_shop(run: Run) -> Bool {
   }
 }
 
-/// The open tab, made valid: Battle only before a battle, Buy and Sell only
-/// at a shop, a robot that's still there (else the first, or New robot when
-/// there's none). The front tab (Battle, Buy) stands for the other where
-/// it's missing, so a new node opens on its front tab.
+/// At a stop that isn't a battle: a shop, workshop, crash site, Overclock
+/// bay or Fusion press.
+pub fn at_place(run: Run) -> Bool {
+  case run.phase {
+    state.Repairing(_)
+    | state.Upgrading(_)
+    | state.Salvaging(_)
+    | state.Overclocking(_)
+    | state.Fusing(_) -> True
+    state.Choosing | state.Fighting(_) | state.Over -> False
+  }
+}
+
+/// The open tab, made valid: Battle only before a battle, the place's
+/// own tab only at a place, Buy and Sell only at a shop, a robot that's
+/// still there (else the first, or New robot when there's none). The front
+/// tabs (Battle, the place's) stand for each other, so a new node opens on
+/// its front tab.
 pub fn current_tab(run: Run, tab: Tab) -> Tab {
   let robots = list.length(run.robots)
   let first = case robots {
     0 -> NewRobotTab
     _ -> RobotTab(0)
   }
+  let front = case at_battle(run), at_place(run) {
+    True, _ -> BattleTab
+    _, True -> FrontTab
+    _, _ -> first
+  }
   case tab {
-    BattleTab | BuyTab | SellTab ->
-      case at_battle(run), at_shop(run), tab {
-        True, _, _ -> BattleTab
-        _, True, BattleTab -> BuyTab
-        _, True, _ -> tab
-        _, _, _ -> first
+    BattleTab | FrontTab -> front
+    BuyTab | SellTab ->
+      case at_shop(run) {
+        True -> tab
+        False -> front
       }
     RobotTab(r) if r >= 0 && r < robots -> tab
     RobotTab(_) -> first

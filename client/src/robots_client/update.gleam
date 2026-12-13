@@ -121,7 +121,7 @@ fn step(model: Model, msg: Msg) -> Model {
         map_update.update(model.journal, model.run, model.profile, msg)
       let model = Model(..model, journal:)
       case outcome {
-        // A new node opens on its front tab (Battle, Buy).
+        // A new node opens on its front tab: Battle, or the place's own.
         map_update.Went(run) ->
           Model(..change_run(model, run), garage: new_garage())
         map_update.Failed(e) -> flash(model, describe_error(e))

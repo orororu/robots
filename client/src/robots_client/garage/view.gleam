@@ -18,15 +18,15 @@ import robots/run/upgrade
 import robots_client/common/kinds.{chassis_table, robot_table, spare_table}
 import robots_client/common/preview.{preview_section}
 import robots_client/common/ui.{
-  type Choice, Choice, act, choice, note, tabs, text,
+  type Choice, type Screen, Choice, act, choice, note, screen, tabs, text,
 }
 import robots_client/common/wording.{describe_error, offer_deck, robot_title}
 import robots_client/garage/model.{
   type Garage, type Msg, type Pick, type Tab, Assemble, BattleTab, BuyTab,
   ClickChassis, ClickInstalled, ClickOwnChassis, ClickSpare, Draft, ForSale,
-  GoTab, Install, NewRobotTab, OverclockPicked, OwnChassis, Picked, Rebuild,
-  Remove, Repair, RepairPicked, RobotTab, SellTab, SpareChassis, StockPart,
-  StockRobot, Swap, UpgradePicked, at_battle, at_shop, current_tab,
+  FrontTab, GoTab, Install, Leave, NewRobotTab, OverclockPicked, OwnChassis,
+  Picked, Rebuild, Remove, Repair, RepairPicked, RobotTab, SellTab, SpareChassis,
+  StockPart, StockRobot, Swap, UpgradePicked, at_battle, at_shop, current_tab,
   repair_target, upgrade_target,
 }
 
@@ -46,9 +46,10 @@ pub fn garage_tabs(g: GarageView) -> Element(Msg) {
   let open = g.tab
   tabs(
     list.flatten([
-      case at_battle(g.run) {
-        True -> [#("Battle", open == BattleTab, GoTab(BattleTab))]
-        False -> []
+      case at_battle(g.run), place_name(g.run) {
+        True, _ -> [#("Battle", open == BattleTab, GoTab(BattleTab))]
+        False, Ok(name) -> [#(name, open == FrontTab, GoTab(FrontTab))]
+        False, Error(Nil) -> []
       },
       case at_shop(g.run) {
         True -> [
@@ -65,6 +66,49 @@ pub fn garage_tabs(g: GarageView) -> Element(Msg) {
   )
 }
 
+/// The name of the place the run stands at, for its front tab.
+pub fn place_name(run: Run) -> Result(String, Nil) {
+  case run.phase {
+    state.Repairing(_) -> Ok("Repair shop")
+    state.Upgrading(_) -> Ok("Workshop")
+    state.Salvaging(_) -> Ok("Crash site")
+    state.Overclocking(_) -> Ok("Overclock bay")
+    state.Fusing(_) -> Ok("Fusion press")
+    state.Choosing | state.Fighting(_) | state.Over -> Error(Nil)
+  }
+}
+
+/// A place's front tab: the tabs, its name, and what it's about.
+pub fn front(
+  g: GarageView,
+  body: List(Element(Msg)),
+  note: String,
+  buttons: List(Element(Msg)),
+  exit: String,
+) -> Screen(Msg) {
+  let title = case place_name(g.run) {
+    Ok(name) -> string.uppercase(name)
+    Error(Nil) -> ""
+  }
+  screen(
+    [
+      garage_tabs(g),
+      html.div([attribute.class("front")], [text("banner big", title), ..body]),
+    ],
+    note,
+    buttons,
+    [#(exit, Leave)],
+  )
+}
+
+/// A button into the garage, on the first robot's tab.
+pub fn to_garage(g: GarageView, label: String) -> List(Element(Msg)) {
+  case g.run.robots {
+    [] -> []
+    _ -> [act(label, GoTab(RobotTab(0)))]
+  }
+}
+
 /// The garage: a tab per robot, where it's modified or rebuilt on another
 /// chassis, and one to assemble a new robot from a spare chassis. The
 /// spare parts are shared.
@@ -73,7 +117,7 @@ pub fn view_garage(g: GarageView) -> Element(Msg) {
     garage_tabs(g),
     case g.tab {
       RobotTab(r) -> robot_room(g, r)
-      NewRobotTab | BattleTab | BuyTab | SellTab -> new_robot_room(g)
+      NewRobotTab | BattleTab | FrontTab | BuyTab | SellTab -> new_robot_room(g)
     },
   ])
 }

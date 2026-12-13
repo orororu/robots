@@ -7,9 +7,9 @@ import lustre/element/html
 import robots/construction/part
 import robots/run/state.{type Run, type Target, Installed, Spare}
 import robots_client/common/ui.{type Screen, act, screen, text}
-import robots_client/garage/model.{type Msg, Fuse, Leave}
+import robots_client/garage/model.{type Msg, FrontTab, Fuse, Leave}
 import robots_client/garage/view.{
-  type GarageView, garage_buttons, garage_note, view_garage,
+  type GarageView, front, garage_buttons, garage_note, view_garage,
 }
 
 pub fn view_fusion_press(g: GarageView) -> Screen(Msg) {
@@ -41,21 +41,39 @@ pub fn view_fusion_press(g: GarageView) -> Screen(Msg) {
       |> list.reverse
       |> list.map(fn(pair) { act(pair.0, Fuse(pair.1)) })
   }
-  screen(
-    [
-      text(
-        "",
-        "FUSION PRESS · two copies of a part become one: Overclocked (+15% "
-          <> "value), each card keeping the better attribute of the two. The "
-          <> "spare is used up. Free, once.",
-      ),
-      html.div([attribute.class("rowbuttons presses")], presses),
-      view_garage(g),
-    ],
-    garage_note(g),
-    garage_buttons(g),
-    [#("Leave without pressing", Leave)],
-  )
+  let exit = "Leave without pressing"
+  case g.tab {
+    FrontTab ->
+      front(
+        g,
+        [
+          text(
+            "",
+            "A hydraulic press that fuses two copies of a part into one: "
+              <> "Overclocked (+15% value), each card keeping the better "
+              <> "attribute of the two. The spare copy is used up.",
+          ),
+          text("dim", "Free, once, and optional. What you can press:"),
+          html.div([attribute.class("rowbuttons presses")], presses),
+        ],
+        case state.fusions(g.run) {
+          [] -> "Nothing to press."
+          _ -> "Press two copies into one, once."
+        },
+        [],
+        exit,
+      )
+    _ ->
+      screen(
+        [
+          text("", "FUSION PRESS · the presses are on the Fusion press tab."),
+          view_garage(g),
+        ],
+        garage_note(g),
+        garage_buttons(g),
+        [#(exit, Leave)],
+      )
+  }
 }
 
 fn name(run: Run, target: Target) -> String {

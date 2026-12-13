@@ -19,11 +19,12 @@ import robots_client/common/ui.{
 }
 import robots_client/common/wording.{robot_title}
 import robots_client/garage/model.{
-  type Msg, Buy, BuyTab, ClickChassis, ClickForSale, ClickSpare, ForSale, Leave,
-  Picked, SellPicked, SellTab, SpareChassis, StockPart, StockRobot,
+  type Msg, Buy, BuyTab, ClickChassis, ClickForSale, ClickSpare, ForSale,
+  FrontTab, GoTab, Leave, Picked, Repair, SellPicked, SellTab, SpareChassis,
+  StockPart, StockRobot,
 }
 import robots_client/garage/view.{
-  type GarageView, garage_buttons, garage_note, garage_tabs, view_garage,
+  type GarageView, front, garage_buttons, garage_note, garage_tabs, view_garage,
   view_selected,
 }
 
@@ -33,6 +34,51 @@ pub fn view_shop(g: GarageView) -> Screen(Msg) {
     int.to_string(price.repair(1.0) / scale.value(g.scale, 1.0))
     <> " scrap per HP of repairs"
   case g.tab {
+    FrontTab ->
+      front(
+        g,
+        [
+          text(
+            "",
+            "A roadside repair shop. It fixes robots for "
+              <> rate
+              <> ", sells new parts and used robots, and buys your spares for "
+              <> "half their price.",
+          ),
+          text("", "YOUR ROBOTS"),
+          ..list.index_map(g.run.robots, fn(bot, r) {
+            html.div([attribute.class("robot")], [
+              text("ally", robot_title(g.scale, bot)),
+              html.div([attribute.class("rowbuttons")], [
+                case state.repair_price(bot) {
+                  0 -> note("dim", "as new")
+                  cost if cost > g.run.money ->
+                    note(
+                      "foe",
+                      "Repairs cost "
+                        <> int.to_string(cost)
+                        <> " scrap; you have "
+                        <> int.to_string(g.run.money)
+                        <> ". Repair single parts in its tab.",
+                    )
+                  cost ->
+                    act(
+                      "Repair all of "
+                        <> bot.name
+                        <> " · "
+                        <> int.to_string(cost)
+                        <> " scrap",
+                      Repair(r),
+                    )
+                },
+              ]),
+            ])
+          })
+        ],
+        "Repair, buy and sell.",
+        [act("Buy", GoTab(BuyTab)), act("Sell", GoTab(SellTab))],
+        "Leave shop",
+      )
     BuyTab ->
       screen(
         [garage_tabs(g), view_buy(g)],
