@@ -214,7 +214,8 @@ enemies for each level.
 |---|---|---|---|
 | 1 (Dump) | Rusty brawler, Scrap gunner, Rust bucket, Grinder, Junk fly, Bottle fly, Welder, Junk hound, Scrap boxer | Hubcap knight, Incinerator, Foreman, Scrap slinger | Compactor |
 | 2 (Toxic waste) | Rocket turtle, Firebug, Beam knight, Smoke ripper, Wasp, Hailstorm, Pincushion, Sludge crawler, Rattler | Iron grinder, Twin beam, Copycat | Warhead |
-| 3 (Reactor) | Iron grinder, Twin beam, Gunship, Flare, Railgunner, Hot core, Sequencer, Phantom | Bulwark, Hornet, Bastion, Mirror knight, Hive keeper, Coolant carrier, Wrecker | Siege tank |
+| 3 (Drone factory) | Spark fly, Gun drone, Hive keeper, Drone tender, Inspector | Assembly carrier, Swarm mother, Gunship | Foundry queen |
+| 4 (Reactor, military) | Iron grinder, Twin beam, Gunship, Flare, Railgunner, Hot core, Sequencer, Phantom | Bulwark, Hornet, Bastion, Mirror knight, Wrecker | Siege tank |
 
 - **Synergy and signature parts have their own enemies,** by level theme:
   the Dump's scrap fighters (Junk hound: Wolf claws; Scrap boxer: Combat
@@ -222,13 +223,13 @@ enemies for each level.
   and copies (Sludge crawler: Napalm tank; Rattler: Gatling array; strong
   Copycat: Mimic arm), the Reactor's energy robots (Hot core: Unstable
   reactor; Sequencer: Pulse sequencer; Phantom: Phase cloak; strong
-  Mirror knight: Mirror plating) and a Juggernaut (strong Wrecker: Wrecking
-  ball). As met, the Tinker wins 98-100% on levels 1-2 against them; on
+  Mirror knight: Mirror plating, now on level 4) and a Juggernaut (strong
+  Wrecker: Wrecking ball, level 4). As met, the Tinker wins 98-100% on levels 1-2 against them; on
   level 3, 93-100%, and 45% against the Wrecker.
-- **Drone enemies only from level 3, as strong enemies** (Hive keeper,
-  Coolant carrier), never on level 1: shields and parries can't touch
-  drones, so the starters lose to them almost every time. Point defence,
-  or an edge from meta progress, is the answer.
+- **Drones live on level 3, the Drone factory** (see docs/LEVELS.md),
+  never on level 1: shields and parries can't touch drones, so the
+  starters lose to them almost every time. Point defence, or an edge from
+  meta progress, is the answer. Level 4 holds what was level 3.
 - **Bosses are the level's gate:** they arrive one condition step fresher
   than before (`map.condition`: strong +1, boss +3). A fresh run, without
   meta progress, should rarely get through: the autopilot reaches level 2

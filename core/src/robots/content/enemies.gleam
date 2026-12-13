@@ -99,7 +99,7 @@ pub fn freshness(enemy: Enemy) -> Int {
 
 /// Weak robots that fill the levels: they never win, but take some HP.
 pub fn level_monsters() -> List(String) {
-  ["Junk fly", "Bottle fly", "Wasp"]
+  ["Junk fly", "Bottle fly", "Wasp", "Spark fly"]
 }
 
 /// "Broken rusty brawler": the most impactful card attribute across all
@@ -163,6 +163,20 @@ pub fn levels() -> List(Level) {
     ),
     Level(
       level: 3,
+      // The Drone factory: drones, flyers, and robots that shoot drones down.
+      enemies: [
+        spark_fly(),
+        gun_drone(),
+        hive_keeper(),
+        drone_tender(),
+        inspector(),
+      ],
+      strong: [assembly_carrier(), swarm_mother(), gunship()],
+      boss: foundry_queen(),
+    ),
+    Level(
+      level: 4,
+      // The Reactor, and heavy military (for now).
       enemies: [
         iron_grinder(),
         twin_beam(),
@@ -178,8 +192,6 @@ pub fn levels() -> List(Level) {
         hornet(),
         bastion(),
         mirror_knight(),
-        hive_keeper(),
-        coolant_carrier(),
         wrecker(),
       ],
       boss: siege_tank(),
@@ -789,8 +801,30 @@ pub fn mirror_knight() -> Enemy {
   )
 }
 
-/// Drones (from level 2 on): shields and parries can't touch them, so a
-/// robot needs point defence, or attacks to spare, to bring them down.
+// LEVEL 3: DRONE FACTORY ----------------------------------------------------------
+// Drones and flyers. Shields and parries can't touch drones, so a robot
+// needs point defence, or attacks to spare, to bring them down.
+
+/// A level monster: a welding fly off the assembly line.
+pub fn spark_fly() -> Enemy {
+  Enemy(
+    "Spark fly",
+    "A welding fly off the assembly line: sparks, and dodges.",
+    c.mosquito(),
+    [c.arc_welder(), c.gyroscope(), c.cell(), c.plating()],
+  )
+}
+
+/// A flying gun: hard to hit, aimed needles.
+pub fn gun_drone() -> Enemy {
+  Enemy(
+    "Gun drone",
+    "A flying needle gun with a ballistic computer. Hard to hit.",
+    c.mosquito(),
+    [c.needle_gun(), c.ballistic_computer(), c.cell(), c.plating()],
+  )
+}
+
 pub fn hive_keeper() -> Enemy {
   Enemy(
     "Hive keeper",
@@ -800,19 +834,67 @@ pub fn hive_keeper() -> Enemy {
   )
 }
 
-/// The reactor's coolant carrier: two bays of drones.
-pub fn coolant_carrier() -> Enemy {
+/// Launches drones and shoots yours down.
+pub fn drone_tender() -> Enemy {
   Enemy(
-    "Coolant carrier",
-    "A carrier with a hive bay and a drone bay, behind deflectors.",
-    c.carrier(),
+    "Drone tender",
+    "A drone bay and point defence: its drones fly, yours fall.",
+    c.brute(),
+    [c.drone_bay(), c.point_defence(), c.cell(), c.plating()],
+  )
+}
+
+/// Quality control: shoots down drones, then lasers what's left.
+pub fn inspector() -> Enemy {
+  Enemy(
+    "Inspector",
+    "Quality control: point defence for drones, a laser and a machine gun for the rest.",
+    c.frame(),
     [
-      c.hive_bay(),
-      c.drone_bay(),
-      c.deflector(),
+      c.laser(),
+      c.machine_gun(),
+      c.point_defence(),
       c.deflector(),
       c.cell(),
       c.plating(),
+    ],
+  )
+}
+
+/// Two bays of drones.
+pub fn assembly_carrier() -> Enemy {
+  Enemy(
+    "Assembly carrier",
+    "A carrier with a drone bay, behind deflectors.",
+    c.carrier(),
+    [c.drone_bay(), c.deflector(), c.deflector(), c.cell(), c.plating()],
+  )
+}
+
+/// A swarm: hive drones, every one stronger for the others.
+pub fn swarm_mother() -> Enemy {
+  Enemy(
+    "Swarm mother",
+    "A carrier with a hive bay: a swarm that hits harder the bigger it grows.",
+    c.carrier(),
+    [c.hive_bay(), c.buckler(), c.cell(), c.plating()],
+  )
+}
+
+/// The Drone factory's boss: an assembly line on a carrier. Heavy factory
+/// drones grow slowly into huge hits; rush drones strike at once. Point
+/// defence, or attacks to spare, bring them down.
+pub fn foundry_queen() -> Enemy {
+  Enemy(
+    "Foundry queen",
+    "The factory's queen: an assembly line of heavy drones. Shoot them down, or be swarmed.",
+    c.carrier(),
+    [
+      c.assembly_line(),
+      c.deflector(),
+      c.kinetic_shield(),
+      c.cell(),
+      c.heavy_plating(),
     ],
   )
 }

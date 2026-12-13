@@ -269,6 +269,17 @@ pub fn pulse_sequencer() -> Component {
   ])
 }
 
+/// The Foundry queen's weapon (boss only: it never drops): an assembly line
+/// of heavy factory drones and quick rush drones. Fits a Carrier's mount.
+pub fn assembly_line() -> Component {
+  part.new("Assembly line", part.Weapon, 3.0, [
+    cards.assemble_drone(),
+    cards.assemble_drone(),
+    cards.rush_order(),
+    cards.rush_order(),
+  ])
+}
+
 /// The Compactor's weapon (boss only: not in `all`, so it never drops and
 /// the tournament doesn't build with it). Two slowly growing Compresses and
 /// two Shoves to keep the table moving. Heavy: needs a Tank's mount.

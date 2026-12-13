@@ -1,6 +1,7 @@
 # Levels: themes, robots and bosses
 
-Status: **ideas**, except the Dump (level 1), which is built
+Status: **ideas**, except the Dump (level 1) and the Drone factory (level
+3), which are built
 (`core/src/robots/content/enemies.gleam`). Each level of a run has a theme:
 its robots look and fight alike, and its boss has a weapon of its own. Themes
 follow the loot charts (`run/loot.gleam`), which already drop simple parts on
@@ -60,7 +61,41 @@ Fire, smoke and corrosion. Loot: flamethrowers, smoke launchers, missiles.
   damage, so it likely sits outside the efficiency band like Smoke and is
   tuned with `counter_check`. Acid plus Ignite would burn zeroed shields.
 
-## 3. Reactor (idea)
+## 3. Drone factory (built)
+
+Drones and flyers. Shields and parries can't touch drones: a robot needs
+point defence, or attacks to spare. Loot: drone bays, hive bays, point
+defence, gyroscopes; Carrier and Mosquito chassis.
+
+| Robot | Build |
+|---|---|
+| Spark fly | Mosquito with an arc welder (level monster) |
+| Gun drone | Mosquito with a needle gun and a ballistic computer |
+| Hive keeper | Frame: hive bay and laser |
+| Drone tender | Brute: drone bay and point defence |
+| Inspector | Frame: point defence, laser and machine gun (shoots your drones) |
+| **strong** Assembly carrier | Carrier: drone bay, two deflectors |
+| **strong** Swarm mother | Carrier: hive bay |
+| **strong** Gunship | machine gun and missiles |
+| **BOSS Foundry queen** | Carrier: Assembly line, deflector, kinetic shield |
+
+**The Foundry queen's Assembly line** (weight 3, boss only): 2 **Assemble
+drone** (a Factory drone: 20 growing to 45) and 2 **Rush order** (a Rush
+drone: 10 growing to 15, strikes at once).
+
+Measured, as met: the Tinker (no point defence) loses to every drone robot.
+A Frame with laser, machine gun and point defence wins 100% against the
+flyers and the Inspector, 52% against the Hive keeper, 32% against the
+Drone tender, 22-32% against the strong ones and 30% against the boss.
+Two bays on a Carrier (which launches drones of its own) won every time.
+
+## 4. Reactor (idea; level 4 for now)
+
+Level 4 is built from what was level 3: the Reactor's energy robots (Hot
+core, Sequencer, Phantom, Mirror knight) and heavy military (Iron grinder,
+Twin beam, Gunship, Flare, Railgunner; strong Bulwark, Hornet, Bastion,
+Wrecker; boss Siege tank). Runs past it keep meeting level 4.
+
 
 Energy weapons. Loot: lasers, capacitors, deflectors, drones.
 
@@ -73,7 +108,7 @@ Energy weapons. Loot: lasers, capacitors, deflectors, drones.
   rate changing over time (energy is computed from timestamps, so a rate
   that depends on match time fits).
 
-## 4. Arsenal (idea)
+## 5. Arsenal (idea)
 
 Heavy military. Loot: cannons, missile racks, drone bays, heavy plating.
 

@@ -233,6 +233,55 @@ pub fn launch_drone() -> Card {
   )
 }
 
+// ASSEMBLY LINE (the Foundry queen's weapon, boss only) --------------------------
+
+/// A heavy factory drone: slow to build up, then it hits very hard (20 to
+/// 45 over about 20 s).
+pub fn factory_drone() -> Card {
+  Card(
+    name: "Factory drone",
+    tags: [Drone, Energy],
+    cost: 0.1,
+    value: 2.0,
+    target: OpponentHp,
+    traits: [card.Once, card.Grows(per_second: 0.12, cap: 4.5)],
+  )
+}
+
+pub fn assemble_drone() -> Card {
+  Card(
+    name: "Assemble drone",
+    tags: [],
+    cost: 1.8,
+    value: 0.0,
+    target: card.Launch(factory_drone()),
+    traits: [card.Once],
+  )
+}
+
+/// A cheap, quick drone off the line: it strikes small, but at once.
+pub fn rush_drone() -> Card {
+  Card(
+    name: "Rush drone",
+    tags: [Drone, Energy],
+    cost: 0.1,
+    value: 1.0,
+    target: OpponentHp,
+    traits: [card.Once, card.Grows(per_second: 0.1, cap: 1.5)],
+  )
+}
+
+pub fn rush_order() -> Card {
+  Card(
+    name: "Rush order",
+    tags: [],
+    cost: 0.8,
+    value: 0.0,
+    target: card.Launch(rush_drone()),
+    traits: [card.Once],
+  )
+}
+
 // CRUSHER PLATE (the Compactor's weapon, boss only) ----------------------------
 
 /// The Compactor's slow, devastating blow. It grows while it waits on the
