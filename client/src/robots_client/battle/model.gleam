@@ -28,7 +28,14 @@ pub type Battle {
     team: List(Robot),
     enemy: String,
     started: Int,
+    /// The last of the player's robots to fall: its name, who went in
+    /// next, and until when to shout about it.
+    fallen: Option(Fall),
   )
+}
+
+pub type Fall {
+  Fall(robot: String, next: String, until: Int)
 }
 
 pub type Report {
@@ -39,6 +46,8 @@ pub type Report {
     enemy_max_hp: Float,
     /// Each robot that fought: name, HP before, HP after, max HP.
     robots: List(#(String, Float, Float, Float)),
+    /// The robots destroyed, lost for good: name, chassis, parts.
+    lost: List(#(String, String, List(String))),
     seconds: Int,
     reward: state.Reward,
     /// The run's level before and after (a boss moves it on).

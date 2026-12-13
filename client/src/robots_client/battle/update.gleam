@@ -7,12 +7,13 @@ import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/string
 import robots/ai/brain
+import robots/construction/part
 import robots/content/enemies
 import robots/rules/game.{P1, P2}
 import robots/run/state.{type Run}
 import robots_client/battle/model.{
   type Battle, type Combat, type Msg, type Report, Battle, Combat, Continue,
-  Fight, First, Play, Report, default_order,
+  Fall, Fight, First, Play, Report, default_order,
 }
 
 /// What a message did beyond the combat state.
@@ -114,19 +115,41 @@ fn start(
     team:,
     enemy: foes |> list.map(fn(e) { e.name }) |> string.join(" and "),
     started: now,
+    fallen: None,
   )
+}
+
+/// How long the news of a fallen robot stays up, in ms.
+const fall_ms = 3500
+
+/// The battle after `game`, noting when one of the player's robots fell
+/// (the player's side has fewer robots left than before).
+fn moved(b: Battle, game: game.Game, now: Int) -> Battle {
+  case list.length(game.p1.reserve) < list.length(b.game.p1.reserve) {
+    True ->
+      Battle(
+        ..b,
+        game:,
+        fallen: Some(Fall(
+          b.game.p1.robot.name,
+          game.p1.robot.name,
+          now + fall_ms,
+        )),
+      )
+    False -> Battle(..b, game:)
+  }
 }
 
 /// Let time pass and give the AI a chance to act.
 fn tick(b: Battle, now: Int) -> Battle {
   let #(brain, game) = brain.act(b.brain, b.game, now)
-  Battle(..b, game:, brain:)
+  moved(Battle(..b, brain:), game, now)
 }
 
 /// The player plays the card in `slot`.
 fn play(b: Battle, slot: Int, now: Int) -> Result(Battle, game.Rejection) {
   use game <- result.map(game.update(b.game, game.PlayCard(P1, slot, now)))
-  Battle(..b, game:)
+  moved(b, game, now)
 }
 
 /// Once the battle is over: the run after it (damage, losses, loot) and the
@@ -150,6 +173,18 @@ fn finish(
         let #(r, hp) = pair
         #(r.name, r.hp, hp, r.max_hp)
       }),
+      lost: list.zip(b.order, outcome.hp_left)
+        |> list.filter_map(fn(pair) {
+          case pair.1 >. 0.0, list.drop(run.robots, pair.0) {
+            False, [bot, ..] ->
+              Ok(#(
+                bot.name,
+                bot.chassis.name,
+                list.map(bot.parts, part.display_name),
+              ))
+            _, _ -> Error(Nil)
+          }
+        }),
       seconds: { now - b.started } / 1000,
       reward:,
       level_before: run.level,

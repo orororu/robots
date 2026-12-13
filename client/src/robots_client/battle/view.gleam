@@ -5,6 +5,7 @@ import gleam/list
 import gleam/option.{None, Some}
 import gleam/string
 import lustre/element.{type Element}
+import lustre/element/html
 import robots/meta/blueprint
 import robots/rules/scale.{type Scale}
 import robots_client/battle/board/narrow
@@ -25,9 +26,24 @@ pub fn view_battle(
   layout: Layout,
 ) -> Element(Msg) {
   let scene = scene.of(b.game, s, now)
-  case layout {
+  let board = case layout {
     Wide -> wide.view(scene, s, Play)
     Narrow -> narrow.view(scene, s, Play)
+  }
+  case b.fallen {
+    Some(fall) if now < fall.until ->
+      html.div([], [
+        text(
+          "fallen",
+          "✖ "
+            <> string.uppercase(fall.robot)
+            <> " IS DESTROYED · lost for good, with its parts\n  "
+            <> fall.next
+            <> " goes in",
+        ),
+        board,
+      ])
+    _ -> board
   }
 }
 
@@ -61,6 +77,30 @@ pub fn view_report(r: Report, s: Scale) -> Screen(Msg) {
       ]
       None -> []
     })
+  let lost = case r.won, r.lost {
+    // A lost battle loses everyone: the line below says so.
+    False, _ | _, [] -> []
+    True, fallen -> [
+      text(
+        "fallen",
+        string.join(
+          list.map(fallen, fn(entry) {
+            let #(name, chassis, parts) = entry
+            "✖ "
+            <> string.uppercase(name)
+            <> " WAS DESTROYED · lost for good: the "
+            <> chassis
+            <> " chassis"
+            <> case parts {
+              [] -> ""
+              _ -> ", " <> string.join(parts, ", ")
+            }
+          }),
+          "\n",
+        ),
+      ),
+    ]
+  }
   screen(
     [
       text(
@@ -68,9 +108,10 @@ pub fn view_report(r: Report, s: Scale) -> Screen(Msg) {
           True -> "banner big"
           False -> "foe big"
         },
-        case r.won {
-          True -> "VICTORY"
-          False -> "DEFEAT"
+        case r.won, r.lost {
+          True, [] -> "VICTORY"
+          True, _ -> "VICTORY, AT A COST"
+          False, _ -> "DEFEAT"
         }
           <> " against "
           <> r.enemy
@@ -78,41 +119,47 @@ pub fn view_report(r: Report, s: Scale) -> Screen(Msg) {
           <> int.to_string(r.seconds)
           <> " s",
       ),
-      text(
-        "ally",
-        "YOUR ROBOTS (HP before → after)\n" <> string.join(robots, "\n"),
-      ),
-      text(
-        "foe",
-        "ENEMY  "
-          <> bar(r.enemy_hp, r.enemy_max_hp, 20)
-          <> " "
-          <> hp(r.enemy_hp)
-          <> "/"
-          <> hp(r.enemy_max_hp),
-      ),
-      case r.won {
-        True ->
-          text(
-            "",
-            "REWARD: +"
-              <> int.to_string(r.reward.money)
-              <> " scrap\n"
-              <> string.join(loot, "\n")
-              <> case r.level_after > r.level_before {
-              True ->
-                "\n\nThe boss is beaten! On to level "
-                <> int.to_string(r.level_after)
-                <> "."
-              False -> ""
-            },
-          )
-        False -> text("foe", "Every robot is gone. The run is over.")
-      },
+      ..list.append(lost, [
+        text(
+          "ally",
+          "YOUR ROBOTS (HP before → after)\n" <> string.join(robots, "\n"),
+        ),
+        text(
+          "foe",
+          "ENEMY  "
+            <> bar(r.enemy_hp, r.enemy_max_hp, 20)
+            <> " "
+            <> hp(r.enemy_hp)
+            <> "/"
+            <> hp(r.enemy_max_hp),
+        ),
+        case r.won {
+          True ->
+            text(
+              "",
+              "REWARD: +"
+                <> int.to_string(r.reward.money)
+                <> " scrap\n"
+                <> string.join(loot, "\n")
+                <> case r.level_after > r.level_before {
+                True ->
+                  "\n\nThe boss is beaten! On to level "
+                  <> int.to_string(r.level_after)
+                  <> "."
+                False -> ""
+              },
+            )
+          False -> text("foe", "Every robot is gone. The run is over.")
+        },
+      ])
     ],
-    case r.won {
-      True -> "Battle won."
-      False -> "Battle lost."
+    case r.won, r.lost {
+      True, [] -> "Battle won."
+      True, fallen ->
+        "Battle won, but "
+        <> string.join(list.map(fallen, fn(e) { e.0 }), " and ")
+        <> " was destroyed."
+      False, _ -> "Battle lost."
     },
     [],
     [#("Continue", Continue)],

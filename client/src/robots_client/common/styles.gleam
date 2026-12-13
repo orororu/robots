@@ -11,6 +11,7 @@ pre { margin: 0 0 0.75rem; white-space: pre-wrap; font: inherit; }
 .dim { opacity: 0.45; }
 .banner { color: #f0d060; min-height: 1.3em; }
 .big { font-size: 1.4em; font-weight: bold; }
+.fallen { color: #fff; background: #8a2018; border-left: 6px solid #ff5040; padding: 0.4em 0.7em; margin: 0.4em 0; font-weight: bold; white-space: pre-wrap; }
 .news { color: #f0d060; }
 .here { color: #8fd18f; margin: 0; }
 .table { display: flex; flex-direction: column; gap: 2px; margin-bottom: 0.75rem; }
