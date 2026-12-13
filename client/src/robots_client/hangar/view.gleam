@@ -18,12 +18,15 @@ import robots/rules/scale.{type Scale}
 import robots/run/price
 import robots_client/common/kinds.{chassis_table, robot_table, spare_table}
 import robots_client/common/preview.{preview_section}
-import robots_client/common/ui.{button, button_class, picked, tabs, text}
+import robots_client/common/ui.{
+  type Choice, type Screen, Choice, act, act_bad, button_class, choice,
+  choice_item, note, screen, tabs, text,
+}
 import robots_client/common/wording.{describe_profile_error, robot_title}
 import robots_client/hangar/model.{
   type Hangar, type Msg, AddPart, AssembleDesign, HangarGo, HangarInstalled,
   HangarOwnChassis, HangarSelect, HangarSpare, HangarSpareChassis, Lab, NewRoom,
-  NoHangarPick, Overview, PickDesignChassis, PickDraft, PickFound, PickGarage,
+  Overview, PickDesignChassis, PickDraft, PickFound, PickGarage,
   PickSpareChassis, RemovePart, Research, Room, SellBlueprint, StartRun,
   SwapPart, ToMenu, UseChassis, at, blueprint_component, design_bot, room,
   spare_chassis, spare_parts,
@@ -35,17 +38,27 @@ pub type HangarView {
   HangarView(profile: Profile, hangar: Hangar, scale: Scale)
 }
 
-pub fn view_hangar(v: HangarView) -> Element(Msg) {
+pub fn view_hangar(v: HangarView) -> Screen(Msg) {
   let h = v.hangar
-  html.div([], [
-    hangar_tabs(v),
-    case h.screen {
-      Overview -> view_hangar_overview(v)
-      Lab -> view_lab(v)
-      Room(_) -> design_room(v)
-      NewRoom -> new_design_room(v)
-    },
-  ])
+  let #(body, note) = case h.screen {
+    Overview -> #(
+      view_hangar_overview(v),
+      "click a robot to change it in its tab",
+    )
+    Lab -> #(view_lab(v), "pick a blueprint: its buttons open under it")
+    Room(_) -> #(design_room(v), room_hint(h.pick))
+    NewRoom -> new_design_room(v)
+  }
+  let assemble = case h.screen, h.pick {
+    NewRoom, PickDraft(..) -> [act("Assemble robot", AssembleDesign)]
+    _, _ -> []
+  }
+  screen(
+    [hangar_tabs(v), body],
+    note,
+    list.append(assemble, [act("Menu", ToMenu)]),
+    [#("Start a run", StartRun)],
+  )
 }
 
 /// Whether the design can be fabricated, or why not.
@@ -95,7 +108,6 @@ pub fn view_hangar_overview(v: HangarView) -> Element(Msg) {
       }
         <> " for each run from its components",
     ),
-    button_class(">>> Start a run", "banner", StartRun),
     text("", "ROBOTS · click one to change it in its tab"),
     ..list.index_map(h.designs, fn(d, i) {
       let open = HangarGo(Room(i))
@@ -103,13 +115,14 @@ pub fn view_hangar_overview(v: HangarView) -> Element(Msg) {
         Some(bot) ->
           html.div([attribute.class("robot")], [
             button_class(robot_title(v.scale, bot), "ally", open),
-            robot_table(v.scale, bot, #(False, open), fn(_) { #(False, open) }),
+            robot_table(v.scale, bot, choice(False, open), fn(_) {
+              choice(False, open)
+            }),
             design_status(v.profile, d),
           ])
         None -> text("foe", "  " <> d.name <> ": unknown chassis " <> d.chassis)
       }
     })
-    |> list.append([button("[Menu]", ToMenu)])
   ])
 }
 
@@ -118,27 +131,33 @@ pub fn view_lab(v: HangarView) -> Element(Msg) {
   let p = v.profile
   let found =
     list.map(p.found, fn(b) {
-      button_class(
+      let cost = blueprint.research_cost(b)
+      choice_item(
         "  "
           <> blueprint.describe(b)
           <> " · research "
-          <> int.to_string(blueprint.research_cost(b))
+          <> int.to_string(cost)
           <> " Data",
-        picked(h.pick == PickFound(b)),
-        HangarSelect(PickFound(b)),
+        "",
+        Choice(h.pick == PickFound(b), HangarSelect(PickFound(b)), [
+          case cost > p.data {
+            True ->
+              note(
+                "foe",
+                "Research costs "
+                  <> int.to_string(cost)
+                  <> " Data; you have "
+                  <> int.to_string(p.data),
+              )
+            False ->
+              act("Research · " <> int.to_string(cost) <> " Data", Research)
+          },
+          sell_button(b),
+        ]),
       )
     })
-  let #(actions, preview) = case h.pick {
-    PickFound(b) -> #(
-      [
-        button(
-          "[Research · "
-            <> int.to_string(blueprint.research_cost(b))
-            <> " Data]",
-          Research,
-        ),
-        sell_button(b),
-      ],
+  let preview = case h.pick {
+    PickFound(b) ->
       case blueprint_component(b) {
         Some(c) -> preview_section(v.scale, "", c)
         None ->
@@ -150,9 +169,8 @@ pub fn view_lab(v: HangarView) -> Element(Msg) {
               <> int.to_string(v.profile.fabricator)
               <> ". Each robot needs its own components: design it in the + New robot tab.",
           )
-      },
-    )
-    _ -> #([], text("dim", "Select a blueprint to see its cards."))
+      }
+    _ -> text("dim", "Pick a blueprint to see its cards.")
   }
   html.div([], [
     html.div([attribute.class("garage")], [
@@ -170,7 +188,6 @@ pub fn view_lab(v: HangarView) -> Element(Msg) {
           ]
           _ -> found
         }),
-        html.div([attribute.class("actions")], with_cancel(actions)),
       ]),
       html.div([attribute.class("preview")], [preview]),
     ]),
@@ -181,12 +198,12 @@ pub fn view_lab(v: HangarView) -> Element(Msg) {
 /// kind; `chosen` are selected. Installing one takes it off the list.
 pub fn fabricator_spare_rows(
   v: HangarView,
-  chosen: List(Int),
+  select: fn(Int) -> Choice(Msg),
 ) -> List(Element(Msg)) {
   let h = v.hangar
   case spare_parts(v.profile, h.designs) {
     [] -> [text("dim", "  none: research blueprints in the research lab")]
-    parts -> [spare_table(v.scale, parts, chosen, HangarSpare)]
+    parts -> [spare_table(v.scale, parts, select)]
   }
 }
 
@@ -194,7 +211,7 @@ pub fn fabricator_spare_rows(
 /// selected.
 pub fn fabricator_chassis_rows(
   v: HangarView,
-  chosen: Option(Int),
+  select: fn(Int) -> Choice(Msg),
 ) -> List(Element(Msg)) {
   let h = v.hangar
   let spares =
@@ -206,9 +223,7 @@ pub fn fabricator_chassis_rows(
   case spares {
     [] -> []
     _ -> [
-      chassis_table(v.scale, spares, "Value", price.of_chassis, fn(i) {
-        #(chosen == Some(i), HangarSpareChassis(i))
-      }),
+      chassis_table(v.scale, spares, "Value", price.of_chassis, select),
     ]
   }
 }
@@ -232,78 +247,54 @@ pub fn design_room(v: HangarView) -> Element(Msg) {
     PickGarage(installed, spare) -> #(installed, spare)
     _ -> #(None, None)
   }
+  let installed_actions = case spare {
+    Some(_) -> [act("Swap them", SwapPart)]
+    None -> [act("Remove part", RemovePart)]
+  }
+  let spare_actions = fn(j) {
+    case installed {
+      Some(_) -> [act("Swap them", SwapPart)]
+      None ->
+        list.flatten([
+          [act("Install on " <> d.name, AddPart)],
+          case at(spares, j) {
+            Some(c) -> [sell_button(PartBlueprint(c))]
+            None -> []
+          },
+        ])
+    }
+  }
   let robot = case design_bot(d) {
     Some(bot) ->
       html.div([attribute.class("robot")], [
         text("ally", robot_title(s, bot)),
-        ..list.flatten([
-          [
-            robot_table(
-              s,
-              bot,
-              #(h.pick == PickDesignChassis, HangarOwnChassis),
-              fn(i) { #(installed == Some(i), HangarInstalled(i)) },
-            ),
-          ],
-          [design_status(v.profile, d)],
-        ])
+        robot_table(
+          s,
+          bot,
+          choice(h.pick == PickDesignChassis, HangarOwnChassis),
+          fn(i) {
+            Choice(installed == Some(i), HangarInstalled(i), installed_actions)
+          },
+        ),
+        design_status(v.profile, d),
       ])
     None -> text("foe", "  " <> d.name <> ": unknown chassis")
   }
-  let chosen_chassis = case h.pick {
-    PickSpareChassis(i) -> Some(i)
-    _ -> None
-  }
-  let chassis_rows = fabricator_chassis_rows(v, chosen_chassis)
-  let actions = case h.pick {
-    PickGarage(Some(_), Some(_)) -> [button("[Swap them]", SwapPart)]
-    PickGarage(Some(_), None) -> [button("[Remove part]", RemovePart)]
-    PickGarage(None, Some(j)) ->
-      list.flatten([
-        [button("[Install on " <> d.name <> "]", AddPart)],
-        case at(spares, j) {
-          Some(c) -> [sell_button(PartBlueprint(c))]
-          None -> []
-        },
-      ])
-    PickSpareChassis(i) ->
-      list.flatten([
-        [button("[Rebuild " <> d.name <> " on it]", UseChassis)],
-        case at(spare_chassis(v.profile, h.designs), i) {
-          Some(name) -> [sell_button(ChassisBlueprint(name))]
-          None -> []
-        },
-      ])
-    _ -> []
-  }
-  // What a rebuild would do.
-  let check = case h.pick {
-    PickSpareChassis(i) ->
-      case spare_chassis_at(v, i) {
-        Some(c) -> {
-          let #(kept, dropped) = builder.fit(c, d.parts)
-          case builder.build(d.name, c, kept) {
-            Ok(_) -> [
-              text("ally", case dropped {
-                [] -> "✓ every part fits"
-                _ ->
-                  "✓ it works · back to the spares: "
-                  <> string.join(list.map(dropped, part.display_name), ", ")
-              }),
-            ]
-            Error(errors) -> [
-              text(
-                "foe",
-                "✗ "
-                  <> string.join(list.map(errors, builder.describe_error), "; "),
-              ),
-            ]
-          }
-        }
-        None -> []
-      }
-    _ -> []
-  }
+  let chassis_rows =
+    fabricator_chassis_rows(v, fn(i) {
+      Choice(
+        h.pick == PickSpareChassis(i),
+        HangarSpareChassis(i),
+        list.flatten([
+          [act("Rebuild " <> d.name <> " on it", UseChassis)],
+          rebuild_check(v, d, i),
+          case at(spare_chassis(v.profile, h.designs), i) {
+            Some(name) -> [sell_button(ChassisBlueprint(name))]
+            None -> []
+          },
+        ]),
+      )
+    })
   let previews = case h.pick {
     PickGarage(installed, spare) ->
       case
@@ -331,24 +322,11 @@ pub fn design_room(v: HangarView) -> Element(Msg) {
     _ -> []
   }
   let previews = case previews {
-    [] -> [text("dim", "Select a part, component or chassis to see its cards.")]
+    [] -> [text("dim", "Pick a part, component or chassis to see its cards.")]
     _ -> previews
-  }
-  let hint = case h.pick {
-    PickGarage(Some(_), None) ->
-      "remove it, or select a component to swap it for"
-    PickGarage(None, Some(_)) ->
-      "install it, or select an installed part to swap"
-    PickGarage(Some(_), Some(_)) -> "swap them, or change either selection"
-    PickSpareChassis(_) ->
-      "rebuild the robot on it: the parts that fit move over"
-    PickDesignChassis -> "the chassis' own cards"
-    _ ->
-      "select a part or component to see its cards; a spare chassis to rebuild on"
   }
   html.div([attribute.class("garage")], [
     html.div([], [
-      text("", d.name <> " · " <> hint),
       html.div([attribute.class("table")], [robot]),
       text(
         "",
@@ -356,7 +334,9 @@ pub fn design_room(v: HangarView) -> Element(Msg) {
       ),
       html.div(
         [attribute.class("table")],
-        fabricator_spare_rows(v, option.values([spare])),
+        fabricator_spare_rows(v, fn(j) {
+          Choice(spare == Some(j), HangarSpare(j), spare_actions(j))
+        }),
       ),
       case chassis_rows {
         [] -> text("", "")
@@ -366,16 +346,58 @@ pub fn design_room(v: HangarView) -> Element(Msg) {
             ..chassis_rows
           ])
       },
-      html.div([attribute.class("actions")], with_cancel(actions)),
-      ..check
     ]),
     html.div([attribute.class("preview")], previews),
   ])
 }
 
+/// What rebuilding design `d` on spare chassis `i` would do.
+fn rebuild_check(
+  v: HangarView,
+  d: profile.Design,
+  i: Int,
+) -> List(Element(Msg)) {
+  case spare_chassis_at(v, i) {
+    Some(c) -> {
+      let #(kept, dropped) = builder.fit(c, d.parts)
+      case builder.build(d.name, c, kept) {
+        Ok(_) -> [
+          note("ally", case dropped {
+            [] -> "✓ every part fits"
+            _ ->
+              "✓ it works · back to the spares: "
+              <> string.join(list.map(dropped, part.display_name), ", ")
+          }),
+        ]
+        Error(errors) -> [
+          note(
+            "foe",
+            "✗ " <> string.join(list.map(errors, builder.describe_error), "; "),
+          ),
+        ]
+      }
+    }
+    None -> []
+  }
+}
+
+/// The dock's line in a design's room.
+fn room_hint(pick: model.HangarPick) -> String {
+  case pick {
+    PickGarage(Some(_), None) -> "remove it, or pick a component to swap it for"
+    PickGarage(None, Some(_)) -> "install it, or pick an installed part to swap"
+    PickGarage(Some(_), Some(_)) -> "swap them, or change either pick"
+    PickSpareChassis(_) ->
+      "rebuild the robot on it: the parts that fit move over"
+    PickDesignChassis -> "the chassis' own cards"
+    _ ->
+      "pick a part or component: its buttons open under it; a spare chassis to rebuild on"
+  }
+}
+
 /// A new design from a spare chassis and spare components, while the
 /// fabricator has room for another robot.
-pub fn new_design_room(v: HangarView) -> Element(Msg) {
+pub fn new_design_room(v: HangarView) -> #(Element(Msg), String) {
   let h = v.hangar
   let p = v.profile
   let spares = spare_parts(p, h.designs)
@@ -384,8 +406,11 @@ pub fn new_design_room(v: HangarView) -> Element(Msg) {
     _ -> #(None, [])
   }
   let room_left = list.length(h.designs) < p.fabricator
-  let chassis_rows = fabricator_chassis_rows(v, chassis)
-  let #(actions, check) = case h.pick, room_left {
+  let chassis_rows =
+    fabricator_chassis_rows(v, fn(i) {
+      choice(chassis == Some(i), HangarSpareChassis(i))
+    })
+  let check = case h.pick, room_left {
     PickDraft(c, parts), True -> {
       let attempt =
         option.map(spare_chassis_at(v, c), fn(frame) {
@@ -397,18 +422,14 @@ pub fn new_design_room(v: HangarView) -> Element(Msg) {
             }),
           )
         })
-      #([button("[Assemble robot]", AssembleDesign)], case attempt {
-        Some(Ok(_)) -> [text("ally", "✓ it can be built")]
-        Some(Error(errors)) -> [
-          text(
-            "foe",
-            "✗ " <> string.join(list.map(errors, builder.describe_error), "; "),
-          ),
-        ]
-        None -> []
-      })
+      case attempt {
+        Some(Ok(_)) -> "✓ it can be built: assemble it"
+        Some(Error(errors)) ->
+          "✗ " <> string.join(list.map(errors, builder.describe_error), "; ")
+        None -> ""
+      }
     }
-    _, _ -> #([], [])
+    _, _ -> "pick a spare chassis, then components for it"
   }
   let previews = case h.pick {
     PickDraft(c, parts) ->
@@ -428,54 +449,52 @@ pub fn new_design_room(v: HangarView) -> Element(Msg) {
           Error(Nil) -> []
         },
       ])
-    _ -> [text("dim", "Select a spare chassis to build on.")]
+    _ -> [text("dim", "Pick a spare chassis to build on.")]
   }
-  html.div([attribute.class("garage")], [
-    html.div([], [
-      text(
-        "",
-        "NEW ROBOT · "
-          <> case room_left, chassis_rows, chassis {
-          False, _, _ ->
-            "the fabricator builds "
-            <> int.to_string(p.fabricator)
-            <> case p.fabricator {
-              1 -> " robot"
-              _ -> " robots"
-            }
-            <> " a run: an upgrade will let it build more"
-          True, [], _ -> "no spare chassis: research a chassis blueprint"
-          True, _, None -> "select a spare chassis to build on"
-          True, _, Some(_) -> "select components for it, then assemble"
-        },
-      ),
-      html.div([attribute.class("table")], [
-        text("", "SPARE CHASSIS"),
-        ..case chassis_rows {
-          [] -> [text("dim", "  none")]
-          _ -> chassis_rows
-        }
+  #(
+    html.div([attribute.class("garage")], [
+      html.div([], [
+        text(
+          "",
+          "NEW ROBOT · "
+            <> case room_left, chassis_rows, chassis {
+            False, _, _ ->
+              "the fabricator builds "
+              <> int.to_string(p.fabricator)
+              <> case p.fabricator {
+                1 -> " robot"
+                _ -> " robots"
+              }
+              <> " a run: an upgrade will let it build more"
+            True, [], _ -> "no spare chassis: research a chassis blueprint"
+            True, _, None -> "pick a spare chassis to build on"
+            True, _, Some(_) -> "pick components for it, then assemble"
+          },
+        ),
+        html.div([attribute.class("table")], [
+          text("", "SPARE CHASSIS"),
+          ..case chassis_rows {
+            [] -> [text("dim", "  none")]
+            _ -> chassis_rows
+          }
+        ]),
+        text("", "FABRICATOR · spare components"),
+        html.div(
+          [attribute.class("table")],
+          fabricator_spare_rows(v, fn(j) {
+            choice(list.contains(drafted, j), HangarSpare(j))
+          }),
+        ),
       ]),
-      text("", "FABRICATOR · spare components"),
-      html.div([attribute.class("table")], fabricator_spare_rows(v, drafted)),
-      html.div([attribute.class("actions")], with_cancel(actions)),
-      ..check
+      html.div([attribute.class("preview")], previews),
     ]),
-    html.div([attribute.class("preview")], previews),
-  ])
-}
-
-pub fn sell_button(b: Blueprint) -> Element(Msg) {
-  button(
-    "[Sell · +" <> int.to_string(profile.sell_price(b)) <> " Data]",
-    SellBlueprint,
+    check,
   )
 }
 
-/// The actions, then [Cancel] to clear the hangar's selection.
-pub fn with_cancel(actions: List(Element(Msg))) -> List(Element(Msg)) {
-  case actions {
-    [] -> []
-    _ -> list.append(actions, [button("[Cancel]", HangarSelect(NoHangarPick))])
-  }
+pub fn sell_button(b: Blueprint) -> Element(Msg) {
+  act_bad(
+    "Sell · +" <> int.to_string(profile.sell_price(b)) <> " Data",
+    SellBlueprint,
+  )
 }

@@ -5,15 +5,16 @@ import gleam/int
 import gleam/list
 import gleam/option.{None, Some}
 import gleam/result
-import lustre/element.{type Element}
 import lustre/element/html
 import robots/run/map
-import robots_client/common/ui.{button_class, text}
+import robots_client/common/ui.{type Screen, screen, text}
 import robots_client/common/wording.{part_line}
 import robots_client/garage/model.{type Msg, Leave}
-import robots_client/garage/view.{type GarageView, view_garage}
+import robots_client/garage/view.{
+  type GarageView, garage_buttons, garage_note, view_garage,
+}
 
-pub fn view_crash_site(g: GarageView) -> Element(Msg) {
+pub fn view_crash_site(g: GarageView) -> Screen(Msg) {
   let found = case
     option.to_result(g.run.at, Nil) |> result.try(map.node(g.run.map, _))
   {
@@ -35,9 +36,10 @@ pub fn view_crash_site(g: GarageView) -> Element(Msg) {
     ]
     _ -> [text("", "CRASH SITE")]
   }
-  html.div([], [
-    html.div([], found),
-    button_class(">>> Leave", "banner", Leave),
-    view_garage(g),
-  ])
+  screen(
+    [html.div([], found), view_garage(g)],
+    garage_note(g),
+    garage_buttons(g),
+    [#("Leave", Leave)],
+  )
 }

@@ -7,7 +7,6 @@ import gleam/option.{None, Some}
 import gleam/string
 import lustre/attribute
 import lustre/element.{type Element}
-import lustre/element/html
 import lustre/element/svg
 import lustre/event
 import robots/rules/scale.{type Scale}
@@ -15,40 +14,44 @@ import robots/run/map
 import robots/run/state.{type Run}
 import robots_client/common/kinds.{robot_summaries}
 import robots_client/common/preview.{view_upgrade}
-import robots_client/common/ui.{button_class, text}
+import robots_client/common/ui.{type Screen, screen, table, table_plain, text}
 
 import robots_client/map/model.{type Journal, type Msg, Go}
 
-pub fn view_map(run: Run, j: Journal, s: Scale) -> Element(Msg) {
+pub fn view_map(run: Run, j: Journal, s: Scale) -> Screen(Msg) {
   let choices = state.choices(run)
-  html.div([], [
-    text("news", j.news),
-    view_upgrade(s, j.upgraded),
-    text(
-      "",
-      "MAP · level "
-        <> int.to_string(run.level)
-        <> " · start at the top, the boss waits at the bottom",
-    ),
-    map_svg(run, choices),
-    text(
-      "dim",
-      "E enemy · S strong enemy · R repair shop · U workshop · ? unknown · C crash site · O overclock bay · F fusion press · B boss · green: your path · yellow: where you can go · faded: out of reach",
-    ),
-    text("", "WHERE NEXT"),
-    html.div(
-      [attribute.class("table")],
-      list.map(choices, fn(n) {
-        button_class(
-          "→ " <> node_label(run, n) <> node_detail(run, n),
-          "choice",
-          Go(n.id),
-        )
-      }),
-    ),
-    text("", "YOUR ROBOTS · change parts in the garage before a fight"),
-    ..robot_summaries(s, run.robots)
-  ])
+  screen(
+    [
+      text("news", j.news),
+      view_upgrade(s, j.upgraded),
+      text(
+        "",
+        "MAP · level "
+          <> int.to_string(run.level)
+          <> " · start at the top, the boss waits at the bottom",
+      ),
+      map_svg(run, choices),
+      text(
+        "dim",
+        "E enemy · S strong enemy · R repair shop · U workshop · ? unknown · C crash site · O overclock bay · F fusion press · B boss · green: your path · yellow: where you can go · faded: out of reach",
+      ),
+      text("", "WHERE NEXT · pick it in the dock below"),
+      table(
+        ["Where", "What's there"],
+        list.map(choices, fn(n) {
+          table_plain([
+            node_label(run, n),
+            string.drop_start(node_detail(run, n), 3),
+          ])
+        }),
+      ),
+      text("", "YOUR ROBOTS · change parts in the garage before a fight"),
+      ..robot_summaries(s, run.robots)
+    ],
+    "Where next?",
+    [],
+    list.map(choices, fn(n) { #("→ " <> node_label(run, n), Go(n.id)) }),
+  )
 }
 
 pub const map_width = 760

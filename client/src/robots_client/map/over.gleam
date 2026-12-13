@@ -4,22 +4,20 @@ import gleam/int
 import gleam/list
 import gleam/string
 import lustre/element.{type Element}
-import lustre/element/html
 import robots/meta/blueprint
 import robots/meta/profile.{type Profile}
 import robots/rules/scale.{type Scale}
 import robots/run/state.{type Run}
 import robots_client/common/kinds.{robot_summaries}
-import robots_client/common/ui.{button_class, text}
+import robots_client/common/ui.{type Screen, screen, text}
 import robots_client/map/model.{type Journal, type Msg, ToHangar}
 
-pub fn view_over(run: Run, j: Journal, p: Profile, s: Scale) -> Element(Msg) {
+pub fn view_over(run: Run, j: Journal, p: Profile, s: Scale) -> Screen(Msg) {
   let robots = case run.robots {
     [] -> [text("dim", "No robots made it to the end.")]
     bots -> [text("", "YOUR ROBOTS"), ..robot_summaries(s, bots)]
   }
-  html.div(
-    [],
+  screen(
     list.append(
       [
         text("news", j.news),
@@ -30,10 +28,12 @@ pub fn view_over(run: Run, j: Journal, p: Profile, s: Scale) -> Element(Msg) {
             <> ".",
         ),
         view_earnings(p, run),
-        button_class(">>> To the hangar", "banner", ToHangar),
       ],
       robots,
     ),
+    "The run is over.",
+    [],
+    [#("To the hangar", ToHangar)],
   )
 }
 

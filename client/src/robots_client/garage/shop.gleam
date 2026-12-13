@@ -4,7 +4,6 @@
 import gleam/int
 import gleam/list
 import gleam/option.{None, Some}
-import gleam/result
 
 import lustre/attribute
 import lustre/element.{type Element}
@@ -15,27 +14,68 @@ import robots/run/price
 import robots/run/shop
 import robots/run/state
 import robots_client/common/kinds.{chassis_table, part_table, robot_table}
-import robots_client/common/ui.{button, button_class, picked, text}
+import robots_client/common/ui.{
+  type Screen, Choice, act, act_bad, choice, choice_item, note, screen, text,
+}
 import robots_client/common/wording.{robot_title}
 import robots_client/garage/model.{
-  type Msg, Buy, BuyTab, Cancel, ClickChassis, ClickForSale, ClickSpare, ForSale,
-  Leave, Picked, SellPicked, SellTab, SpareChassis, StockPart, StockRobot,
+  type Msg, Buy, BuyTab, ClickChassis, ClickForSale, ClickSpare, ForSale, Leave,
+  Picked, SellPicked, SellTab, SpareChassis, StockPart, StockRobot,
 }
 import robots_client/garage/view.{
-  type GarageView, garage_tabs, view_garage, view_selected,
+  type GarageView, garage_buttons, garage_note, garage_tabs, view_garage,
+  view_selected,
 }
 
-pub fn view_shop(g: GarageView) -> Element(Msg) {
-  let leave = button_class(">>> Leave", "banner", Leave)
+pub fn view_shop(g: GarageView) -> Screen(Msg) {
+  let exits = [#("Leave shop", Leave)]
+  let rate =
+    int.to_string(price.repair(1.0) / scale.value(g.scale, 1.0))
+    <> " scrap per HP of repairs"
   case g.tab {
-    BuyTab -> html.div([], [garage_tabs(g), view_buy(g), leave])
-    SellTab -> html.div([], [garage_tabs(g), view_sell(g), leave])
-    _ -> html.div([], [view_garage(g), leave])
+    BuyTab ->
+      screen(
+        [garage_tabs(g), view_buy(g)],
+        "REPAIR SHOP · pick a part or robot to see its cards and buy it · "
+          <> rate,
+        [],
+        exits,
+      )
+    SellTab ->
+      screen(
+        [garage_tabs(g), view_sell(g)],
+        "SELL · spare parts and chassis, for half their price",
+        [],
+        exits,
+      )
+    _ ->
+      screen(
+        [view_garage(g)],
+        garage_note(g) <> " · " <> rate,
+        garage_buttons(g),
+        exits,
+      )
   }
 }
 
-/// What the shop sells: new parts and used robots. Select one to see its
-/// cards, then buy it.
+/// "Buy · 45 scrap", or why it can't be bought.
+fn buy_actions(g: GarageView, cost: Int) -> List(Element(Msg)) {
+  case cost > g.run.money {
+    True -> [
+      note(
+        "foe",
+        "Costs "
+          <> int.to_string(cost)
+          <> " scrap; you have "
+          <> int.to_string(g.run.money),
+      ),
+    ]
+    False -> [act("Buy · " <> int.to_string(cost) <> " scrap", Buy)]
+  }
+}
+
+/// What the shop sells: new parts and used robots. Pick one to see its
+/// cards; its Buy button opens under it.
 pub fn view_buy(g: GarageView) -> Element(Msg) {
   let run = g.run
   let parts = case run.shop.parts {
@@ -43,7 +83,12 @@ pub fn view_buy(g: GarageView) -> Element(Msg) {
     stock -> [
       text("", "PARTS · new"),
       part_table(g.scale, stock, "Price", shop.part_price, fn(i) {
-        #(g.pick == ForSale(StockPart, i), ClickForSale(StockPart, i))
+        let selected = g.pick == ForSale(StockPart, i)
+        let actions = case list.drop(stock, i) {
+          [p, ..] -> buy_actions(g, shop.part_price(p))
+          [] -> []
+        }
+        Choice(selected, ClickForSale(StockPart, i), actions)
       }),
     ]
   }
@@ -54,66 +99,51 @@ pub fn view_buy(g: GarageView) -> Element(Msg) {
       ..list.index_map(stock, fn(o, i) {
         let bot = state.Bot(name: o.name, chassis: o.chassis, parts: o.parts)
         let selected = g.pick == ForSale(StockRobot, i)
-        let select = #(selected, ClickForSale(StockRobot, i))
+        let select = choice(selected, ClickForSale(StockRobot, i))
         html.div([attribute.class("robot")], [
-          button_class(
+          choice_item(
             robot_title(g.scale, bot) <> " · " <> scrap(shop.robot_price(o)),
-            "ally " <> picked(selected),
-            ClickForSale(StockRobot, i),
+            "ally",
+            Choice(
+              selected,
+              ClickForSale(StockRobot, i),
+              buy_actions(g, shop.robot_price(o)),
+            ),
           ),
           robot_table(g.scale, bot, select, fn(_) { select }),
         ])
       })
     ]
   }
-  let cost = case g.pick {
-    ForSale(StockPart, i) ->
-      list.drop(run.shop.parts, i) |> list.first |> result.map(shop.part_price)
-    ForSale(StockRobot, i) ->
-      list.drop(run.shop.robots, i)
-      |> list.first
-      |> result.map(shop.robot_price)
-    _ -> Error(Nil)
-  }
-  let actions = case cost {
-    Ok(cost) -> [
-      html.div([attribute.class("actions")], [
-        button("[Buy · " <> int.to_string(cost) <> " scrap]", Buy),
-        button("[Cancel]", Cancel),
-      ]),
-    ]
-    Error(Nil) -> []
-  }
   html.div([attribute.class("garage")], [
-    html.div([], [
-      text(
-        "",
-        "REPAIR SHOP · "
-          <> int.to_string(price.repair(1.0) / scale.value(g.scale, 1.0))
-          <> " scrap per HP · repair in each robot's tab · select something to see its cards",
-      ),
-      ..list.flatten([
-        case parts, robots {
-          [], [] -> [text("dim", "  sold out")]
-          _, _ -> list.append(parts, robots)
-        },
-        actions,
-      ])
-    ]),
+    html.div([], case parts, robots {
+      [], [] -> [text("dim", "  sold out")]
+      _, _ -> list.append(parts, robots)
+    }),
     view_selected(g),
   ])
 }
 
-/// Sell spare parts and chassis for half their price. Select one to see its
-/// cards, then sell it.
+/// Sell spare parts and chassis for half their price. Pick one to see its
+/// cards; its Sell button opens under it.
 pub fn view_sell(g: GarageView) -> Element(Msg) {
   let run = g.run
+  let sell = fn(paid) {
+    [act_bad("Sell · +" <> int.to_string(paid) <> " scrap", SellPicked)]
+  }
   let parts = case run.parts {
     [] -> []
     spares -> [
       text("", "SPARE PARTS"),
       part_table(g.scale, spares, "Sells for", price.sell, fn(i) {
-        #(g.pick == Picked(None, Some(i)), ClickSpare(i))
+        Choice(
+          g.pick == Picked(None, Some(i)),
+          ClickSpare(i),
+          case list.drop(spares, i) {
+            [p, ..] -> sell(price.sell(p))
+            [] -> []
+          },
+        )
       }),
     ]
   }
@@ -126,38 +156,24 @@ pub fn view_sell(g: GarageView) -> Element(Msg) {
         list.index_map(spares, fn(c, i) { #(i, c) }),
         "Sells for",
         price.sell_chassis,
-        fn(i) { #(g.pick == SpareChassis(i), ClickChassis(i)) },
+        fn(i) {
+          Choice(
+            g.pick == SpareChassis(i),
+            ClickChassis(i),
+            case list.drop(spares, i) {
+              [c, ..] -> sell(price.sell_chassis(c))
+              [] -> []
+            },
+          )
+        },
       ),
     ]
   }
-  // What the shop pays for the selected spare.
-  let offer = case g.pick {
-    Picked(None, Some(i)) ->
-      list.drop(run.parts, i) |> list.first |> result.map(price.sell)
-    SpareChassis(i) ->
-      list.drop(run.chassis, i) |> list.first |> result.map(price.sell_chassis)
-    _ -> Error(Nil)
-  }
-  let actions = case offer {
-    Ok(paid) -> [
-      html.div([attribute.class("actions")], [
-        button("[Sell · +" <> int.to_string(paid) <> " scrap]", SellPicked),
-        button("[Cancel]", Cancel),
-      ]),
-    ]
-    Error(Nil) -> []
-  }
   html.div([attribute.class("garage")], [
-    html.div([], [
-      text("", "SELL · spare parts and chassis, for half their price"),
-      ..list.flatten([
-        case parts, chassis {
-          [], [] -> [text("dim", "  nothing spare to sell")]
-          _, _ -> list.append(parts, chassis)
-        },
-        actions,
-      ])
-    ]),
+    html.div([], case parts, chassis {
+      [], [] -> [text("dim", "  nothing spare to sell")]
+      _, _ -> list.append(parts, chassis)
+    }),
     view_selected(g),
   ])
 }

@@ -16,7 +16,8 @@ import robots/rules/scale.{type Scale}
 import robots/run/price
 import robots/run/state.{type Bot}
 import robots_client/common/ui.{
-  table, table_group, table_note, table_plain, table_row, text,
+  type Choice, choice_row as pick_row, table, table_group, table_note,
+  table_plain, text,
 }
 import robots_client/common/wording.{
   kind_groups, kind_plural, num, part_stat, robot_title,
@@ -24,13 +25,13 @@ import robots_client/common/wording.{
 
 /// Parts in a table grouped by kind: Part, Weight, Stats, and a price
 /// column (`price_header`, `price`). `select(index)` says whether a row is
-/// selected and what clicking it sends.
+/// picked, what clicking it sends and the buttons it opens.
 pub fn part_table(
   s: Scale,
   parts: List(Component),
   price_header: String,
   price: fn(Component) -> Int,
-  select: fn(Int) -> #(Bool, msg),
+  select: fn(Int) -> Choice(msg),
 ) -> Element(msg) {
   table(
     headers(price_header),
@@ -46,8 +47,8 @@ pub fn part_table(
 pub fn robot_table(
   s: Scale,
   bot: Bot,
-  chassis: #(Bool, msg),
-  select: fn(Int) -> #(Bool, msg),
+  chassis: Choice(msg),
+  select: fn(Int) -> Choice(msg),
 ) -> Element(msg) {
   robot_rows(s, bot, Some(chassis), fn(i) { Some(select(i)) })
 }
@@ -70,8 +71,8 @@ pub fn robot_summaries(s: Scale, bots: List(Bot)) -> List(Element(msg)) {
 fn robot_rows(
   s: Scale,
   bot: Bot,
-  chassis: Option(#(Bool, msg)),
-  select: fn(Int) -> Option(#(Bool, msg)),
+  chassis: Option(Choice(msg)),
+  select: fn(Int) -> Option(Choice(msg)),
 ) -> Element(msg) {
   let headers = headers("Value")
   let frame = bot.chassis
@@ -102,7 +103,7 @@ fn robot_rows(
 fn weapon_rows(
   s: Scale,
   bot: Bot,
-  select: fn(Int) -> Option(#(Bool, msg)),
+  select: fn(Int) -> Option(Choice(msg)),
 ) -> List(Element(msg)) {
   let weapons =
     list.index_map(bot.parts, fn(p, i) { #(i, p) })
@@ -176,7 +177,7 @@ fn part_rows(
   s: Scale,
   parts: List(Component),
   price: fn(Component) -> Int,
-  select: fn(Int) -> Option(#(Bool, msg)),
+  select: fn(Int) -> Option(Choice(msg)),
   show: fn(part.Kind) -> Bool,
 ) -> List(Element(msg)) {
   kind_groups(parts)
@@ -201,13 +202,13 @@ fn part_rows(
   })
 }
 
-/// A row to select (`Some(#(selected, msg))`), or just to read.
+/// A row to pick (`Some(choice)`), or just to read.
 fn choice_row(
   cells: List(String),
-  choice: Option(#(Bool, msg)),
+  choice: Option(Choice(msg)),
 ) -> Element(msg) {
   case choice {
-    Some(#(selected, msg)) -> table_row(cells, selected, msg)
+    Some(c) -> pick_row(cells, c)
     None -> table_plain(cells)
   }
 }
@@ -220,12 +221,9 @@ fn scrap(amount: Int) -> String {
 pub fn spare_table(
   s: Scale,
   parts: List(Component),
-  chosen: List(Int),
-  click: fn(Int) -> msg,
+  select: fn(Int) -> Choice(msg),
 ) -> Element(msg) {
-  part_table(s, parts, "Value", price.of, fn(i) {
-    #(list.contains(chosen, i), click(i))
-  })
+  part_table(s, parts, "Value", price.of, select)
 }
 
 /// Spare chassis in a table: HP, max weight, weapon mounts, and a price
@@ -236,14 +234,13 @@ pub fn chassis_table(
   chassis: List(#(Int, Chassis)),
   price_header: String,
   price: fn(Chassis) -> Int,
-  select: fn(Int) -> #(Bool, msg),
+  select: fn(Int) -> Choice(msg),
 ) -> Element(msg) {
   table(
     ["Chassis", "HP", "Max weight", "Weapon mounts", price_header],
     list.map(chassis, fn(pair) {
       let #(i, c) = pair
-      let #(selected, msg) = select(i)
-      table_row(
+      pick_row(
         [
           c.name,
           int.to_string(scale.value(s, builder.chassis_hp(c))),
@@ -255,8 +252,7 @@ pub fn chassis_table(
           ),
           scrap(price(c)),
         ],
-        selected,
-        msg,
+        select(i),
       )
     }),
   )

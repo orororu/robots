@@ -9,16 +9,17 @@ import lustre/effect.{type Effect}
 import robots/meta/profile.{type Profile}
 import robots/run/save
 import robots/run/state.{type Run}
-import robots_client/battle/model.{Combat, Continue, Play, default_order} as battle_model
+import robots_client/battle/model.{Combat, Play, default_order} as battle_model
 import robots_client/battle/update.{Env} as battle_update
 import robots_client/common/browser
 import robots_client/common/layout
+import robots_client/common/ui
 import robots_client/common/wording.{
   describe_error, describe_rejection, describe_reward,
 }
 import robots_client/garage/model.{Cancel, Garage, new_garage, no_pick} as _
 import robots_client/garage/update as garage_update
-import robots_client/hangar/model.{hangar_for} as _
+import robots_client/hangar/model.{hangar_for} as hangar_model
 import robots_client/hangar/update as hangar_update
 import robots_client/map/model.{Journal} as _
 import robots_client/map/update as map_update
@@ -28,6 +29,7 @@ import robots_client/model.{
   type Model, type Msg, BattleMsg, Frame, GarageMsg, HangarMsg, KeyDown, MapMsg,
   MenuMsg, Model, Resized, flash_ms, new_model,
 }
+import robots_client/screens
 
 pub fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
   #(step(model, msg), effect.none())
@@ -129,17 +131,23 @@ fn step(model: Model, msg: Msg) -> Model {
   }
 }
 
-/// The keys: Enter leaves a battle report, 1-9 play a card, Escape clears
-/// the garage's selection.
+/// The keys: Enter takes the screen's way out (the gold button), 1-9 play
+/// a card, Escape clears the garage's selection.
 fn key_message(model: Model, key: String) -> Option(Msg) {
   case model.combat.battle, key {
-    _, "Enter" if model.combat.report != None -> Some(BattleMsg(Continue))
+    // The screen's way out (a battle in progress has none).
+    _, "Enter" -> screens.current(model) |> ui.exit |> option.from_result
     Some(_), _ ->
       case int.parse(key) {
         Ok(n) if n >= 1 && n <= 9 -> Some(BattleMsg(Play(n - 1)))
         _ -> None
       }
-    None, "Escape" -> Some(GarageMsg(Cancel))
+    None, "Escape" ->
+      case model.hangar {
+        Some(_) ->
+          Some(HangarMsg(hangar_model.HangarSelect(hangar_model.NoHangarPick)))
+        None -> Some(GarageMsg(Cancel))
+      }
     None, _ -> None
   }
 }

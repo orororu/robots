@@ -21,6 +21,30 @@ pre { margin: 0 0 0.75rem; white-space: pre-wrap; font: inherit; }
 .choice { color: #f0d060; }
 .robot { display: flex; flex-direction: column; gap: 1px; margin-bottom: 0.5rem; }
 .actions { display: flex; gap: 1rem; margin-bottom: 0.75rem; }
+.screen.docked { padding-bottom: 9rem; }
+.dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: #151a17;
+  border-top: 1px solid #3a4a3a; box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.45);
+  padding: 0.5rem max(1rem, env(safe-area-inset-right, 0px)) calc(0.5rem + env(safe-area-inset-bottom, 0px)) max(1rem, env(safe-area-inset-left, 0px)); }
+.dockinner { max-width: 76rem; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; }
+.dockflash { flex-basis: 100%; color: #f0d060; }
+.docknote { flex: 1 1 14rem; min-width: 0; opacity: 0.7; }
+.dockbuttons { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
+.act, .go { font: inherit; cursor: pointer; padding: 0.2rem 0.7rem; border-radius: 3px; white-space: nowrap; }
+.act { background: #1a201c; color: #c8d0c8; border: 1px solid #3a4a3a; }
+.act:hover { border-color: #8fd18f; color: #8fd18f; }
+.act.bad { color: #e08a7a; border-color: #5a2a26; }
+.act.bad:hover { border-color: #e08a7a; }
+.go { background: #f0d060; color: #101214; border: 1px solid #f0d060; font-weight: bold; }
+.go:hover { background: #ffe27a; }
+.act:focus-visible, .go:focus-visible { outline: 2px solid #f0d060; outline-offset: 1px; }
+tr.rowactions td { background: #2a3a2a; padding: 0.35rem 0.5rem 0.5rem 1.2rem; border-top: 1px dashed #3a4a3a; }
+.rowbuttons { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.listbuttons { background: #2a3a2a; padding: 0.35rem 0.5rem 0.5rem 1.2rem; border-top: 1px dashed #3a4a3a; margin-bottom: 2px; }
+.note { white-space: pre-wrap; }
+.note.ally { color: #8fd18f; }
+.note.foe { color: #e08a7a; }
+.note.dim { opacity: 0.6; }
+@media (max-width: 700px) { .dockbuttons { justify-content: stretch; } .dockbuttons > * { flex: 1 1 auto; } }
 .garage { border-top: 1px solid #2a302a; padding-top: 0.75rem;
   display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 1.5rem; }
 .preview { position: sticky; top: 1rem; align-self: start; }

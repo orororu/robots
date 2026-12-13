@@ -3,15 +3,16 @@
 
 import gleam/list
 import lustre/attribute
-import lustre/element.{type Element}
 import lustre/element/html
 import robots/construction/part
 import robots/run/state.{type Run, type Target, Installed, Spare}
-import robots_client/common/ui.{button_class, text}
+import robots_client/common/ui.{type Screen, act, screen, text}
 import robots_client/garage/model.{type Msg, Fuse, Leave}
-import robots_client/garage/view.{type GarageView, view_garage}
+import robots_client/garage/view.{
+  type GarageView, garage_buttons, garage_note, view_garage,
+}
 
-pub fn view_fusion_press(g: GarageView) -> Element(Msg) {
+pub fn view_fusion_press(g: GarageView) -> Screen(Msg) {
   let presses = case state.fusions(g.run) {
     [] -> [
       text(
@@ -24,7 +25,7 @@ pub fn view_fusion_press(g: GarageView) -> Element(Msg) {
       // Copies alike give the same press: each one is offered once.
       list.map(fusions, fn(f) {
         #(
-          "→ Press the spare "
+          "Press the spare "
             <> name(g.run, Spare(f.melt))
             <> " into "
             <> where(g.run, f.keep),
@@ -38,19 +39,23 @@ pub fn view_fusion_press(g: GarageView) -> Element(Msg) {
         }
       })
       |> list.reverse
-      |> list.map(fn(pair) { button_class(pair.0, "choice", Fuse(pair.1)) })
+      |> list.map(fn(pair) { act(pair.0, Fuse(pair.1)) })
   }
-  html.div([], [
-    text(
-      "",
-      "FUSION PRESS · two copies of a part become one: Overclocked (+15% "
-        <> "value), each card keeping the better attribute of the two. The "
-        <> "spare is used up. Free, once.",
-    ),
-    html.div([attribute.class("table")], presses),
-    button_class(">>> Leave without pressing", "banner", Leave),
-    view_garage(g),
-  ])
+  screen(
+    [
+      text(
+        "",
+        "FUSION PRESS · two copies of a part become one: Overclocked (+15% "
+          <> "value), each card keeping the better attribute of the two. The "
+          <> "spare is used up. Free, once.",
+      ),
+      html.div([attribute.class("rowbuttons presses")], presses),
+      view_garage(g),
+    ],
+    garage_note(g),
+    garage_buttons(g),
+    [#("Leave without pressing", Leave)],
+  )
 }
 
 fn name(run: Run, target: Target) -> String {

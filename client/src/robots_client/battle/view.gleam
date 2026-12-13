@@ -5,7 +5,6 @@ import gleam/list
 import gleam/option.{None, Some}
 import gleam/string
 import lustre/element.{type Element}
-import lustre/element/html
 import robots/meta/blueprint
 import robots/rules/scale.{type Scale}
 import robots_client/battle/board/narrow
@@ -15,7 +14,7 @@ import robots_client/battle/model.{
 }
 import robots_client/battle/scene
 import robots_client/common/layout.{type Layout, Narrow, Wide}
-import robots_client/common/ui.{button_class, text}
+import robots_client/common/ui.{type Screen, screen, text}
 import robots_client/common/wording.{bar, part_line}
 
 /// The battle, laid out for the screen: both boards draw the same scene.
@@ -32,7 +31,7 @@ pub fn view_battle(
   }
 }
 
-pub fn view_report(r: Report, s: Scale) -> Element(Msg) {
+pub fn view_report(r: Report, s: Scale) -> Screen(Msg) {
   let hp = fn(x) { int.to_string(scale.value(s, x)) }
   let robots =
     list.map(r.robots, fn(entry) {
@@ -62,53 +61,60 @@ pub fn view_report(r: Report, s: Scale) -> Element(Msg) {
       ]
       None -> []
     })
-  html.div([], [
-    text(
+  screen(
+    [
+      text(
+        case r.won {
+          True -> "banner big"
+          False -> "foe big"
+        },
+        case r.won {
+          True -> "VICTORY"
+          False -> "DEFEAT"
+        }
+          <> " against "
+          <> r.enemy
+          <> " · "
+          <> int.to_string(r.seconds)
+          <> " s",
+      ),
+      text(
+        "ally",
+        "YOUR ROBOTS (HP before → after)\n" <> string.join(robots, "\n"),
+      ),
+      text(
+        "foe",
+        "ENEMY  "
+          <> bar(r.enemy_hp, r.enemy_max_hp, 20)
+          <> " "
+          <> hp(r.enemy_hp)
+          <> "/"
+          <> hp(r.enemy_max_hp),
+      ),
       case r.won {
-        True -> "banner big"
-        False -> "foe big"
+        True ->
+          text(
+            "",
+            "REWARD: +"
+              <> int.to_string(r.reward.money)
+              <> " scrap\n"
+              <> string.join(loot, "\n")
+              <> case r.level_after > r.level_before {
+              True ->
+                "\n\nThe boss is beaten! On to level "
+                <> int.to_string(r.level_after)
+                <> "."
+              False -> ""
+            },
+          )
+        False -> text("foe", "Every robot is gone. The run is over.")
       },
-      case r.won {
-        True -> "VICTORY"
-        False -> "DEFEAT"
-      }
-        <> " against "
-        <> r.enemy
-        <> " · "
-        <> int.to_string(r.seconds)
-        <> " s",
-    ),
-    text(
-      "ally",
-      "YOUR ROBOTS (HP before → after)\n" <> string.join(robots, "\n"),
-    ),
-    text(
-      "foe",
-      "ENEMY  "
-        <> bar(r.enemy_hp, r.enemy_max_hp, 20)
-        <> " "
-        <> hp(r.enemy_hp)
-        <> "/"
-        <> hp(r.enemy_max_hp),
-    ),
+    ],
     case r.won {
-      True ->
-        text(
-          "",
-          "REWARD: +"
-            <> int.to_string(r.reward.money)
-            <> " scrap\n"
-            <> string.join(loot, "\n")
-            <> case r.level_after > r.level_before {
-            True ->
-              "\n\nThe boss is beaten! On to level "
-              <> int.to_string(r.level_after)
-              <> "."
-            False -> ""
-          },
-        )
-      False -> text("foe", "Every robot is gone. The run is over.")
+      True -> "Battle won."
+      False -> "Battle lost."
     },
-    button_class(">>> Continue [Enter]", "banner", Continue),
-  ])
+    [],
+    [#("Continue", Continue)],
+  )
 }

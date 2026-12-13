@@ -4,16 +4,14 @@ import gleam/int
 import gleam/list
 import gleam/option.{None, Some}
 
-import lustre/element.{type Element}
-import lustre/element/html
 import robots/meta/profile.{type Profile}
 import robots/rules/scale.{type Scale}
 import robots/run/state
 import robots_client/common/kinds.{robot_summaries}
-import robots_client/common/ui.{button, button_class, text}
+import robots_client/common/ui.{type Screen, act, screen, text}
 import robots_client/menu/model.{type Menu, type Msg, ContinueRun, NewGame}
 
-pub fn view_menu(menu: Menu, p: Profile, s: Scale) -> Element(Msg) {
+pub fn view_menu(menu: Menu, p: Profile, s: Scale) -> Screen(Msg) {
   let continue = case menu.saved {
     Some(run) -> {
       let where = case run.phase {
@@ -27,10 +25,9 @@ pub fn view_menu(menu: Menu, p: Profile, s: Scale) -> Element(Msg) {
         state.Choosing -> "on the map"
       }
       [
-        button_class(">>> Continue", "banner", ContinueRun),
         text(
-          "dim",
-          "    level "
+          "",
+          "YOUR RUN · level "
             <> int.to_string(run.level)
             <> ", "
             <> where
@@ -47,19 +44,26 @@ pub fn view_menu(menu: Menu, p: Profile, s: Scale) -> Element(Msg) {
         ..robot_summaries(s, run.robots)
       ]
     }
-    None -> [text("dim", "    Continue: no run in progress")]
+    None -> [text("dim", "No run in progress.")]
   }
-  let new = case menu.saved {
+  case menu.saved {
     Some(run) -> {
       let e = profile.earnings(p, run)
-      button(
-        ">>> New run · abandons the current one (it pays "
-          <> int.to_string(e.data + e.bonus)
-          <> " Data, as if lost)",
-        NewGame,
+      screen(
+        [text("", "MENU"), ..continue],
+        "Continue your run, or start a new one.",
+        [
+          act(
+            "New run · abandons this one (it pays "
+              <> int.to_string(e.data + e.bonus)
+              <> " Data, as if lost)",
+            NewGame,
+          ),
+        ],
+        [#("Continue", ContinueRun)],
       )
     }
-    None -> button_class(">>> New run", "banner", NewGame)
+    None ->
+      screen([text("", "MENU"), ..continue], "", [], [#("New run", NewGame)])
   }
-  html.div([], [text("", "MENU"), ..list.append(continue, [new])])
 }

@@ -13,20 +13,32 @@ import robots/rules/scale
 import robots/run/map
 import robots/run/state
 import robots_client/battle/model.{Fight, First} as _
-import robots_client/common/ui.{button, button_class, text}
+import robots_client/common/ui.{
+  type Screen, Dock, Screen, button, map_screen, screen, text,
+}
 import robots_client/common/wording.{robot_title}
 import robots_client/garage/model.{BattleTab} as _
-import robots_client/garage/view.{type GarageView, garage_tabs, view_garage}
+import robots_client/garage/view.{
+  type GarageView, garage_buttons, garage_note, garage_tabs, view_garage,
+}
 import robots_client/model.{type Msg, BattleMsg, GarageMsg}
 
-pub fn view_prebattle(g: GarageView, order: List(Int)) -> Element(Msg) {
+pub fn view_prebattle(g: GarageView, order: List(Int)) -> Screen(Msg) {
+  let fight = [#("Battle!", BattleMsg(Fight))]
   case g.tab {
     BattleTab ->
-      html.div([], [
-        element.map(garage_tabs(g), GarageMsg),
-        view_battle_tab(g, order),
-      ])
-    _ -> element.map(view_garage(g), GarageMsg)
+      screen(
+        [element.map(garage_tabs(g), GarageMsg), view_battle_tab(g, order)],
+        "Change your robots in their tabs before the battle.",
+        [],
+        fight,
+      )
+    _ -> {
+      let garage =
+        screen([view_garage(g)], garage_note(g), garage_buttons(g), [])
+        |> map_screen(GarageMsg)
+      Screen(..garage, dock: Dock(..garage.dock, exits: fight))
+    }
   }
 }
 
@@ -75,8 +87,6 @@ fn view_battle_tab(g: GarageView, order: List(Int)) -> Element(Msg) {
             )
           }),
         ),
-        button_class(">>> Battle!", "banner", BattleMsg(Fight)),
-        text("dim", "Change your robots in their tabs before the battle."),
       ])
     }
   }
