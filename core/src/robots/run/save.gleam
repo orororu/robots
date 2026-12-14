@@ -209,6 +209,7 @@ fn phase_data(p: Phase) -> Data {
     state.Salvaging(node) -> L([S("salvaging"), I(node)])
     state.Overclocking(node) -> L([S("overclocking"), I(node)])
     state.Fusing(node) -> L([S("fusing"), I(node)])
+    state.Done(node) -> L([S("done"), I(node)])
     state.Over -> L([S("over")])
   }
 }
@@ -406,6 +407,7 @@ fn to_phase(d: Data) -> Result(Phase, Nil) {
     L([S("salvaging"), I(node)]) -> Ok(state.Salvaging(node))
     L([S("overclocking"), I(node)]) -> Ok(state.Overclocking(node))
     L([S("fusing"), I(node)]) -> Ok(state.Fusing(node))
+    L([S("done"), I(node)]) -> Ok(state.Done(node))
     L([S("over")]) -> Ok(state.Over)
     _ -> Error(Nil)
   }

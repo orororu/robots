@@ -6,14 +6,26 @@ import robots/run/upgrade
 import robots_client/common/ui.{type Screen, screen, text}
 import robots_client/garage/model.{type Msg, FrontTab, Leave}
 import robots_client/garage/view.{
-  type GarageView, front, garage_buttons, garage_note, to_garage, view_garage,
+  type GarageView, done_lines, front, garage_buttons, garage_note, is_done,
+  to_garage, view_garage,
 }
 
 pub fn view_overclock_bay(g: GarageView) -> Screen(Msg) {
-  let exit = "Leave without overclocking"
+  let exit = case is_done(g) {
+    True -> "Leave"
+    False -> "Leave without overclocking"
+  }
   let odds = int.to_string(upgrade.overclock_percent) <> "%"
-  case g.tab {
-    FrontTab ->
+  case g.tab, is_done(g) {
+    FrontTab, True ->
+      front(
+        g,
+        done_lines(g),
+        "Overclocked.",
+        to_garage(g, "To the garage"),
+        exit,
+      )
+    FrontTab, False ->
       front(
         g,
         [
@@ -35,15 +47,16 @@ pub fn view_overclock_bay(g: GarageView) -> Screen(Msg) {
         to_garage(g, "Choose a component"),
         exit,
       )
-    _ ->
+    _, done ->
       screen(
         [
-          text(
-            "",
-            "OVERCLOCK BAY · pick a component, then press Overclock under it ("
+          text("", case done {
+            True -> "OVERCLOCK BAY · the overclock is done."
+            False ->
+              "OVERCLOCK BAY · pick a component, then press Overclock under it ("
               <> odds
-              <> " better, else Damaged).",
-          ),
+              <> " better, else Damaged)."
+          }),
           view_garage(g),
         ],
         garage_note(g),

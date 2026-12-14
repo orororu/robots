@@ -2,16 +2,19 @@
 //// its dock. The view draws it; Enter presses its way out.
 
 import gleam/option.{None, Some}
+import gleam/result
 import lustre/element
+import robots/run/map
 import robots/run/state
 import robots_client/battle/prebattle.{view_prebattle}
 import robots_client/battle/view.{view_battle, view_report} as _
 import robots_client/common/ui.{type Screen, bare, map_screen}
 import robots_client/garage/crash_site.{view_crash_site}
 import robots_client/garage/fusion_press.{view_fusion_press}
+import robots_client/garage/model as garage_model
 import robots_client/garage/overclock_bay.{view_overclock_bay}
 import robots_client/garage/shop.{view_shop}
-import robots_client/garage/view.{view_of} as _
+import robots_client/garage/view.{type GarageView, GarageView, view_of} as _
 import robots_client/garage/workshop.{view_workshop}
 import robots_client/hangar/view.{HangarView, view_hangar} as _
 import robots_client/map/over.{view_over}
@@ -24,7 +27,12 @@ import robots_client/model.{
 /// The screen for where the player is. A feature's screen sends its own
 /// messages, wrapped here.
 pub fn current(model: Model) -> Screen(Msg) {
-  let garage = view_of(model.run, model.garage, model.scale)
+  let garage =
+    GarageView(
+      ..view_of(model.run, model.garage, model.scale),
+      news: model.journal.news,
+      upgraded: model.journal.upgraded,
+    )
   let combat = model.combat
   case model.menu, model.hangar, combat.report, combat.battle {
     Some(menu), _, _, _ ->
@@ -50,9 +58,19 @@ pub fn current(model: Model) -> Screen(Msg) {
         state.Overclocking(_) ->
           view_overclock_bay(garage) |> map_screen(GarageMsg)
         state.Fusing(_) -> view_fusion_press(garage) |> map_screen(GarageMsg)
+        state.Done(_) -> view_done(garage) |> map_screen(GarageMsg)
         state.Choosing ->
-          view_map(model.run, model.journal, model.scale)
+          view_map(model.run)
           |> map_screen(MapMsg)
       }
+  }
+}
+
+/// A place whose one use is spent: its own screen, by what the place is.
+fn view_done(g: GarageView) -> Screen(garage_model.Msg) {
+  case option.to_result(g.run.at, Nil) |> result.try(map.node(g.run.map, _)) {
+    Ok(map.Node(event: map.OverclockBay, ..)) -> view_overclock_bay(g)
+    Ok(map.Node(event: map.FusionPress, ..)) -> view_fusion_press(g)
+    _ -> view_workshop(g)
   }
 }

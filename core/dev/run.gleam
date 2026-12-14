@@ -208,13 +208,11 @@ fn play(
           }
         [] -> run
       }
-      let run = case run.phase {
-        state.Fusing(_) -> {
-          let assert Ok(left) = state.leave(run)
-          left
-        }
-        _ -> run
-      }
+      let assert Ok(run) = state.leave(run)
+      play(run, seed, battles, fights, team)
+    }
+    state.Done(_) -> {
+      let assert Ok(run) = state.leave(run)
       play(run, seed, battles, fights, team)
     }
     state.Salvaging(_) -> {
@@ -233,13 +231,7 @@ fn play(
           }
         Error(Nil) -> run
       }
-      let run = case run.phase {
-        state.Upgrading(_) -> {
-          let assert Ok(left) = state.leave(run)
-          left
-        }
-        _ -> run
-      }
+      let assert Ok(run) = state.leave(run)
       play(run, seed, battles, fights, team)
     }
     state.Fighting(_) -> {

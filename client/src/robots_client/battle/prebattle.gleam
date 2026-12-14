@@ -13,6 +13,7 @@ import robots/rules/scale
 import robots/run/map
 import robots/run/state
 import robots_client/battle/model.{Fight, First} as _
+import robots_client/common/kinds.{robot_summary}
 import robots_client/common/ui.{
   type Screen, Dock, Screen, button, map_screen, screen, text,
 }
@@ -76,15 +77,18 @@ fn view_battle_tab(g: GarageView, order: List(Int)) -> Element(Msg) {
               <> string.join(list.map(reinforcements, foe_line(g, _)), "\n")
           },
         ),
-        text("", "BATTLE ORDER · click a robot to send it in first"),
+        text("", "YOUR ROBOTS · in battle order; click one to send it in first"),
         html.div(
           [attribute.class("table")],
           list.index_map(order, fn(i, n) {
             let assert [bot, ..] = list.drop(g.run.robots, i)
-            button(
-              int.to_string(n + 1) <> ". " <> robot_title(g.scale, bot),
-              BattleMsg(First(i)),
-            )
+            html.div([attribute.class("robot")], [
+              button(
+                int.to_string(n + 1) <> ". " <> robot_title(g.scale, bot),
+                BattleMsg(First(i)),
+              ),
+              robot_summary(g.scale, bot),
+            ])
           }),
         ),
       ])

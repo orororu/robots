@@ -329,10 +329,12 @@ pub fn a_workshop_upgrades_one_component_once_test() {
   let assert [bot, ..] = after_run.robots
   let assert [after, ..] = bot.parts
   assert after.attributes != before.attributes
-  // One upgrade per visit: the player moves on.
-  assert after_run.phase == state.Choosing
+  // One upgrade per visit: the player stays to see it, then leaves.
+  let assert state.Done(_) = after_run.phase
   let assert Error(state.WrongPhase) =
     state.upgrade(after_run, state.Installed(0, 0))
+  let assert Ok(gone) = state.leave(after_run)
+  assert gone.phase == state.Choosing
   // Or leave without upgrading.
   let assert Ok(left) = state.leave(run)
   assert left.phase == state.Choosing
@@ -412,7 +414,8 @@ pub fn a_fusion_press_presses_a_spare_into_a_copy_test() {
   let fusion = state.Fusion(keep: state.Spare(0), melt: 2)
   assert list.contains(state.fusions(run), fusion)
   let assert Ok(fused) = state.fuse(run, fusion)
-  assert fused.phase == state.Choosing
+  let assert state.Done(_) = fused.phase
+  let assert Error(_) = state.fuse(fused, fusion)
   let assert [laser, cannon] = fused.parts
   assert part.strength(laser) >. 1.0
   assert cannon.name == "Cannon"
@@ -427,7 +430,8 @@ pub fn an_overclock_bay_gambles_once_test() {
   let run = at(run_with(map.OverclockBay), fn(e) { e == map.OverclockBay })
   let run = Run(..run, parts: [components.laser()])
   let assert Ok(#(after, _worked)) = state.overclock(run, state.Spare(0))
-  assert after.phase == state.Choosing
+  let assert state.Done(_) = after.phase
+  let assert Error(state.WrongPhase) = state.overclock(after, state.Spare(0))
   assert after.parts != run.parts
 }
 

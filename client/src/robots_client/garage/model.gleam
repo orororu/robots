@@ -126,7 +126,8 @@ pub fn at_place(run: Run) -> Bool {
     | state.Upgrading(_)
     | state.Salvaging(_)
     | state.Overclocking(_)
-    | state.Fusing(_) -> True
+    | state.Fusing(_)
+    | state.Done(_) -> True
     state.Choosing | state.Fighting(_) | state.Over -> False
   }
 }

@@ -17,7 +17,7 @@ import robots_client/common/ui
 import robots_client/common/wording.{
   describe_error, describe_rejection, describe_reward,
 }
-import robots_client/garage/model.{Cancel, Garage, new_garage, no_pick} as _
+import robots_client/garage/model.{Cancel, FrontTab, Garage, new_garage, no_pick} as _
 import robots_client/garage/update as garage_update
 import robots_client/hangar/model.{hangar_for} as hangar_model
 import robots_client/hangar/update as hangar_update
@@ -85,6 +85,13 @@ fn step(model: Model, msg: Msg) -> Model {
             Some(_) ->
               Model(..model, journal: Journal(..model.journal, upgraded:))
             None -> model
+          }
+          // A place's one use spent: its front tab shows what it did.
+          let model = case model.run.phase, run.phase {
+            state.Done(_), _ -> model
+            _, state.Done(_) ->
+              Model(..model, garage: Garage(pick: no_pick, tab: FrontTab))
+            _, _ -> model
           }
           model |> change_run(run) |> tell(message, loud)
         }

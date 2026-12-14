@@ -17,7 +17,8 @@
 ////    (spare parts, a chassis, scrap); fit it in the garage, then `leave`.
 ////    An Overclock bay (`Overclocking`): `overclock` one part, a gamble,
 ////    or `leave`. A Fusion press (`Fusing`): `fuse` two copies of a part
-////    (see `fusions`), or `leave`.
+////    (see `fusions`), or `leave`. After a workshop's, bay's or press's one
+////    use the player stays (`Done`) to see what changed, then `leave`s.
 //// 6. When every robot is destroyed, the run is `Over`. It pays out
 ////    `data`, and the blueprints it `found` (see docs/META.md).
 ////
@@ -86,6 +87,9 @@ pub type Phase {
   Overclocking(node: Int)
   /// At a Fusion press, before pressing.
   Fusing(node: Int)
+  /// At a workshop, Overclock bay or Fusion press after its one use: the
+  /// garage stays open until `leave`.
+  Done(node: Int)
   /// Every robot was destroyed.
   Over
 }
@@ -598,11 +602,12 @@ pub fn repair(run: Run, robot: Int) -> Result(Run, Error) {
   )
 }
 
-/// Leave the repair shop.
+/// Leave the place the run is at (a shop, workshop, crash site, Overclock
+/// bay or Fusion press) for the map.
 pub fn leave(run: Run) -> Result(Run, Error) {
   case run.phase {
     Repairing(_) -> Ok(Run(..run, phase: Choosing, shop: shop.empty))
-    Upgrading(_) | Salvaging(_) | Overclocking(_) | Fusing(_) ->
+    Upgrading(_) | Salvaging(_) | Overclocking(_) | Fusing(_) | Done(_) ->
       Ok(Run(..run, phase: Choosing))
     _ -> Error(WrongPhase)
   }
@@ -622,7 +627,7 @@ pub fn target_part(run: Run, target: Target) -> Result(Component, Error) {
 }
 
 /// Upgrade the component at `target` (see `run/upgrade`): the workshop's
-/// one upgrade, after which the player moves on. Returns the card changed.
+/// one upgrade, after which it's `Done`. Returns the card changed.
 pub fn upgrade(run: Run, target: Target) -> Result(#(Run, Change), Error) {
   use <- require(
     case run.phase {
@@ -636,14 +641,14 @@ pub fn upgrade(run: Run, target: Target) -> Result(#(Run, Change), Error) {
     upgrade.apply(p, run.seed) |> result.replace_error(CantUpgrade),
   )
   let run = put_part(run, target, upgraded)
-  Ok(#(Run(..run, phase: Choosing, seed:), change))
+  Ok(#(Run(..run, phase: done(run), seed:), change))
 }
 
 // OVERCLOCK BAY AND FUSION PRESS -------------------------------------------------
 
 /// The Overclock bay's gamble on the component at `target` (see
-/// `upgrade.overclock`), after which the player moves on. Returns whether
-/// it worked.
+/// `upgrade.overclock`), after which it's `Done`. Returns whether it
+/// worked.
 pub fn overclock(run: Run, target: Target) -> Result(#(Run, Bool), Error) {
   use <- require(
     case run.phase {
@@ -657,7 +662,7 @@ pub fn overclock(run: Run, target: Target) -> Result(#(Run, Bool), Error) {
     upgrade.overclock(p, run.seed) |> result.replace_error(CantUpgrade),
   )
   let run = put_part(run, target, changed)
-  Ok(#(Run(..run, phase: Choosing, seed:), worked))
+  Ok(#(Run(..run, phase: done(run), seed:), worked))
 }
 
 /// A fusion the press could make: spare part `melt` pressed into the
@@ -705,7 +710,15 @@ pub fn fuse(run: Run, fusion: Fusion) -> Result(Run, Error) {
     upgrade.fuse(keep, melt) |> result.replace_error(CantFuse),
   )
   let run = put_part(run, fusion.keep, fused)
-  Ok(Run(..run, parts: remove_at(run.parts, fusion.melt), phase: Choosing))
+  Ok(Run(..run, parts: remove_at(run.parts, fusion.melt), phase: done(run)))
+}
+
+/// The place's one use is spent: stay there, `Done`.
+fn done(run: Run) -> Phase {
+  case run.phase {
+    Upgrading(node) | Overclocking(node) | Fusing(node) -> Done(node)
+    phase -> phase
+  }
 }
 
 fn put_part(run: Run, target: Target, p: Component) -> Run {

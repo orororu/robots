@@ -9,21 +9,18 @@ import lustre/attribute
 import lustre/element.{type Element}
 import lustre/element/svg
 import lustre/event
-import robots/rules/scale.{type Scale}
 import robots/run/map
 import robots/run/state.{type Run}
-import robots_client/common/kinds.{robot_summaries}
-import robots_client/common/preview.{view_upgrade}
 import robots_client/common/ui.{type Screen, screen, table, table_plain, text}
 
-import robots_client/map/model.{type Journal, type Msg, Go}
+import robots_client/map/model.{type Msg, Go}
 
-pub fn view_map(run: Run, j: Journal, s: Scale) -> Screen(Msg) {
+/// The map and where to go next: nothing else. What happened at the last
+/// stop was told there; the robots are shown before a battle.
+pub fn view_map(run: Run) -> Screen(Msg) {
   let choices = state.choices(run)
   screen(
     [
-      text("news", j.news),
-      view_upgrade(s, j.upgraded),
       text(
         "",
         "MAP · level "
@@ -45,8 +42,6 @@ pub fn view_map(run: Run, j: Journal, s: Scale) -> Screen(Msg) {
           ])
         }),
       ),
-      text("", "YOUR ROBOTS · change parts in the garage before a fight"),
-      ..robot_summaries(s, run.robots)
     ],
     "Where next?",
     [],

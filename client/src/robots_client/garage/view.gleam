@@ -3,7 +3,8 @@
 
 import gleam/int
 import gleam/list
-import gleam/option.{None, Some}
+import gleam/option.{type Option, None, Some}
+import gleam/result
 import gleam/string
 import lustre/attribute
 import lustre/element.{type Element}
@@ -12,11 +13,12 @@ import robots/construction/builder
 import robots/construction/part
 import robots/rules/scale.{type Scale}
 
+import robots/run/map
 import robots/run/price
 import robots/run/state.{type Run}
 import robots/run/upgrade
 import robots_client/common/kinds.{chassis_table, robot_table, spare_table}
-import robots_client/common/preview.{preview_section}
+import robots_client/common/preview.{preview_section, view_upgrade}
 import robots_client/common/ui.{
   type Choice, type Screen, Choice, act, choice, note, screen, tabs, text,
 }
@@ -32,12 +34,41 @@ import robots_client/garage/model.{
 
 /// What the garage shows: the run, what's selected, the open tab (made
 /// valid, see `model.current_tab`) and the display scale.
+/// What the garage's screens need. `news` and `upgraded` are what the
+/// place's one use did, for its front tab once it's `Done`.
 pub type GarageView {
-  GarageView(run: Run, pick: Pick, tab: Tab, scale: Scale)
+  GarageView(
+    run: Run,
+    pick: Pick,
+    tab: Tab,
+    scale: Scale,
+    news: String,
+    upgraded: Option(#(String, upgrade.Change)),
+  )
 }
 
 pub fn view_of(run: Run, garage: Garage, scale: Scale) -> GarageView {
-  GarageView(run:, pick: garage.pick, tab: current_tab(run, garage.tab), scale:)
+  GarageView(
+    run:,
+    pick: garage.pick,
+    tab: current_tab(run, garage.tab),
+    scale:,
+    news: "",
+    upgraded: None,
+  )
+}
+
+/// Whether the place's one use is spent.
+pub fn is_done(g: GarageView) -> Bool {
+  case g.run.phase {
+    state.Done(_) -> True
+    _ -> False
+  }
+}
+
+/// What the place's one use did: the news, and the card it changed.
+pub fn done_lines(g: GarageView) -> List(Element(Msg)) {
+  [text("ally big", g.news), view_upgrade(g.scale, g.upgraded)]
 }
 
 /// Battle (before a battle) | Buy | Sell (at a shop) | a tab per robot |
@@ -74,6 +105,13 @@ pub fn place_name(run: Run) -> Result(String, Nil) {
     state.Salvaging(_) -> Ok("Crash site")
     state.Overclocking(_) -> Ok("Overclock bay")
     state.Fusing(_) -> Ok("Fusion press")
+    state.Done(_) ->
+      case option.to_result(run.at, Nil) |> result.try(map.node(run.map, _)) {
+        Ok(map.Node(event: map.Workshop, ..)) -> Ok("Workshop")
+        Ok(map.Node(event: map.OverclockBay, ..)) -> Ok("Overclock bay")
+        Ok(map.Node(event: map.FusionPress, ..)) -> Ok("Fusion press")
+        _ -> Error(Nil)
+      }
     state.Choosing | state.Fighting(_) | state.Over -> Error(Nil)
   }
 }

@@ -4,13 +4,19 @@
 import robots_client/common/ui.{type Screen, screen, text}
 import robots_client/garage/model.{type Msg, FrontTab, Leave}
 import robots_client/garage/view.{
-  type GarageView, front, garage_buttons, garage_note, to_garage, view_garage,
+  type GarageView, done_lines, front, garage_buttons, garage_note, is_done,
+  to_garage, view_garage,
 }
 
 pub fn view_workshop(g: GarageView) -> Screen(Msg) {
-  let exit = "Leave without upgrading"
-  case g.tab {
-    FrontTab ->
+  let exit = case is_done(g) {
+    True -> "Leave"
+    False -> "Leave without upgrading"
+  }
+  case g.tab, is_done(g) {
+    FrontTab, True ->
+      front(g, done_lines(g), "Upgraded.", to_garage(g, "To the garage"), exit)
+    FrontTab, False ->
       front(
         g,
         [
@@ -30,10 +36,13 @@ pub fn view_workshop(g: GarageView) -> Screen(Msg) {
         to_garage(g, "Choose a component"),
         exit,
       )
-    _ ->
+    _, done ->
       screen(
         [
-          text("", "WORKSHOP · pick a component, then press Upgrade under it."),
+          text("", case done {
+            True -> "WORKSHOP · the upgrade is done."
+            False -> "WORKSHOP · pick a component, then press Upgrade under it."
+          }),
           view_garage(g),
         ],
         garage_note(g),

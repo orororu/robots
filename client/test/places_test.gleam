@@ -11,10 +11,12 @@ import lustre/element
 import robots/content/components
 import robots/run/map
 import robots/run/state.{Run}
+import robots_client/common/layout
 import robots_client/common/ui
-import robots_client/garage/model.{Leave} as _
+import robots_client/garage/model.{Leave} as garage
 import robots_client/model.{GarageMsg}
 import robots_client/screens
+import robots_client/update
 
 /// The text of the screen a new run sees on walking into `event`.
 fn arrive(event: map.Event, check: fn(String, ui.Screen(_)) -> Nil) -> Nil {
@@ -102,4 +104,84 @@ pub fn the_garage_button_opens_the_first_robot_test() {
   use _, s <- arrive(map.Workshop)
   let assert [button] = s.dock.buttons
   assert string.contains(element.to_string(button), "Choose a component")
+}
+
+/// The page and screen after `msgs`, sent in order through the app's
+/// update, starting at `event`.
+fn after(
+  event: map.Event,
+  msgs: List(model.Msg),
+  layout: layout.Layout,
+) -> #(String, ui.Screen(model.Msg)) {
+  let m =
+    list.fold(msgs, fixtures.model_in(fixtures.at(event), layout), fn(m, msg) {
+      update.update(m, msg).0
+    })
+  let s = screens.current(m)
+  #(element.to_string(element.fragment(s.body)), s)
+}
+
+pub fn after_an_upgrade_the_workshop_shows_it_test() {
+  use layout <- list.each(fixtures.layouts)
+  // The starter's armor: Plating, which can always get better.
+  let #(page, s) =
+    after(
+      map.Workshop,
+      [
+        model.GarageMsg(garage.GoTab(garage.RobotTab(0))),
+        model.GarageMsg(garage.ClickInstalled(0, 3)),
+        model.GarageMsg(garage.UpgradePicked),
+      ],
+      layout,
+    )
+  assert open_tab(page, "Workshop")
+  assert string.contains(page, "Upgraded Plating")
+  assert ui.exit(s) == Ok(GarageMsg(Leave))
+  assert list.map(s.dock.exits, fn(e) { e.0 }) == ["Leave"]
+}
+
+pub fn leaving_goes_to_the_map_test() {
+  use layout <- list.each(fixtures.layouts)
+  let #(page, _) =
+    after(
+      map.Workshop,
+      [
+        model.GarageMsg(garage.GoTab(garage.RobotTab(0))),
+        model.GarageMsg(garage.ClickInstalled(0, 3)),
+        model.GarageMsg(garage.UpgradePicked),
+        model.KeyDown("Enter"),
+      ],
+      layout,
+    )
+  assert string.contains(page, "WHERE NEXT")
+}
+
+pub fn the_map_shows_only_the_map_test() {
+  use layout <- list.each(fixtures.layouts)
+  let #(page, _) =
+    after(
+      map.Workshop,
+      [
+        model.GarageMsg(garage.GoTab(garage.RobotTab(0))),
+        model.GarageMsg(garage.ClickInstalled(0, 3)),
+        model.GarageMsg(garage.UpgradePicked),
+        model.KeyDown("Enter"),
+      ],
+      layout,
+    )
+  assert !string.contains(page, "YOUR ROBOTS")
+  assert !string.contains(page, "Upgraded")
+  assert !string.contains(page, "Tinker")
+}
+
+pub fn the_battle_tab_shows_the_robots_test() {
+  use layout <- list.each(fixtures.layouts)
+  let page =
+    element.to_string(element.fragment(
+      screens.current(fixtures.model_in(fixtures.at_battle(), layout)).body,
+    ))
+  assert string.contains(page, "YOUR ROBOTS")
+  // The robot's own table: its chassis and parts.
+  assert string.contains(page, "CHASSIS")
+  assert string.contains(page, "Big capacitor")
 }

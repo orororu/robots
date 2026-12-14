@@ -31,6 +31,8 @@ undecided ones under "Open questions".
     (installed or spare), once, optional: it becomes Overclocked (+15%,
     stacking), each card keeping the better attribute of the two, and the
     less worn of the two; the spare is used up.
+  - After a workshop's, bay's or press's one use the player stays there
+    (`Done`) to see what changed, and leaves when ready.
   - More event types later.
 - **Mysteries:** about a quarter of the middle-row nodes that aren't shops
   or workshops show as "?" until the player steps on one. Behind it: a

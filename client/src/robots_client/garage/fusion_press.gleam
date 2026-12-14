@@ -9,7 +9,8 @@ import robots/run/state.{type Run, type Target, Installed, Spare}
 import robots_client/common/ui.{type Screen, act, screen, text}
 import robots_client/garage/model.{type Msg, FrontTab, Fuse, Leave}
 import robots_client/garage/view.{
-  type GarageView, front, garage_buttons, garage_note, view_garage,
+  type GarageView, done_lines, front, garage_buttons, garage_note, is_done,
+  to_garage, view_garage,
 }
 
 pub fn view_fusion_press(g: GarageView) -> Screen(Msg) {
@@ -41,9 +42,14 @@ pub fn view_fusion_press(g: GarageView) -> Screen(Msg) {
       |> list.reverse
       |> list.map(fn(pair) { act(pair.0, Fuse(pair.1)) })
   }
-  let exit = "Leave without pressing"
-  case g.tab {
-    FrontTab ->
+  let exit = case is_done(g) {
+    True -> "Leave"
+    False -> "Leave without pressing"
+  }
+  case g.tab, is_done(g) {
+    FrontTab, True ->
+      front(g, done_lines(g), "Pressed.", to_garage(g, "To the garage"), exit)
+    FrontTab, False ->
       front(
         g,
         [
@@ -63,10 +69,13 @@ pub fn view_fusion_press(g: GarageView) -> Screen(Msg) {
         [],
         exit,
       )
-    _ ->
+    _, done ->
       screen(
         [
-          text("", "FUSION PRESS · the presses are on the Fusion press tab."),
+          text("", case done {
+            True -> "FUSION PRESS · the press is done."
+            False -> "FUSION PRESS · the presses are on the Fusion press tab."
+          }),
           view_garage(g),
         ],
         garage_note(g),

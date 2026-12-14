@@ -22,6 +22,7 @@ pub fn view_menu(menu: Menu, p: Profile, s: Scale) -> Screen(Msg) {
         state.Salvaging(_) -> "at a crash site"
         state.Overclocking(_) -> "at an Overclock bay"
         state.Fusing(_) -> "at a Fusion press"
+        state.Done(_) -> "about to leave a stop"
         state.Choosing -> "on the map"
       }
       [

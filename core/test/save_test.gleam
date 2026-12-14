@@ -116,4 +116,5 @@ pub fn overclock_bays_and_fusion_presses_survive_saving_test() {
     == Ok(at(state.Overclocking(3)))
   assert save.decode(save.encode(at(state.Fusing(3))))
     == Ok(at(state.Fusing(3)))
+  assert save.decode(save.encode(at(state.Done(3)))) == Ok(at(state.Done(3)))
 }
