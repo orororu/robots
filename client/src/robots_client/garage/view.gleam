@@ -116,6 +116,29 @@ pub fn place_name(run: Run) -> Result(String, Nil) {
   }
 }
 
+/// "THE ? WAS A CRASH SITE" when the node the player just reached was a
+/// mystery on the map; nothing otherwise.
+pub fn mystery(run: Run) -> Element(msg) {
+  case option.to_result(run.at, Nil) |> result.try(map.node(run.map, _)) {
+    Ok(map.Node(hidden: True, event:, ..)) ->
+      text("news", "THE ? WAS " <> string.uppercase(what(event)))
+    _ -> element.none()
+  }
+}
+
+fn what(event: map.Event) -> String {
+  case event {
+    map.Battle(tier: map.Normal, ..) -> "an ambush"
+    map.Battle(tier: map.Strong, ..) -> "a strong enemy's ambush"
+    map.Battle(tier: map.Boss, ..) -> "the boss"
+    map.RepairShop -> "a repair shop"
+    map.Workshop -> "a workshop"
+    map.CrashSite(..) -> "a crash site"
+    map.OverclockBay -> "an Overclock bay"
+    map.FusionPress -> "a Fusion press"
+  }
+}
+
 /// A place's front tab: the tabs, its name, and what it's about.
 pub fn front(
   g: GarageView,
@@ -131,7 +154,11 @@ pub fn front(
   screen(
     [
       garage_tabs(g),
-      html.div([attribute.class("front")], [text("banner big", title), ..body]),
+      html.div([attribute.class("front")], [
+        mystery(g.run),
+        text("banner big", title),
+        ..body
+      ]),
     ],
     note,
     buttons,

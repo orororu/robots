@@ -14,6 +14,7 @@ import robots/run/state.{Run}
 import robots_client/common/layout
 import robots_client/common/ui
 import robots_client/garage/model.{Leave} as garage
+import robots_client/map/model as map_model
 import robots_client/model.{GarageMsg}
 import robots_client/screens
 import robots_client/update
@@ -184,4 +185,76 @@ pub fn the_battle_tab_shows_the_robots_test() {
   // The robot's own table: its chassis and parts.
   assert string.contains(page, "CHASSIS")
   assert string.contains(page, "Big capacitor")
+}
+
+/// The screen after walking from the map into a "?" that is `event`.
+fn into_mystery(event: map.Event, layout: layout.Layout) -> String {
+  element.to_string(element.fragment(mystery_screen(event, layout).body))
+}
+
+fn mystery_screen(
+  event: map.Event,
+  layout: layout.Layout,
+) -> ui.Screen(model.Msg) {
+  let run = state.new(5)
+  let assert [first, ..] = state.choices(run)
+  let nodes =
+    list.map(run.map.nodes, fn(n) {
+      case n.id == first.id {
+        True -> map.Node(..n, event:, hidden: True)
+        False -> n
+      }
+    })
+  let run = Run(..run, map: map.Map(..run.map, nodes:))
+  let m = fixtures.model_in(run, layout)
+  let m = update.update(m, model.MapMsg(map_model.Go(first.id))).0
+  screens.current(m)
+}
+
+pub fn a_mystery_says_what_it_was_test() {
+  use layout <- list.each(fixtures.layouts)
+  let page = into_mystery(map.CrashSite([], option.None, 12), layout)
+  assert string.contains(page, "THE ? WAS A CRASH SITE")
+  assert string.contains(page, "A wrecked robot lies off the road")
+  let page = into_mystery(map.OverclockBay, layout)
+  assert string.contains(page, "THE ? WAS AN OVERCLOCK BAY")
+}
+
+/// An ambush: one screen, nothing to change or reorder, only Battle!
+pub fn an_ambush_goes_straight_to_battle_test() {
+  use layout <- list.each(fixtures.layouts)
+  let run = state.new(5)
+  let assert Ok(battle) =
+    list.find(state.choices(run), fn(n) {
+      case n.event {
+        map.Battle(..) -> True
+        _ -> False
+      }
+    })
+  let s = mystery_screen(battle.event, layout)
+  let page = element.to_string(element.fragment(s.body))
+  assert string.contains(page, "AMBUSH!")
+  assert string.contains(page, "Tinker")
+  // No tabs, no buttons on the page: the robots stay as they are.
+  assert !string.contains(page, "class=\"tabs\"")
+  assert !string.contains(page, "<button")
+  assert s.dock.buttons == []
+  assert list.map(s.dock.exits, fn(e) { e.0 }) == ["Battle!"]
+}
+
+/// A battle shown on the map keeps its Battle tab and the garage.
+pub fn a_known_battle_is_no_ambush_test() {
+  use layout <- list.each(fixtures.layouts)
+  let page =
+    element.to_string(element.fragment(
+      screens.current(fixtures.model_in(fixtures.at_battle(), layout)).body,
+    ))
+  assert !string.contains(page, "AMBUSH")
+  assert string.contains(page, "click one to send it in first")
+}
+
+pub fn a_known_stop_is_no_mystery_test() {
+  arrive(map.CrashSite([], option.None, 12), fn(page, _) {
+    assert !string.contains(page, "THE ?")
+  })
 }
