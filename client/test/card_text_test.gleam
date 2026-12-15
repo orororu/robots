@@ -34,3 +34,10 @@ pub fn scan_says_when_it_strikes_test() {
     "raises all own attacks; else raises one own attack by 7",
   )
 }
+
+pub fn berserk_says_it_grows_with_attacks_test() {
+  assert string.contains(
+    page(cards.berserk()),
+    "all own attacks: +4 per attack",
+  )
+}

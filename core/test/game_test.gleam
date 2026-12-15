@@ -937,3 +937,22 @@ pub fn scan_against_a_shield_calibrates_test() {
   let boost = cards.calibrate().value
   assert float.loosely_equals(raised.value, punch().value +. boost, 0.0001)
 }
+
+pub fn berserk_raises_each_attack_more_for_each_attack_test() {
+  // Two attacks on the table: each gets the bonus twice over. The jump
+  // isn't an attack, so it neither counts nor rises.
+  let g =
+    arena([], [])
+    |> with_tables(
+      [slot(cards.berserk()), slot(punch()), slot(laser()), slot(jump())],
+      [],
+    )
+    |> with_deck([jump()])
+  let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
+  let assert [_, punch_slot, laser_slot, jump_slot] = g.p1.table
+  let assert Ok(#(_, bonus)) = card.pack(cards.berserk())
+  let up = 2.0 *. bonus
+  assert float.loosely_equals(punch_slot.value, punch().value +. up, 0.0001)
+  assert float.loosely_equals(laser_slot.value, laser().value +. up, 0.0001)
+  assert jump_slot.value == jump().value
+}

@@ -224,6 +224,16 @@ pub fn calibrate() -> Card {
   buff("Calibrate", [], 0.0, 0.7, One([Attack]))
 }
 
+// BERSERK (Rage core) ------------------------------------------------------------
+// Raises every attack on your table, more for each attack there: with one
+// attack it's small, with three each gets three times as much.
+
+pub fn berserk() -> Card {
+  Card(..buff("Berserk", [], 0.5, 0.0, All([Attack])), traits: [
+    card.Pack(matching: [Attack], bonus: 0.4),
+  ])
+}
+
 // RANGE (Cannon, Machine gun, Missile rack) -----------------------------------
 
 pub fn quick_shot() -> Card {

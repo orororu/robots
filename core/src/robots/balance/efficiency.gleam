@@ -110,6 +110,13 @@ pub fn outside_band(card: Card) -> Bool {
     | Copy(_)
     | Ready(..)
     | Opportunity(..) -> True
+    // A buff that grows with the cards it raises (Berserk) is worth the
+    // square of how many there are: it depends on the build.
+    Self(All(_)) ->
+      case card.pack(card) {
+        Ok(_) -> True
+        Error(Nil) -> narrow_counter(card)
+      }
     _ -> narrow_counter(card)
   }
 }

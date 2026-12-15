@@ -325,12 +325,24 @@ pub fn target_text(c: Card) -> String {
 /// next step +3".
 pub fn synergy_text(s: Scale, c: Card) -> List(String) {
   let pack = case card.pack(c) {
-    Ok(#(tags, bonus)) -> [
-      "+"
-      <> int.to_string(scale.value(s, bonus))
-      <> " per "
-      <> string.drop_start(scope_text(card.One(tags), "other"), 4),
-    ]
+    // Berserk: "all own attacks: +2 per attack"
+    Ok(#(tags, bonus)) ->
+      case c.target {
+        card.Self(card.All(raised)) if raised == tags -> [
+          scope_text(card.All(tags), "own")
+          <> ": +"
+          <> int.to_string(scale.value(s, bonus))
+          <> " per "
+          <> string.drop_start(scope_text(card.One(tags), ""), 4)
+          |> string.trim,
+        ]
+        _ -> [
+          "+"
+          <> int.to_string(scale.value(s, bonus))
+          <> " per "
+          <> string.drop_start(scope_text(card.One(tags), "other"), 4),
+        ]
+      }
     Error(Nil) -> []
   }
   let chain = case card.chain(c) {

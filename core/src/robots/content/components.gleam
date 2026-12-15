@@ -23,6 +23,7 @@ pub fn all() -> List(Component) {
     mimic_arm(),
     targeting_computer(),
     battle_computer(),
+    rage_core(),
     hydraulics(),
     ballistic_computer(),
     shield_booster(),
@@ -434,6 +435,16 @@ pub fn battle_computer() -> Component {
     cards.scan(),
     cards.scan(),
     cards.scan(),
+  ])
+}
+
+/// A rage core: Berserk raises every attack on your table, the more
+/// attacks there, the more each gets. Best with many weapons.
+pub fn rage_core() -> Component {
+  part.new("Rage core", part.Utility, 1.0, [
+    cards.berserk(),
+    cards.berserk(),
+    cards.berserk(),
   ])
 }
 

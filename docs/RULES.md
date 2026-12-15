@@ -80,7 +80,9 @@ Some cards depend on the rest of their owner's table:
 - **Pack** (Gatling array, Wolf claws, Hive bay): played, the card is worth a
   bonus more **for each other card on its table** with the pack's tags
   (other kinetic attacks, other melee attacks, other drones). The card shows
-  its value with partners counted.
+  its value with partners counted. Berserk (Rage core) is a pack buff that
+  raises every attack on its table: with 1 attack it gives +4, with 2 each
+  gets +8, with 3 each gets +12. Worth it only with several weapons.
 - **Combo** (Combat servos, Pulse sequencer): steps 1 → 2 → 3. Each step does
   its own effect, then **raises the next step's cards on the table** by its
   bonus. Play them in order.
