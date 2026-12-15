@@ -86,9 +86,8 @@ pub fn a_robot_starts_with_what_its_worn_parts_have_left_test() {
       components.buckler(),
       components.big_plasma_cell(),
       worn_plating,
-      components.plating(),
     ])
-  // Max HP counts parts as new; current HP is 3.0 lower.
+  // Max HP counts parts as new; current HP is 30 lower.
   assert worn.max_hp == fresh.max_hp
   assert worn.hp == fresh.hp - 30
 }

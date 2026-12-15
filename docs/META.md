@@ -74,7 +74,7 @@ The autopilot earns about **24 Data per run** and finds 0.7 blueprints.
   components and sell too; the saved design can't lose its parts, so
   there's always a robot to fabricate.
 - **To start:** one copy of each of the Tinker's blueprints (Frame, Laser,
-  Buckler, Big plasma cell, two Platings) and the Tinker design.
+  Buckler, Big plasma cell, a Plating) and the Tinker design.
 
 ## The profile (`robots/meta/profile`)
 

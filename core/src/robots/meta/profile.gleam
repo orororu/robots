@@ -79,7 +79,7 @@ pub fn new() -> Profile {
   let tinker = Design("Tinker", "Frame", starters.tinker_parts())
   Profile(
     data: 0,
-    // One copy of each of the Tinker's parts (two Platings).
+    // One copy of each of the Tinker's parts.
     researched: [
       ChassisBlueprint("Frame"),
       ..list.map(tinker.parts, PartBlueprint)

@@ -31,9 +31,9 @@ pub fn a_new_profile_fabricates_the_tinker_test() {
   assert bot.name == "Tinker"
   assert bot.chassis == components.frame()
   assert run.truck == 2
-  // One copy of each blueprint the Tinker uses: two Platings.
+  // One copy of each blueprint the Tinker uses.
   assert profile.copies(p, bp(components.laser())) == 1
-  assert profile.copies(p, bp(components.plating())) == 2
+  assert profile.copies(p, bp(components.plating())) == 1
 }
 
 pub fn research_takes_data_and_unlocks_the_blueprint_test() {

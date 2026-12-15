@@ -12,9 +12,8 @@ pub fn tinker() -> Robot {
 }
 
 pub fn tinker_parts() -> List(Component) {
-  // With all HP halved and the Reactor gone, two Platings make up for the
-  // lost buffs: 61% against the Scrapper (one Reinforced plating: 31%).
-  [c.laser(), c.buckler(), c.big_plasma_cell(), c.plating(), c.plating()]
+  // One Plating: more armor is found or bought during a run.
+  [c.laser(), c.buckler(), c.big_plasma_cell(), c.plating()]
 }
 
 /// The first AI opponent: melee brawler.
