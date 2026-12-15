@@ -64,7 +64,7 @@ The autopilot earns about **24 Data per run** and finds 0.7 blueprints.
 - **Research cost** (`blueprint.research_cost`): half a part's price in
   scrap (its quality included), rounded to 5, at least 10: plain parts
   cost **10-35** (Point defence,
-  Needle gun, Cell 10; Laser, Cannon, Drone bay 30; Big capacitor 35).
+  Needle gun, Cell 10; Laser, Cannon, Drone bay 30; Big plasma cell 35).
   Chassis at a fifth of their price: **55-70**. So about one part per run,
   a chassis every three.
 - **Selling** (`profile.sell_found`, `sell_researched`): a blueprint sells
@@ -74,7 +74,7 @@ The autopilot earns about **24 Data per run** and finds 0.7 blueprints.
   components and sell too; the saved design can't lose its parts, so
   there's always a robot to fabricate.
 - **To start:** one copy of each of the Tinker's blueprints (Frame, Laser,
-  Buckler, Big capacitor, two Platings) and the Tinker design.
+  Buckler, Big plasma cell, two Platings) and the Tinker design.
 
 ## The profile (`robots/meta/profile`)
 

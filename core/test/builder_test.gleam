@@ -1,3 +1,4 @@
+import gleam/float
 import gleam/list
 import gleam/option.{Some}
 import robots/construction/builder.{
@@ -104,7 +105,7 @@ pub fn armor_adds_hp_and_batteries_stack_test() {
     ])
   assert bot.max_hp == 3.0 +. 2.0
   assert bot.hp == bot.max_hp
-  assert bot.energy_cap == 8.0
+  assert float.loosely_equals(bot.energy_cap, 1.6 +. 2.5, 0.0001)
 }
 
 // ERRORS ----------------------------------------------------------------------

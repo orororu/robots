@@ -72,7 +72,7 @@ pub fn sell_is_red_with_its_price_test() {
 }
 
 pub fn installed_part_can_be_removed_and_upgraded_test() {
-  // The starter's parts: Laser, Buckler, Big capacitor, Plating, Plating.
+  // The starter's parts: Laser, Buckler, Big plasma cell, Plating, Plating.
   let page =
     workshop_page(fixtures.at(map.Workshop), Picked(Some(#(0, 3)), None))
   assert string.contains(page, "Remove part")

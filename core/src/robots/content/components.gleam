@@ -51,8 +51,8 @@ pub fn all() -> List(Component) {
     cell(),
     battery(),
     big_battery(),
-    capacitor(),
-    big_capacitor(),
+    plasma_cell(),
+    big_plasma_cell(),
     unstable_reactor(),
     servo_pack(),
     big_servo_pack(),
@@ -515,25 +515,25 @@ pub fn gyroscope() -> Component {
 // BATTERIES (energy storage, some with buffs) -------------------------------------------------
 
 pub fn cell() -> Component {
-  part.battery("Cell", 1.0, 3.0, [])
+  part.battery("Cell", 1.0, 1.6, [])
 }
 
 pub fn battery() -> Component {
-  part.battery("Battery", 2.0, 5.0, [])
+  part.battery("Battery", 2.0, 2.5, [])
 }
 
 pub fn big_battery() -> Component {
-  part.battery("Big battery", 4.0, 9.0, [])
+  part.battery("Big battery", 4.0, 4.0, [])
 }
 
 /// Energy batteries: store as much as a Battery, and raise energy attacks
 /// (Laser, Drone). A little heavier for their cards.
-pub fn capacitor() -> Component {
-  part.battery("Capacitor", 1.5, 5.0, [cards.quick_charge(), cards.charge()])
+pub fn plasma_cell() -> Component {
+  part.battery("Plasma cell", 1.5, 2.5, [cards.quick_charge(), cards.charge()])
 }
 
-pub fn big_capacitor() -> Component {
-  part.battery("Big capacitor", 3.0, 9.0, [
+pub fn big_plasma_cell() -> Component {
+  part.battery("Big plasma cell", 3.0, 4.0, [
     cards.quick_charge(),
     cards.charge(),
     cards.charge(),
@@ -546,7 +546,7 @@ pub fn big_capacitor() -> Component {
 /// Meltdowns that take a table slot until played, and hurt your own robot
 /// when they are.
 pub fn unstable_reactor() -> Component {
-  part.battery("Unstable reactor", 2.5, 12.0, [
+  part.battery("Unstable reactor", 2.5, 5.0, [
     cards.overload(),
     cards.overload(),
     cards.reactor_surge(),
@@ -557,11 +557,11 @@ pub fn unstable_reactor() -> Component {
 
 /// Melee batteries: raise melee attacks.
 pub fn servo_pack() -> Component {
-  part.battery("Servo pack", 1.5, 5.0, [cards.quick_torque(), cards.torque()])
+  part.battery("Servo pack", 1.5, 2.5, [cards.quick_torque(), cards.torque()])
 }
 
 pub fn big_servo_pack() -> Component {
-  part.battery("Big servo pack", 3.0, 9.0, [
+  part.battery("Big servo pack", 3.0, 4.0, [
     cards.quick_torque(),
     cards.torque(),
     cards.torque(),

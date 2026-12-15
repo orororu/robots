@@ -108,7 +108,7 @@ pub fn rail_shot() -> Card {
 
 // ARC WELDER (melee and energy) ----------------------------------------------
 // Both melee and energy: raised by Servo packs and Hydraulics as well as
-// Capacitors, and lowered by Bucklers as well as Deflectors.
+// Plasma cells, and lowered by Bucklers as well as Deflectors.
 
 pub fn spark() -> Card {
   attack("Spark", [Melee, Energy], 0.5, 0.38)
@@ -830,10 +830,10 @@ pub fn surge() -> Card {
 }
 
 // BATTERY CARDS ---------------------------------------------------------------
-// Batteries store energy and some also bring buffs: capacitors for energy
+// Batteries store energy and some also bring buffs: plasma cells for energy
 // attacks (Laser, Drone), servo packs for melee.
 
-/// Capacitors: raise energy attacks.
+/// Plasma cells: raise energy attacks.
 pub fn quick_charge() -> Card {
   buff("Quick charge", [Energy], 0.5, 0.38, One([Attack, Energy]))
 }

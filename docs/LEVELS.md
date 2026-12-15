@@ -118,10 +118,10 @@ Twin beam, Gunship, Flare, Railgunner; strong Bulwark, Hornet, Bastion,
 Wrecker; boss Siege tank). Runs past it keep meeting level 4.
 
 
-Energy weapons. Loot: lasers, capacitors, deflectors, drones.
+Energy weapons. Loot: lasers, plasma cells, deflectors, drones.
 
 - Beam knight and Twin beam as now.
-- **Arc welder:** laser and capacitors.
+- **Arc welder:** laser and plasma cells.
 - **Coolant carrier:** drone bay and deflectors.
 - **Spark moth:** a Mosquito with a laser (level monster).
 - **BOSS Meltdown core**, with **Critical mass**: its energy income rises

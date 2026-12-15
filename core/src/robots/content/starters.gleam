@@ -6,7 +6,7 @@ import robots/construction/robot.{type Robot}
 import robots/content/components as c
 
 /// The player's starter robot: a Laser, a Buckler against melee brawlers, and a
-/// Big capacitor that stores energy and charges up the Laser.
+/// Big plasma cell that stores energy and charges up the Laser.
 pub fn tinker() -> Robot {
   starter("Tinker", c.frame(), tinker_parts())
 }
@@ -14,7 +14,7 @@ pub fn tinker() -> Robot {
 pub fn tinker_parts() -> List(Component) {
   // With all HP halved and the Reactor gone, two Platings make up for the
   // lost buffs: 61% against the Scrapper (one Reinforced plating: 31%).
-  [c.laser(), c.buckler(), c.big_capacitor(), c.plating(), c.plating()]
+  [c.laser(), c.buckler(), c.big_plasma_cell(), c.plating(), c.plating()]
 }
 
 /// The first AI opponent: melee brawler.

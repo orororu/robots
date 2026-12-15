@@ -16,6 +16,11 @@ Status: **draft**. Agreed ideas are in "Rules". Undecided points are in "Open qu
 - The table is **visible to both sides**. You can always see which cards your
   opponent is able to play next.
 - You **play cards from your table**. Playing a card costs energy (as today).
+- Energy comes in at the same rate for everyone, but the **batteries decide
+  how much it can hold** (Cell ⚡16, Battery ⚡25, Big battery ⚡40). Energy
+  over the cap is lost, and a card costing more than the cap can never be
+  played: a Cannon (⚡25) needs a Battery, a Wrecking ball a Big battery.
+  A bigger battery lets you bank for two big cards in a row.
 - **Every played card resolves once and goes to the discard pile.** Nothing
   stays in play after it resolves.
 

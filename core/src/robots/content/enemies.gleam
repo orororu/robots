@@ -321,7 +321,7 @@ pub fn compactor() -> Enemy {
       c.crusher_plate(),
       c.kinetic_shield(),
       c.deflector(),
-      c.cell(),
+      c.battery(),
       c.heavy_plating(),
       c.plating(),
     ],
@@ -502,7 +502,7 @@ pub fn acid_knight() -> Enemy {
       c.saw_arm(),
       c.missile_rack(),
       c.acid_sprayer(),
-      c.cell(),
+      c.battery(),
       c.plating(),
     ],
   )
@@ -568,7 +568,7 @@ pub fn barrel_lobber() -> Enemy {
       c.deflector(),
       c.buckler(),
       c.missile_rack(),
-      c.cell(),
+      c.battery(),
       c.heavy_plating(),
     ],
   )
@@ -680,7 +680,7 @@ pub fn warhead() -> Enemy {
       c.kinetic_shield(),
       c.buckler(),
       c.missile_rack(),
-      c.cell(),
+      c.battery(),
       c.heavy_plating(),
     ],
   )
@@ -743,7 +743,7 @@ pub fn railgunner() -> Enemy {
     c.frame(),
     [
       c.railgun(),
-      c.capacitor(),
+      c.plasma_cell(),
       c.deflector(),
       c.kinetic_shield(),
       c.plating(),
@@ -777,8 +777,7 @@ pub fn gunship() -> Enemy {
       c.kinetic_shield(),
       c.machine_gun(),
       c.missile_rack(),
-      c.cell(),
-      c.plating(),
+      c.battery(),
     ],
   )
 }
@@ -804,7 +803,7 @@ pub fn bulwark() -> Enemy {
     c.deflector(),
     c.smoke_launcher(),
     c.smoke_launcher(),
-    c.cell(),
+    c.battery(),
     c.heavy_plating(),
     c.plating(),
   ])
@@ -866,7 +865,7 @@ pub fn sequencer() -> Enemy {
       c.pulse_sequencer(),
       c.laser(),
       c.deflector(),
-      c.capacitor(),
+      c.plasma_cell(),
       c.plating(),
     ],
   )
@@ -878,7 +877,7 @@ pub fn phantom() -> Enemy {
     "Phantom",
     "A laser behind a phase cloak: your attacks pass through where it was.",
     c.frame(),
-    [c.laser(), c.phase_cloak(), c.deflector(), c.cell(), c.heavy_plating()],
+    [c.laser(), c.phase_cloak(), c.deflector(), c.battery(), c.heavy_plating()],
   )
 }
 
@@ -893,7 +892,7 @@ pub fn mirror_knight() -> Enemy {
       c.arc_welder(),
       c.mirror_plating(),
       c.deflector(),
-      c.capacitor(),
+      c.plasma_cell(),
       c.plating(),
     ],
   )
@@ -953,7 +952,7 @@ pub fn inspector() -> Enemy {
       c.machine_gun(),
       c.point_defence(),
       c.deflector(),
-      c.cell(),
+      c.battery(),
       c.plating(),
     ],
   )
@@ -991,7 +990,7 @@ pub fn foundry_queen() -> Enemy {
       c.assembly_line(),
       c.deflector(),
       c.kinetic_shield(),
-      c.cell(),
+      c.battery(),
       c.heavy_plating(),
     ],
   )
@@ -1005,7 +1004,7 @@ pub fn wrecker() -> Enemy {
     c.juggernaut(),
     [
       c.wrecking_ball(),
-      c.cell(),
+      c.big_battery(),
     ],
   )
 }
@@ -1020,9 +1019,8 @@ pub fn siege_tank() -> Enemy {
       c.targeting_computer(),
       c.cannon(),
       c.point_defence(),
-      c.cell(),
+      c.battery(),
       c.heavy_plating(),
-      c.plating(),
     ],
   )
 }

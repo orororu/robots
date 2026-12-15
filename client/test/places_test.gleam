@@ -184,7 +184,7 @@ pub fn the_battle_tab_shows_the_robots_test() {
   assert string.contains(page, "YOUR ROBOTS")
   // The robot's own table: its chassis and parts.
   assert string.contains(page, "CHASSIS")
-  assert string.contains(page, "Big capacitor")
+  assert string.contains(page, "Big plasma cell")
 }
 
 /// The screen after walking from the map into a "?" that is `event`.

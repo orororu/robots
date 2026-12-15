@@ -63,7 +63,7 @@ pub fn a_worn_robot_keeps_its_deck_size_test() {
   let parts = [
     components.laser(),
     components.buckler(),
-    components.big_capacitor(),
+    components.big_plasma_cell(),
     components.plating(),
   ]
   let #(frame, parts) = wear.assign(frame, parts, 2.75)
@@ -87,7 +87,7 @@ pub fn a_robot_starts_with_what_its_worn_parts_have_left_test() {
     builder.build("Tinker", worn_frame, [
       components.laser(),
       components.buckler(),
-      components.big_capacitor(),
+      components.big_plasma_cell(),
       worn_plating,
       components.plating(),
     ])

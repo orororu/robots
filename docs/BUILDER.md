@@ -201,7 +201,7 @@ so over a match your energy is spent roughly in proportion to your deck.
   risk: the Tinker is 70 HP, a Frame with two Lasers and no armor 30.)
   Shown at display scale ×10.
 - **Batteries with cards:** some batteries also bring buffs, a little
-  heavier than plain ones. Capacitor 1.5 (cap 50) and Big capacitor 3 (90)
+  heavier than plain ones. Plasma cell 1.5 (cap 25) and Big plasma cell 3 (40)
   raise energy attacks (Laser, Drone); Servo pack 1.5 (50) and Big servo
   pack 3 (90) raise melee attacks. The build tournament tries them as card
   parts; a build gets a plain battery only if its own can't pay for its
@@ -211,7 +211,7 @@ so over a match your energy is spent roughly in proportion to your deck.
   to 30 over 15 s (cost 20, a Cannon shot at full charge). Lowered by a
   Deflector, a Rail shot keeps growing from there. Rated by its full value.
 - **Arc welder** (weight 1.5): Spark, Arc ×2, Weld, tagged melee **and**
-  energy, so Servo packs, Hydraulics and Capacitors all raise it, and
+  energy, so Servo packs, Hydraulics and Plasma cells all raise it, and
   Bucklers and Deflectors both lower it.
 - **Needle gun** (weight 1.5, the lightest gun): Needle ×3 (cost 4, hits 3)
   and Volley. Cheap gun cards give Targeting and Ballistic computers more
