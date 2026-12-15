@@ -281,7 +281,12 @@ after playtesting:
     set, and the game settles growth at each play (`game.settle`).
   - The AI waits until a drone is fully grown before striking (unless the
     strike would win the match). A slower drone (start 5, +0.5/s) was almost
-    always shot down before striking.
+    always shot down before striking. If the opponent carries cards that can
+    lower it (a Compress against shields and dodges), it strikes as soon as
+    it's worth its cost instead: waiting, it kept being knocked back down.
+  - The AI clears cards that can't do anything now (several dead cards)
+    only when it isn't saving up for a card: the Compactor used to spend all
+    its energy clearing idle shields and never afforded its Compress.
 
 ## Balance principles
 

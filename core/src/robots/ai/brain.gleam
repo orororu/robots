@@ -157,9 +157,11 @@ pub fn choose(state: Game, side: Side, now: Int) -> Result(Int, Nil) {
   let full = available >=. me.energy.cap *. nearly_full
   // Cards that do nothing now take table slots that fresh draws could use.
   // Clear one that can never matter, or one of several that can't now (one
-  // is kept, in case the opponent plays something it answers).
+  // is kept, in case the opponent plays something it answers) when there's
+  // nothing to save for: clearing costs energy, and while saving up it
+  // would keep delaying the card it saves for.
   let dead = list.filter(options, fn(o) { o.score <=. 0.0 && !o.grows })
-  let clutter = case list.length(dead) >= 2 {
+  let clutter = case list.length(dead) >= 2 && useful == [] {
     True -> dead
     False -> list.filter(dead, fn(o) { o.hopeless })
   }
@@ -299,9 +301,17 @@ fn effect_score(
     card.OpponentHp ->
       case still_growing(slot), foe_drones {
         // A growing card waits until fully grown, unless it would win the
-        // match.
+        // match, or the opponent can knock it back down: then it's fired
+        // once it's worth its cost.
         True, [] if slot.value >= foe.robot.hp -> finishing_blow
-        True, _ -> 0.0
+        True, _ ->
+          case
+            slot.value >= slot.card.cost
+            && can_lower(game.other(side), state, slot.card)
+          {
+            True -> int.to_float(slot.value)
+            False -> 0.0
+          }
         // Their drones soak up attacks: expect to hit one of them.
         False, [_, ..] ->
           scope_score(foe_drones, All([card.Drone]), fn(d) {
@@ -394,6 +404,20 @@ fn hopeless(state: Game, side: Side, c: card.Card) -> Bool {
     card.OwnHp -> True
     _ -> False
   }
+}
+
+/// Whether `side`'s robot has a card that can lower `target` on the table.
+fn can_lower(side: Side, state: Game, target: card.Card) -> Bool {
+  robot.deck(game.combatant_of(state, side).robot)
+  |> list.any(fn(c) {
+    case c.target {
+      card.Opponent(All(tags))
+      | card.Opponent(One(tags))
+      | card.Both(All(tags))
+      | card.Both(One(tags)) -> card.matches(target, tags)
+      _ -> False
+    }
+  })
 }
 
 /// A drone that hasn't reached its cap yet is better left to grow.

@@ -427,6 +427,21 @@ pub fn ai_lets_a_compress_grow_instead_of_clearing_it_test() {
   assert brain.choose(g, P1, 45_000) == Ok(0)
 }
 
+pub fn ai_fires_a_compress_the_opponent_can_knock_down_test() {
+  // The opponent carries a Parry: waiting for the full 50 risks being
+  // knocked back down, so once the Compress is worth its cost (20), it's
+  // fired.
+  let g =
+    arena([], [laser()])
+    |> with_tables([table.placed(cards.compress(), 0)], [slot(laser())])
+  let g =
+    Game(..g, p2: Combatant(..g.p2, robot: bot("Beta", [laser(), parry()])))
+  // 5 s: about 11, less than it costs.
+  assert brain.choose(g, P1, 5000) == Error(Nil)
+  // 20 s: about 27.
+  assert brain.choose(g, P1, 20_000) == Ok(0)
+}
+
 // ENERGY AND ERRORS -----------------------------------------------------------
 
 pub fn not_enough_energy_is_rejected_test() {
@@ -549,8 +564,8 @@ pub fn ai_clears_a_card_that_can_never_matter_test() {
 }
 
 pub fn ai_clears_one_of_several_dead_cards_test() {
-  // Two Parries, nothing to parry yet: it clears one while saving.
-  let g = arena([laser()], [parry(), parry(), laser()])
+  // Two Parries, nothing to parry yet, nothing to save for: it clears one.
+  let g = arena([laser()], [parry(), parry()])
   let g =
     Game(
       ..g,
@@ -560,6 +575,19 @@ pub fn ai_clears_one_of_several_dead_cards_test() {
   let assert Ok(slot) = brain.choose(g, P2, 0)
   assert slot == 0 || slot == 1
   // (With one Parry left it keeps it: see the test above.)
+}
+
+pub fn ai_keeps_dead_cards_while_saving_test() {
+  // Saving for its Laser, it doesn't spend on clearing Parries that may
+  // matter later: that would keep delaying the Laser.
+  let g = arena([laser()], [parry(), parry(), laser()])
+  let g =
+    Game(
+      ..g,
+      p1: Combatant(..g.p1, robot: bot("Alpha", [laser(), punch()])),
+      p2: Combatant(..g.p2, energy: energy.new(8.0, 5.0, 50.0, 0)),
+    )
+  assert brain.choose(g, P2, 0) == Error(Nil)
 }
 
 pub fn a_malfunction_hurts_its_own_robot_test() {
