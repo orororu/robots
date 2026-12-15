@@ -87,6 +87,16 @@ Some cards depend on the rest of their owner's table:
 - **Copy** (Reflect on Mirror plating, Mimic on Mimic arm): copies the
   opponent's strongest energy (or melee) attack **at its current value** into
   the slot it frees. The copy is played once; the opponent keeps its card.
+- **Ready** (En garde on the Duelist blade): readies a Riposte in the slot
+  it frees, worth En garde's value **for each melee attack** on the
+  opponent's table (parries don't count). The Riposte is played once. With
+  no melee attack there, the slot refills as usual.
+- **Opportunity** (Scan on the Battle computer): if the opponent has **no
+  working shield card** on the table, it raises **every attack on your
+  table** by its value. A shield card is a defence card from a defence part
+  (Buckler, Kinetic shield, Deflector, Phase cloak, Smoke launcher, ...);
+  armor's Block and chassis cards like Dodge don't count, nor a shield worn
+  to 0. With a shield up, Scan raises one of your attacks instead.
 - **Scrap** (Scrap launcher): fires another card of its own table at the
   opponent: **clutter first** (Dead weight, Phase lag, Meltdown, Fire),
   otherwise the cheapest card. It goes to the discard pile unplayed, and the

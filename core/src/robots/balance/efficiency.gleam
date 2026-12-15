@@ -16,7 +16,7 @@ import gleam/float
 import gleam/list
 import robots/rules/card.{
   type Card, All, Both, Burn, Copy, Launch, NoEffect, One, Opponent, OpponentHp,
-  OwnHp, Scrap, Self,
+  Opportunity, OwnHp, Ready, Scrap, Self,
 }
 
 pub type Role {
@@ -33,9 +33,9 @@ pub const tolerance = 0.1
 
 pub fn role(card: Card) -> Role {
   case card.target {
-    OpponentHp | Launch(_) | Scrap | Copy(_) -> Damage
+    OpponentHp | Launch(_) | Scrap | Copy(_) | Ready(..) -> Damage
     Opponent(_) | Both(_) | Burn(_) | NoEffect | OwnHp -> Weaken
-    Self(_) -> Strengthen
+    Self(_) | Opportunity(..) -> Strengthen
   }
 }
 
@@ -100,8 +100,16 @@ pub fn outside_band(card: Card) -> Bool {
     // Burn only works in a combo (after a defence zeroes a card).
     // A Malfunction (or a Meltdown) is a penalty, not a card anyone picks,
     // and so is a card that does nothing (a Juggernaut's Dead weight).
-    // A Copy is worth whatever the opponent has on the table.
-    Launch(_) | Both(_) | Burn(_) | OwnHp | NoEffect | Copy(_) -> True
+    // A Copy is worth whatever the opponent has on the table, and so is a
+    // Ready card.
+    Launch(_)
+    | Both(_)
+    | Burn(_)
+    | OwnHp
+    | NoEffect
+    | Copy(_)
+    | Ready(..)
+    | Opportunity(..) -> True
     _ -> narrow_counter(card)
   }
 }

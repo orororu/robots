@@ -204,6 +204,11 @@ fn describe_event(game: Game, s: Scale, event: game.Event) -> String {
       "  → " <> name(side) <> "'s " <> c.name <> " burns up!"
     game.Scrapped(side: _, card: c) -> "  → fired its " <> c.name
     game.Copied(side: _, card: c) -> "  → copied " <> c.name
+    game.Readied(side: _, card: c) ->
+      "  → readied a "
+      <> c.name
+      <> " worth "
+      <> int.to_string(scale.value(s, c.value))
     game.DroneDestroyed(side:, drone:) ->
       "  → " <> name(side) <> "'s " <> drone.name <> " is destroyed!"
     game.Played(side:, card: c, targets:, effect:, ..) -> {
@@ -217,6 +222,10 @@ fn describe_event(game: Game, s: Scale, event: game.Event) -> String {
         card.Launch(drone), _ -> ": launches a " <> drone.name
         card.Copy(_), 0 -> ": nothing to copy"
         card.Copy(_), _ -> ""
+        card.Ready(..), 0 -> ": no opening"
+        card.Ready(..), _ -> ""
+        card.Opportunity(..), 0 -> ": no target"
+        card.Opportunity(..), n -> ": +" <> shown <> " on " <> cards(n)
         card.Scrap, _ -> " for " <> shown <> " damage"
         card.NoEffect, _ -> ": does nothing"
         card.OwnHp, _ -> ": " <> shown <> " damage to itself"

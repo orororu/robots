@@ -22,6 +22,7 @@ pub fn all() -> List(Component) {
     mirror_plating(),
     mimic_arm(),
     targeting_computer(),
+    battle_computer(),
     hydraulics(),
     ballistic_computer(),
     shield_booster(),
@@ -37,6 +38,7 @@ pub fn all() -> List(Component) {
     wrecking_ball(),
     gatling_array(),
     wolf_claws(),
+    duelist_blade(),
     hive_bay(),
     scrap_launcher(),
     combat_servos(),
@@ -228,6 +230,18 @@ pub fn wolf_claws() -> Component {
   ])
 }
 
+/// A fencer's blade: En garde readies a Riposte, stronger for every melee
+/// attack on the opponent's table. Strong against brawlers, weak against guns.
+pub fn duelist_blade() -> Component {
+  part.new("Duelist blade", part.Weapon, 2.0, [
+    cards.en_garde(),
+    cards.en_garde(),
+    cards.thrust(),
+    cards.thrust(),
+    cards.lunge(),
+  ])
+}
+
 /// A swarm: smaller drones than a Drone bay's, each striking harder for
 /// every other drone in the air. A Carrier's mounts take it.
 pub fn hive_bay() -> Component {
@@ -409,6 +423,17 @@ pub fn buckler() -> Component {
     cards.parry(),
     cards.parry(),
     cards.full_parry(),
+  ])
+}
+
+/// A battle computer: Scan readies a Vulnerability exploit, a big one-shot
+/// strike, whenever the opponent has no working defence card up. Otherwise
+/// it makes one of your attacks a little stronger.
+pub fn battle_computer() -> Component {
+  part.new("Battle computer", part.Utility, 1.0, [
+    cards.scan(),
+    cards.scan(),
+    cards.scan(),
   ])
 }
 

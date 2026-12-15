@@ -67,6 +67,17 @@ pub fn new(
   weight: Float,
   cards: List(Card),
 ) -> Component {
+  // A defence part's defence cards are its shields (see `card.Shield`).
+  let cards = case kind {
+    Defence ->
+      list.map(cards, fn(c) {
+        case card.has(c, card.Defence) && !card.has(c, card.Shield) {
+          True -> card.Card(..c, tags: list.append(c.tags, [card.Shield]))
+          False -> c
+        }
+      })
+    _ -> cards
+  }
   Component(
     name:,
     kind:,

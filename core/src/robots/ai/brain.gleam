@@ -270,6 +270,16 @@ fn effect_score(
           }
         Error(Nil) -> 0.0
       }
+    // Worth the strike it readies.
+    // Worth the strike it readies.
+    card.Ready(opening:, ..) ->
+      slot.value *. int.to_float(game.openings(foe.table, opening))
+    // Worth what it does: its open effect, or its closed one.
+    card.Opportunity(..) ->
+      case game.opportunity(slot, foe.table) {
+        Ok(effect) -> score(state, side, effect)
+        Error(Nil) -> 0.0
+      }
     // Worth its shot (and the card it fires adds its cost), minus what the
     // fired card would have done.
     card.Scrap ->

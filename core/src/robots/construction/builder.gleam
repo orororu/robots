@@ -308,6 +308,8 @@ fn can_ever_affect(c: Card, deck: List(Card)) -> Bool {
     | NoEffect
     | OwnHp
     | card.Copy(_)
+    | card.Ready(..)
+    | card.Opportunity(..)
     | card.Scrap -> True
   }
 }

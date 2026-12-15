@@ -37,9 +37,9 @@ pub type Role {
 /// What a card does, from its target (tags are descriptive only).
 pub fn role(c: Card) -> Role {
   case c.target {
-    card.OpponentHp | card.Launch(_) | card.Scrap -> Attack
+    card.OpponentHp | card.Launch(_) | card.Scrap | card.Ready(..) -> Attack
     card.Opponent(_) | card.Both(_) -> Defence
-    card.Self(_) -> Buff
+    card.Self(_) | card.Opportunity(..) -> Buff
     card.Burn(_) | card.NoEffect | card.OwnHp | card.Copy(_) -> Special
   }
 }
@@ -179,6 +179,9 @@ fn value_line(s: Scale, c: Card, current: Float) -> String {
     card.Burn(_) -> "burns a card at 0"
     card.NoEffect -> "does nothing"
     card.Copy(_) -> "copies a card"
+    // "4 per foe melee attack", "8 if no foe shield card up"
+    card.Ready(opening:, ..) | card.Opportunity(opening:, ..) ->
+      int.to_string(shown) <> opening_text(opening)
     _ if shown == printed -> int.to_string(shown)
     _ -> int.to_string(shown) <> " (" <> int.to_string(printed) <> ")"
   }
@@ -302,6 +305,18 @@ pub fn target_text(c: Card) -> String {
     card.Launch(_) -> "it strikes later"
     card.OwnHp -> "hits your own robot"
     card.Copy(scope) -> "copies " <> scope_text(scope, "foe")
+    card.Ready(strike:, ..) ->
+      "readies a " <> string.lowercase(strike.name) <> ", played once"
+    card.Opportunity(open:, closed:, ..) ->
+      target_text(open)
+      <> case closed {
+        Some(instead) ->
+          "; else "
+          <> target_text(instead)
+          <> " by "
+          <> int.to_string(scale.value(scale.default(), instead.value))
+        None -> ""
+      }
     card.Scrap -> "fires one of your cards: + its cost"
   }
 }
@@ -332,6 +347,18 @@ pub fn synergy_text(s: Scale, c: Card) -> List(String) {
 }
 
 /// "one foe melee attack", "all own attacks", "one foe drone".
+/// " per foe melee attack", " if no foe shield card up"
+fn opening_text(opening: card.Opening) -> String {
+  case opening {
+    card.Each(tags) ->
+      " per " <> string.drop_start(scope_text(card.One(tags), "foe"), 4)
+    card.NoneOf(tags) ->
+      " if no "
+      <> string.drop_start(scope_text(card.One(tags), "foe"), 4)
+      <> " up"
+  }
+}
+
 fn scope_text(scope: card.Scope, whose: String) -> String {
   let #(all, tags) = case scope {
     card.One(tags) -> #(False, tags)

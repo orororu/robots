@@ -9,10 +9,11 @@
 //// bands, so a variant 20% cheaper is about 30% weaker. A test checks every
 //// card of `components.all()`; `gleam run -m balance` shows each card's goal.
 
+import gleam/option.{Some}
 import robots/rules/card.{
   type Card, type Scope, type Tag, All, Attack, Beam, Buff, Card, Defence, Drone,
   Energy, Explosive, Fire, Kinetic, Melee, Mobility, One, Opponent, OpponentHp,
-  Range, Self,
+  Range, Self, Shield,
 }
 
 // SHORTHANDS ------------------------------------------------------------------
@@ -161,6 +162,66 @@ pub fn punch() -> Card {
 
 pub fn haymaker() -> Card {
   attack("Haymaker", [Melee, Kinetic], 0.9, 0.86)
+}
+
+// DUELIST BLADE -----------------------------------------------------------------
+// A fencer's answer to brawlers: En garde readies a Riposte worth its value
+// for every melee attack on the opponent's table (their parries don't
+// count). Against a gunner it does nothing but free its slot.
+
+pub fn en_garde() -> Card {
+  Card(
+    name: "En garde",
+    tags: [Melee],
+    cost: 0.4,
+    value: 0.4,
+    target: card.Ready(strike: riposte(), opening: card.Each([Attack, Melee])),
+    traits: [],
+  )
+}
+
+/// En garde's strike. Its value is set when it's readied.
+pub fn riposte() -> Card {
+  attack("Riposte", [Melee], 0.5, 0.0)
+}
+
+pub fn thrust() -> Card {
+  attack("Thrust", [Melee], 0.6, 0.48)
+}
+
+pub fn lunge() -> Card {
+  attack("Lunge", [Melee], 1.1, 1.15)
+}
+
+// BATTLE COMPUTER -------------------------------------------------------------
+// Scan reads the opponent's table: with no working shield card up (a card
+// of a defence part; armor and chassis cards don't count, nor one worn to
+// 0), it powers up every attack on your table. Otherwise it calibrates:
+// one attack, by more.
+
+pub fn scan() -> Card {
+  Card(
+    name: "Scan",
+    tags: [Buff],
+    cost: 0.4,
+    value: 1.6,
+    target: card.Opportunity(
+      opening: card.NoneOf([Shield]),
+      open: exploit(),
+      closed: Some(calibrate()),
+    ),
+    traits: [],
+  )
+}
+
+/// Scan's open effect: every attack on your table, by Scan's value.
+pub fn exploit() -> Card {
+  buff("Exploit", [], 0.0, 0.0, All([Attack]))
+}
+
+/// What Scan does with no opening.
+pub fn calibrate() -> Card {
+  buff("Calibrate", [], 0.0, 0.7, One([Attack]))
 }
 
 // RANGE (Cannon, Machine gun, Missile rack) -----------------------------------

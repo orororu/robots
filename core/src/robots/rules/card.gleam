@@ -10,6 +10,7 @@
 //// repaired between matches (`robot.repair`).
 
 import gleam/list
+import gleam/option.{type Option}
 import gleam/string
 
 pub type Tag {
@@ -26,6 +27,9 @@ pub type Tag {
   /// Drones are not attacks: shields and attack buffs don't affect them.
   Drone
   Fire
+  /// A defence card from a defence part (a shield, a cloak, Smoke): not
+  /// armor's Block or a chassis' Dodge. Added by `part.new`.
+  Shield
 }
 
 /// What a card affects.
@@ -56,6 +60,26 @@ pub type Target {
   /// card's cost. Clutter goes first (cards that do nothing or hurt you),
   /// otherwise the cheapest card.
   Scrap
+  /// Read the opponent's table and ready `strike` in the played card's
+  /// slot, worth this card's value as many times as the `opening` gives
+  /// (see `Opening`). The strike is played once. With no opening the slot
+  /// refills as usual.
+  Ready(strike: Card, opening: Opening)
+  /// Read the opponent's table: with an `opening`, `open`'s effect happens
+  /// at this card's value (times the openings); without one, `closed`'s
+  /// effect at its own value, if there is one.
+  Opportunity(opening: Opening, open: Card, closed: Option(Card))
+}
+
+/// What a `Ready` card looks for on the opponent's table.
+pub type Opening {
+  /// Each card with all these tags: the strike is worth the value once per
+  /// card (En garde: each melee attack).
+  Each(matching: List(Tag))
+  /// No working card (value above 0) with all these tags: the strike is
+  /// worth the value once (Scan: no defence up; a shield worn to 0 doesn't
+  /// count).
+  NoneOf(matching: List(Tag))
 }
 
 /// Which table cards are affected.
@@ -152,6 +176,7 @@ pub fn tag_name(tag: Tag) -> String {
     Explosive -> "explosive"
     Drone -> "drone"
     Fire -> "fire"
+    Shield -> "shield"
   }
 }
 

@@ -849,3 +849,91 @@ pub fn scrap_fires_clutter_first_and_adds_its_cost_test() {
 fn with_deck(g: Game, deck: List(Card)) -> Game {
   Game(..g, p1: Combatant(..g.p1, deck:))
 }
+
+pub fn en_garde_readies_a_riposte_per_melee_attack_test() {
+  let parry = Slot(cards.parry(), 0.86, 0)
+  let g =
+    arena([], [])
+    |> with_tables([slot(cards.en_garde())], [
+      slot(punch()),
+      Slot(laser(), 1.0, 0),
+      parry,
+      slot(punch()),
+    ])
+  let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
+  // Two melee attacks (the Punches; the Parry doesn't count): 2 × 0.4.
+  let assert [ready] = g.p1.table
+  assert ready.card.name == "Riposte"
+  assert float.loosely_equals(ready.value, 0.8, 0.0001)
+  assert card.has_trait(ready.card, card.Once)
+  assert list.any(g.log, fn(e) {
+    case e {
+      game.Readied(side: P1, card: c) -> c.name == "Riposte"
+      _ -> False
+    }
+  })
+  // Their cards stay, and the strike hits for its value.
+  assert list.length(g.p2.table) == 4
+  let hp = g.p2.robot.hp
+  let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
+  assert float.loosely_equals(g.p2.robot.hp, hp -. 0.8, 0.0001)
+  // Played once: it doesn't go to the discard pile.
+  assert !list.any(g.p1.discard, fn(c) { c.name == "Riposte" })
+}
+
+pub fn en_garde_against_no_melee_attack_refills_test() {
+  // A parry is melee, but no attack.
+  let g =
+    arena([], [])
+    |> with_tables([slot(cards.en_garde())], [
+      Slot(laser(), 1.0, 0),
+      slot(cards.parry()),
+    ])
+    |> with_deck([jump()])
+  let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
+  assert list.map(g.p1.table, fn(s) { s.card.name }) == ["Jump"]
+}
+
+/// A Buckler's first card: a parry, tagged a shield by its part.
+fn shield() -> Card {
+  let assert [parry, ..] = components.buckler().cards
+  parry
+}
+
+pub fn defence_parts_bring_shields_test() {
+  assert card.has(shield(), card.Shield)
+  // Armor's Block is a defence, but no shield.
+  let assert [block] = components.plating().cards
+  assert card.has(block, Defence)
+  assert !card.has(block, card.Shield)
+}
+
+pub fn scan_with_no_shield_up_powers_up_every_attack_test() {
+  // A shield worn to 0 and armor's Block don't close the opening.
+  let assert [block] = components.plating().cards
+  let g =
+    arena([], [])
+    |> with_tables([slot(cards.scan()), slot(punch()), slot(laser())], [
+      Slot(shield(), 0.0, 0),
+      slot(block),
+    ])
+    |> with_deck([jump()])
+  let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
+  let assert [_, punch_slot, laser_slot] = g.p1.table
+  let up = cards.scan().value
+  assert float.loosely_equals(punch_slot.value, punch().value +. up, 0.0001)
+  assert float.loosely_equals(laser_slot.value, laser().value +. up, 0.0001)
+}
+
+pub fn scan_against_a_shield_calibrates_test() {
+  // A working shield: no opening. Scan raises one attack a little.
+  let g =
+    arena([], [])
+    |> with_tables([slot(cards.scan()), slot(punch())], [slot(shield())])
+    |> with_deck([jump()])
+  let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
+  let assert [refilled, raised] = g.p1.table
+  assert refilled.card.name == "Jump"
+  let boost = cards.calibrate().value
+  assert float.loosely_equals(raised.value, punch().value +. boost, 0.0001)
+}

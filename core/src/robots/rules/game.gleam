@@ -14,6 +14,7 @@
 import gleam/float
 import gleam/int
 import gleam/list
+import gleam/option.{None, Some}
 import gleam/result
 import robots/construction/robot.{type Robot}
 import robots/rules/amount
@@ -98,6 +99,8 @@ pub type Event {
   Scrapped(side: Side, card: Card)
   /// A card of `side`'s copied the opponent's `card` onto their table.
   Copied(side: Side, card: Card)
+  /// A Ready card of `side`'s readied `card` (the strike) on their table.
+  Readied(side: Side, card: Card)
   Destroyed(side: Side)
   /// `side`'s next robot entered the battle after the last was destroyed.
   Entered(side: Side, robot: Robot)
@@ -247,6 +250,14 @@ fn play(
         Ok(copy) -> place(game, copy)
         Error(Nil) -> refill(combatant_of(game, side), index, game.seed, now)
       }
+    // And a readied strike.
+    card.Ready(strike:, opening:) ->
+      case
+        ready_of(played, strike, opening, combatant_of(game, other(side)).table)
+      {
+        Ok(ready) -> place(game, ready)
+        Error(Nil) -> refill(combatant_of(game, side), index, game.seed, now)
+      }
     _ -> refill(combatant_of(game, side), index, game.seed, now)
   }
   Game(..game, seed:)
@@ -256,6 +267,18 @@ fn play(
       card.Copy(scope) ->
         case copy_of(combatant_of(game, other(side)).table, scope) {
           Ok(copy) -> log(game, Copied(side, copy))
+          Error(Nil) -> game
+        }
+      card.Ready(strike:, opening:) ->
+        case
+          ready_of(
+            played,
+            strike,
+            opening,
+            combatant_of(game, other(side)).table,
+          )
+        {
+          Ok(ready) -> log(game, Readied(side, ready))
           Error(Nil) -> game
         }
       _ -> game
@@ -349,6 +372,61 @@ fn copy_of(table: List(Slot), scope: card.Scope) -> Result(Card, Nil) {
     card.Once,
     ..list.filter(s.card.traits, fn(t) { t != card.Once })
   ])
+}
+
+/// How many times over the opponent's `table` gives a Ready card its
+/// opening: once per matching card (`Each`), or once if none match
+/// (`NoneOf`). 0: no opening.
+pub fn openings(table: List(Slot), opening: card.Opening) -> Int {
+  case opening {
+    card.Each(tags) -> list.count(table, fn(s) { card.matches(s.card, tags) })
+    card.NoneOf(tags) ->
+      case
+        list.any(table, fn(s) { s.value >. 0.0 && card.matches(s.card, tags) })
+      {
+        True -> 0
+        False -> 1
+      }
+  }
+}
+
+/// What an Opportunity card does against the opponent's `table`: its open
+/// effect at the played value times the openings, or its closed one at its
+/// own value. None: closed, with nothing to do instead.
+pub fn opportunity(played: Slot, table: List(Slot)) -> Result(Slot, Nil) {
+  case played.card.target {
+    card.Opportunity(opening:, open:, closed:) ->
+      case openings(table, opening), closed {
+        0, Some(instead) -> Ok(table.slot(instead))
+        0, None -> Error(Nil)
+        n, _ -> {
+          let value = played.value *. int.to_float(n)
+          Ok(table.slot(card.Card(..open, value:)))
+        }
+      }
+    _ -> Error(Nil)
+  }
+}
+
+/// The strike a Ready card puts on its owner's table: the played card's
+/// value times the openings on the opponent's `table`, played once. None
+/// without an opening.
+pub fn ready_of(
+  played: Slot,
+  strike: Card,
+  opening: card.Opening,
+  table: List(Slot),
+) -> Result(Card, Nil) {
+  case openings(table, opening) {
+    0 -> Error(Nil)
+    n ->
+      Ok(
+        card.Card(..strike, value: played.value *. int.to_float(n), traits: [
+          card.Once,
+          ..list.filter(strike.traits, fn(t) { t != card.Once })
+        ]),
+      )
+  }
 }
 
 /// Which card of its own table a Scrap card fires: clutter first (cards
@@ -531,6 +609,35 @@ pub fn aims(game: Game, side: Side, index: Int, now: Int) -> List(Aim) {
             Ok(i) -> [AimCards(other(side), [i], True)]
             Error(Nil) -> []
           }
+        // The cards it answers.
+        // The cards it answers, or the robot it will strike.
+        card.Ready(opening: card.Each(tags), ..) ->
+          case
+            list.index_map(foe.table, fn(s, i) { #(i, s) })
+            |> list.filter(fn(pair) { card.matches({ pair.1 }.card, tags) })
+            |> list.map(fn(pair) { pair.0 })
+          {
+            [] -> []
+            slots -> [AimCards(other(side), slots, True)]
+          }
+        card.Ready(opening:, ..) ->
+          case openings(foe.table, opening) {
+            0 -> []
+            _ -> [AimRobot(other(side))]
+          }
+        // The own cards the open (or closed) effect would raise.
+        card.Opportunity(..) ->
+          case opportunity(played, foe.table) {
+            Ok(Slot(card: card.Card(target: card.Self(scope), ..), value:, ..)) ->
+              cards(
+                side,
+                own_slots(
+                  table.candidates(rest, scope, fn(s: Slot) { s.value +. value }),
+                ),
+                scope,
+              )
+            _ -> []
+          }
         // The robot (or its drones), and the card it fires.
         card.Scrap ->
           case scrap_target(rest) {
@@ -581,6 +688,17 @@ fn resolve(
     card.Copy(scope) ->
       case copy_target(combatant_of(game, other(side)).table, scope) {
         Ok(_) -> #(game, 1, 0.0)
+        Error(Nil) -> #(game, 0, 0.0)
+      }
+    // The strike is placed in the card's slot (see `play`).
+    card.Ready(opening:, ..) ->
+      case openings(combatant_of(game, other(side)).table, opening) {
+        0 -> #(game, 0, 0.0)
+        _ -> #(game, 1, 0.0)
+      }
+    card.Opportunity(..) ->
+      case opportunity(played, combatant_of(game, other(side)).table) {
+        Ok(slot) -> resolve(game, side, Slot(..slot, since: now), now)
         Error(Nil) -> #(game, 0, 0.0)
       }
     card.Scrap -> scrap(game, side, value, now)

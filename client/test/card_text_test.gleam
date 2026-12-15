@@ -1,0 +1,36 @@
+//// What a card says it does, for cards whose effect isn't a plain number.
+
+import gleam/option.{None}
+import gleam/string
+import lustre/element
+import robots/content/cards
+import robots/rules/card.{type Card}
+import robots/rules/scale
+import robots_client/common/card_view
+
+fn page(c: Card) -> String {
+  element.to_string(card_view.view(
+    scale.default(),
+    c,
+    current: c.value,
+    key: None,
+    dim: False,
+    on_click: None,
+    table: None,
+  ))
+}
+
+pub fn en_garde_says_what_it_readies_test() {
+  let page = page(cards.en_garde())
+  assert string.contains(page, "4 per foe melee attack")
+  assert string.contains(page, "readies a riposte, played once")
+}
+
+pub fn scan_says_when_it_strikes_test() {
+  let page = page(cards.scan())
+  assert string.contains(page, "16 if no foe shield card up")
+  assert string.contains(
+    page,
+    "raises all own attacks; else raises one own attack by 7",
+  )
+}
