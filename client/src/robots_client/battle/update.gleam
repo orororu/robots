@@ -175,7 +175,7 @@ fn finish(
       }),
       lost: list.zip(b.order, outcome.hp_left)
         |> list.filter_map(fn(pair) {
-          case pair.1 >. 0.0, list.drop(run.robots, pair.0) {
+          case pair.1 > 0, list.drop(run.robots, pair.0) {
             False, [bot, ..] ->
               Ok(#(
                 bot.name,

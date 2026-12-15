@@ -46,7 +46,7 @@ pub type Meter {
 pub type Slot {
   Slot(
     card: Card,
-    current: Float,
+    current: Int,
     /// "A", "B"... for the foe's cards, "1", "2"... (its key) for yours.
     label: String,
     affordable: Bool,
@@ -98,8 +98,8 @@ fn fighter(
     name: bot.name,
     chassis: bot.chassis,
     hp: Meter(
-      value: bot.hp,
-      max: bot.max_hp,
+      value: int.to_float(bot.hp),
+      max: int.to_float(bot.max_hp),
       shown: scale.value(s, bot.hp),
       shown_max: scale.value(s, bot.max_hp),
     ),
@@ -107,7 +107,7 @@ fn fighter(
       value: available,
       max: c.energy.cap,
       shown: scale.energy(s, available),
-      shown_max: scale.cost(s, c.energy.cap),
+      shown_max: scale.energy(s, c.energy.cap),
     ),
     deck: list.length(c.deck),
     discard: list.length(c.discard),
@@ -124,7 +124,7 @@ fn fighter(
         // A pack card shows what it'd hit for now, partners counted.
         current: game.played_value(slot, others),
         label: label(index),
-        affordable: amount.at_least(available, slot.card.cost),
+        affordable: amount.affords(available, slot.card.cost),
         table: OnTable(charge: charge(c, now), targeted: targeted(aims)),
         aims:,
       )

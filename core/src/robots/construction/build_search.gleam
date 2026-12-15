@@ -43,7 +43,7 @@ pub fn all(
     components
     |> list.filter(fn(c) { c.kind == Battery && c.cards == [] })
     |> list.sort(fn(a, b) {
-      float.compare(part.energy_cap(a), part.energy_cap(b))
+      int.compare(part.energy_cap(a), part.energy_cap(b))
     })
   let armors =
     components
@@ -66,12 +66,12 @@ fn complete(
   let most_expensive =
     picks
     |> list.flat_map(part.cards)
-    |> list.fold(0.0, fn(m, c) { float.max(m, c.cost) })
-  let own_cap = picks |> list.map(part.energy_cap) |> float.sum
-  use core <- result_try(case own_cap >=. most_expensive && own_cap >. 0.0 {
+    |> list.fold(0, fn(m, c) { int.max(m, c.cost) })
+  let own_cap = picks |> list.map(part.energy_cap) |> int.sum
+  use core <- result_try(case own_cap >= most_expensive && own_cap > 0 {
     True -> Ok(picks)
     False ->
-      list.find(batteries, fn(b) { part.energy_cap(b) >=. most_expensive })
+      list.find(batteries, fn(b) { part.energy_cap(b) >= most_expensive })
       |> result.map(fn(battery) { list.append(picks, [battery]) })
   })
   let spare = chassis.capacity -. part.total_weight(core)
@@ -156,7 +156,7 @@ pub fn deck_size(build: Build) -> Int {
 
 pub fn average_cost(build: Build) -> Float {
   let deck = robot.deck(build.robot)
-  list.fold(deck, 0.0, fn(t, c: card.Card) { t +. c.cost })
+  int.to_float(list.fold(deck, 0, fn(t, c: card.Card) { t + c.cost }))
   /. int.to_float(list.length(deck))
 }
 

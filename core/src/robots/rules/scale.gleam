@@ -1,28 +1,30 @@
-//// Display scale: turns relative amounts into the numbers players see.
-//// With cost scale 10, a card costing 1.2 shows as 12. Changing the scale
-//// changes nothing about balance.
+//// Display scale: turns amounts into the numbers players see. Amounts are
+//// already whole points, so at the default scale (1) they show as they are.
+//// Changing the scale changes nothing about balance.
 ////
 //// Energy is shown on the cost scale; HP and card values on the value scale.
 
 import gleam/float
+import gleam/int
 
 pub type Scale {
-  Scale(cost: Float, value: Float)
+  Scale(cost: Int, value: Int)
 }
 
 pub fn default() -> Scale {
-  Scale(cost: 10.0, value: 10.0)
+  Scale(cost: 1, value: 1)
 }
 
-pub fn cost(scale: Scale, amount: Float) -> Int {
-  float.round(amount *. scale.cost)
+pub fn cost(scale: Scale, amount: Int) -> Int {
+  amount * scale.cost
 }
 
-pub fn value(scale: Scale, amount: Float) -> Int {
-  float.round(amount *. scale.value)
+pub fn value(scale: Scale, amount: Int) -> Int {
+  amount * scale.value
 }
 
-/// Rounded *down*, so a bar never claims energy you can't spend yet.
+/// Energy flows: rounded *down*, so a bar never claims energy you can't
+/// spend yet.
 pub fn energy(scale: Scale, amount: Float) -> Int {
-  float.truncate(amount *. scale.cost +. 0.000001)
+  float.truncate(amount *. int.to_float(scale.cost) +. 0.000001)
 }

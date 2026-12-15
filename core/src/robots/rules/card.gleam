@@ -1,5 +1,5 @@
-//// Cards. Costs and values are *relative*: 1.0 is the base amount. How big
-//// they look to players is decided by `robots/rules/scale`, never here.
+//// Cards. Costs and values are whole points, the numbers players see: a
+//// Laser costs 10 and hits for 10. Integers, so nothing ever rounds.
 ////
 //// What a card does is decided by its `target` alone: damage the opponent's
 //// HP, lower the opponent's table cards (weaken), raise your own (buff), or
@@ -98,8 +98,8 @@ pub type Card {
   Card(
     name: String,
     tags: List(Tag),
-    cost: Float,
-    value: Float,
+    cost: Int,
+    value: Int,
     target: Target,
     /// Special rules, usually none.
     traits: List(Trait),
@@ -114,18 +114,19 @@ pub type Trait {
   Once
   /// The card's value grows by `per_second` while it waits on the table, up
   /// to `cap` (drones).
-  Grows(per_second: Float, cap: Float)
+  /// `per_second` is in points (1.1 = a point every 0.9 s).
+  Grows(per_second: Float, cap: Int)
   /// Played, it's worth `bonus` more for each other card on its owner's
   /// table that has all the `matching` tags (guns firing together).
-  Pack(matching: List(Tag), bonus: Float)
+  Pack(matching: List(Tag), bonus: Int)
   /// A step of a combo: after its own effect, it raises every card on its
   /// owner's table that is the next step (`step + 1`) of the same `chain`,
   /// by `bonus`.
-  Chain(chain: String, step: Int, bonus: Float)
+  Chain(chain: String, step: Int, bonus: Int)
 }
 
 /// A drone's growth, if the card has any.
-pub fn growth(card: Card) -> Result(#(Float, Float), Nil) {
+pub fn growth(card: Card) -> Result(#(Float, Int), Nil) {
   list.find_map(card.traits, fn(t) {
     case t {
       Grows(per_second:, cap:) -> Ok(#(per_second, cap))
@@ -135,7 +136,7 @@ pub fn growth(card: Card) -> Result(#(Float, Float), Nil) {
 }
 
 /// A pack card's tags and bonus per partner, if it is one.
-pub fn pack(card: Card) -> Result(#(List(Tag), Float), Nil) {
+pub fn pack(card: Card) -> Result(#(List(Tag), Int), Nil) {
   list.find_map(card.traits, fn(t) {
     case t {
       Pack(matching:, bonus:) -> Ok(#(matching, bonus))
@@ -145,7 +146,7 @@ pub fn pack(card: Card) -> Result(#(List(Tag), Float), Nil) {
 }
 
 /// A combo card's chain, step and bonus for the next step, if it is one.
-pub fn chain(card: Card) -> Result(#(String, Int, Float), Nil) {
+pub fn chain(card: Card) -> Result(#(String, Int, Int), Nil) {
   list.find_map(card.traits, fn(t) {
     case t {
       Chain(chain:, step:, bonus:) -> Ok(#(chain, step, bonus))

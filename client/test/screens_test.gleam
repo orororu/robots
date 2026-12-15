@@ -30,9 +30,9 @@ pub fn report() -> battle.Report {
   Report(
     won: True,
     enemy: "Broken welder",
-    enemy_hp: 0.0,
-    enemy_max_hp: 60.0,
-    robots: [#("Tinker", 70.0, 50.0, 70.0)],
+    enemy_hp: 0,
+    enemy_max_hp: 60,
+    robots: [#("Tinker", 70, 50, 70)],
     lost: [],
     seconds: 40,
     reward: state.Reward(money: 20, parts: [], chassis: None, blueprint: None),

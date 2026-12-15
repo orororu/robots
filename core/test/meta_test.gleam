@@ -218,7 +218,7 @@ pub fn blueprints_come_in_different_qualities_test() {
   assert list.any(parts, fn(p) { p.attributes != [] })
   assert list.any(parts, fn(p) { p.attributes == [] && p.modifiers == [] })
   // New, whatever the loot was.
-  assert list.all(parts, fn(p) { p.wear == 0.0 })
+  assert list.all(parts, fn(p) { p.wear == 0 })
 }
 
 pub fn strong_enemies_sometimes_drop_a_blueprint_test() {

@@ -70,7 +70,7 @@ fn role_name(role: Role) -> String {
 pub fn view(
   s: Scale,
   c: Card,
-  current current: Float,
+  current current: Int,
   key key: Option(String),
   dim dim: Bool,
   on_click on_click: Option(msg),
@@ -135,7 +135,7 @@ pub fn view(
 pub fn mini(
   s: Scale,
   c: Card,
-  current current: Float,
+  current current: Int,
   key key: String,
   dim dim: Bool,
   on_click on_click: Option(msg),
@@ -171,7 +171,7 @@ pub fn mini(
 
 /// The value now, with the printed one if it differs: "9 (8)"; or what the
 /// card does if it has no value.
-fn value_line(s: Scale, c: Card, current: Float) -> String {
+fn value_line(s: Scale, c: Card, current: Int) -> String {
   let shown = scale.value(s, current)
   let printed = scale.value(s, c.value)
   case c.target {
@@ -219,8 +219,9 @@ fn events(on_click: Option(msg)) -> List(attribute.Attribute(msg)) {
 
 /// A bar filling toward the card's cost, and how long until it's full; or,
 /// if the card would hit nothing now, NO TARGET over an empty bar.
-fn charge_bar(cost: Float, table: OnTable) -> Element(msg) {
+fn charge_bar(cost: Int, table: OnTable) -> Element(msg) {
   let ch = table.charge
+  let cost = int.to_float(cost)
   let fraction = case cost >. 0.0 {
     True -> float.min(1.0, ch.available /. cost)
     False -> 1.0
@@ -365,7 +366,7 @@ pub fn synergy_text(s: Scale, c: Card) -> List(String) {
     Error(Nil) -> []
   }
   let chain = case card.chain(c) {
-    Ok(#(_, step, bonus)) if bonus >. 0.0 -> [
+    Ok(#(_, step, bonus)) if bonus > 0 -> [
       "combo "
       <> int.to_string(step)
       <> " · next step +"

@@ -10,7 +10,6 @@
 //// - When every attribute is at its top tier, there's nothing to upgrade.
 
 import gleam/bool
-import gleam/float
 import gleam/int
 import gleam/list
 import gleam/option.{type Option}
@@ -231,7 +230,7 @@ pub fn fuse(keep: Component, melt: Component) -> Result(Component, Nil) {
     })
     |> result.values
   Ok(part.with(
-    Component(..keep, attributes:, wear: float.min(keep.wear, melt.wear)),
+    Component(..keep, attributes:, wear: int.min(keep.wear, melt.wear)),
     part.overclocked(),
   ))
 }

@@ -29,7 +29,7 @@ pub fn once_cards_are_rated_above_their_role_test() {
   let assert Ok(missile) = missile
   assert card.has_trait(missile, card.Once)
   assert efficiency.goal(missile)
-    == efficiency.goal_for(efficiency.Damage, missile.cost)
+    == efficiency.goal_for(efficiency.Damage, efficiency.relative(missile.cost))
     *. efficiency.once_bonus
 }
 

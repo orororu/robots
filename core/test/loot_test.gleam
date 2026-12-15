@@ -37,7 +37,7 @@ pub fn modifiers_raise_and_wear_lowers_the_price_test() {
   let plating = components.plating()
   assert price.of(part.with(plating, part.light())) > price.of(plating)
   assert price.of(part.with(plating, part.overclocked())) > price.of(plating)
-  assert price.of(Component(..plating, wear: 1.0)) < price.of(plating)
+  assert price.of(Component(..plating, wear: 10)) < price.of(plating)
 }
 
 pub fn heavier_parts_cost_less_for_the_same_cards_test() {
@@ -85,7 +85,7 @@ pub fn bigger_chassis_cost_more_test() {
   let frame = components.frame()
   assert price.of_chassis(builder.Chassis(..frame, capacity: 16.0))
     > price.of_chassis(frame)
-  assert price.of_chassis(builder.Chassis(..frame, wear: 3.0))
+  assert price.of_chassis(builder.Chassis(..frame, wear: 30))
     < price.of_chassis(frame)
 }
 

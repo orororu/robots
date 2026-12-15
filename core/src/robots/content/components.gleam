@@ -515,25 +515,25 @@ pub fn gyroscope() -> Component {
 // BATTERIES (energy storage, some with buffs) -------------------------------------------------
 
 pub fn cell() -> Component {
-  part.battery("Cell", 1.0, 1.6, [])
+  part.battery("Cell", 1.0, 16, [])
 }
 
 pub fn battery() -> Component {
-  part.battery("Battery", 2.0, 2.5, [])
+  part.battery("Battery", 2.0, 25, [])
 }
 
 pub fn big_battery() -> Component {
-  part.battery("Big battery", 4.0, 4.0, [])
+  part.battery("Big battery", 4.0, 40, [])
 }
 
 /// Energy batteries: store as much as a Battery, and raise energy attacks
 /// (Laser, Drone). A little heavier for their cards.
 pub fn plasma_cell() -> Component {
-  part.battery("Plasma cell", 1.5, 2.5, [cards.quick_charge(), cards.charge()])
+  part.battery("Plasma cell", 1.5, 25, [cards.quick_charge(), cards.charge()])
 }
 
 pub fn big_plasma_cell() -> Component {
-  part.battery("Big plasma cell", 3.0, 4.0, [
+  part.battery("Big plasma cell", 3.0, 40, [
     cards.quick_charge(),
     cards.charge(),
     cards.charge(),
@@ -546,7 +546,7 @@ pub fn big_plasma_cell() -> Component {
 /// Meltdowns that take a table slot until played, and hurt your own robot
 /// when they are.
 pub fn unstable_reactor() -> Component {
-  part.battery("Unstable reactor", 2.5, 5.0, [
+  part.battery("Unstable reactor", 2.5, 50, [
     cards.overload(),
     cards.overload(),
     cards.reactor_surge(),
@@ -557,11 +557,11 @@ pub fn unstable_reactor() -> Component {
 
 /// Melee batteries: raise melee attacks.
 pub fn servo_pack() -> Component {
-  part.battery("Servo pack", 1.5, 2.5, [cards.quick_torque(), cards.torque()])
+  part.battery("Servo pack", 1.5, 25, [cards.quick_torque(), cards.torque()])
 }
 
 pub fn big_servo_pack() -> Component {
-  part.battery("Big servo pack", 3.0, 4.0, [
+  part.battery("Big servo pack", 3.0, 40, [
     cards.quick_torque(),
     cards.torque(),
     cards.torque(),
@@ -576,11 +576,11 @@ pub fn big_servo_pack() -> Component {
 // armor per weight.
 
 pub fn plating() -> Component {
-  part.armor("Plating", 2.0, 2.0, [cards.block()])
+  part.armor("Plating", 2.0, 20, [cards.block()])
 }
 
 pub fn heavy_plating() -> Component {
-  part.armor("Heavy plating", 4.0, 4.0, [cards.block(), cards.block()])
+  part.armor("Heavy plating", 4.0, 40, [cards.block(), cards.block()])
 }
 
 // CHASSIS ---------------------------------------------------------------------
@@ -592,11 +592,11 @@ pub fn heavy_plating() -> Component {
 pub fn frame() -> Chassis {
   Chassis(
     "Frame",
-    hp: 3.0,
+    hp: 30,
     capacity: 12.0,
     weapon_mounts: [4.0, 4.0],
     cards: [cards.sidestep(), cards.kick()],
-    wear: 0.0,
+    wear: 0,
     mounts_take: AnyWeapon,
   )
 }
@@ -605,11 +605,11 @@ pub fn frame() -> Chassis {
 pub fn brute() -> Chassis {
   Chassis(
     "Brute",
-    hp: 2.0,
+    hp: 20,
     capacity: 12.0,
     weapon_mounts: [4.0, 2.0],
     cards: [cards.ram(), cards.ram()],
-    wear: 0.0,
+    wear: 0,
     mounts_take: AnyWeapon,
   )
 }
@@ -618,11 +618,11 @@ pub fn brute() -> Chassis {
 pub fn tank() -> Chassis {
   Chassis(
     "Tank",
-    hp: 3.0,
+    hp: 30,
     capacity: 16.0,
     weapon_mounts: [8.0],
     cards: [cards.brace()],
-    wear: 0.0,
+    wear: 0,
     mounts_take: AnyWeapon,
   )
 }
@@ -631,11 +631,11 @@ pub fn tank() -> Chassis {
 pub fn scout() -> Chassis {
   Chassis(
     "Scout",
-    hp: 2.5,
+    hp: 25,
     capacity: 12.0,
     weapon_mounts: [2.0, 2.0, 2.0, 2.0],
     cards: [cards.jump(), cards.jump(), cards.dodge(), cards.dodge()],
-    wear: 0.0,
+    wear: 0,
     mounts_take: AnyWeapon,
   )
 }
@@ -646,7 +646,7 @@ pub fn scout() -> Chassis {
 pub fn mosquito() -> Chassis {
   Chassis(
     "Mosquito",
-    hp: 1.5,
+    hp: 15,
     capacity: 7.0,
     weapon_mounts: [2.0],
     cards: [
@@ -657,7 +657,7 @@ pub fn mosquito() -> Chassis {
       cards.dodge(),
       cards.dodge(),
     ],
-    wear: 0.0,
+    wear: 0,
     mounts_take: AnyWeapon,
   )
 }
@@ -668,11 +668,11 @@ pub fn mosquito() -> Chassis {
 pub fn juggernaut() -> Chassis {
   Chassis(
     "Juggernaut",
-    hp: 4.5,
+    hp: 45,
     capacity: 20.0,
     weapon_mounts: [10.0],
     cards: [cards.dead_weight(), cards.dead_weight(), cards.stagger()],
-    wear: 0.0,
+    wear: 0,
     mounts_take: AnyWeapon,
   )
 }
@@ -682,11 +682,11 @@ pub fn juggernaut() -> Chassis {
 pub fn carrier() -> Chassis {
   Chassis(
     "Carrier",
-    hp: 2.5,
+    hp: 25,
     capacity: 12.0,
     weapon_mounts: [3.0, 3.0],
     cards: [cards.launch_drone(), cards.launch_drone(), cards.brace()],
-    wear: 0.0,
+    wear: 0,
     mounts_take: DroneBaysOnly,
   )
 }

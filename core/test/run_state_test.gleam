@@ -41,7 +41,7 @@ fn at(run: Run, event: fn(map.Event) -> Bool) -> Run {
   Run(..run, at: Some(node.id), phase:)
 }
 
-fn tinker_hp() -> Float {
+fn tinker_hp() -> Int {
   starters.tinker().hp
 }
 
@@ -78,7 +78,7 @@ pub fn a_win_wears_the_robot_and_pays_out_test() {
   let run = at_first_battle()
   let assert Some(node_id) = run.at
   let assert Ok(#(after, reward)) =
-    state.finish(run, [0], Outcome(won: True, hp_left: [tinker_hp() -. 6.0]))
+    state.finish(run, [0], Outcome(won: True, hp_left: [tinker_hp() - 60]))
   assert after.phase == state.Choosing
   assert reward.money == state.money_normal
   assert after.money == state.money_normal
@@ -88,7 +88,7 @@ pub fn a_win_wears_the_robot_and_pays_out_test() {
   // A plating broke and the Frame took the rest.
   let assert [tinker] = after.robots
   assert list.any(tinker.parts, wear.is_broken)
-  assert tinker.chassis.wear >. 1.0
+  assert tinker.chassis.wear > 10
   // The next choices follow from the battle's node.
   let assert Ok(node) = map.node(after.map, node_id)
   assert state.choices(after) == map.next(after.map, node)
@@ -97,7 +97,7 @@ pub fn a_win_wears_the_robot_and_pays_out_test() {
 pub fn a_loss_ends_the_run_test() {
   let run = at_first_battle()
   let assert Ok(#(after, reward)) =
-    state.finish(run, [0], Outcome(won: False, hp_left: [0.0]))
+    state.finish(run, [0], Outcome(won: False, hp_left: [0]))
   assert after.phase == state.Over
   assert after.robots == []
   assert reward.money == 0
@@ -108,7 +108,7 @@ pub fn destroyed_robots_are_lost_but_the_team_can_still_win_test() {
   let run = with_scrapper(at_first_battle())
   // The Scrapper fights first and is destroyed; the Tinker wins.
   let assert Ok(#(after, _)) =
-    state.finish(run, [1, 0], Outcome(won: True, hp_left: [0.0, tinker_hp()]))
+    state.finish(run, [1, 0], Outcome(won: True, hp_left: [0, tinker_hp()]))
   assert list.map(after.robots, fn(b) { b.name }) == ["Tinker"]
   assert after.phase == state.Choosing
 }
@@ -135,7 +135,7 @@ pub fn beating_the_boss_opens_the_next_level_test() {
 pub fn the_repair_shop_restores_wear_for_money_test() {
   let run = at(state.new(1), fn(e) { e == map.RepairShop })
   let assert [tinker] = run.robots
-  let #(chassis, parts) = wear.assign(tinker.chassis, tinker.parts, 2.0)
+  let #(chassis, parts) = wear.assign(tinker.chassis, tinker.parts, 20)
   let worn = state.Bot(..tinker, chassis:, parts:)
   let run = Run(..run, robots: [worn])
   // 2 HP of wear at 20 scrap per HP.
@@ -156,7 +156,7 @@ pub fn the_repair_shop_can_fix_one_part_at_a_time_test() {
   let run = at(state.new(1), fn(e) { e == map.RepairShop })
   let assert [tinker] = run.robots
   // 4.5 HP: both Platings (2 each) break, 0.5 reaches the Frame.
-  let #(chassis, parts) = wear.assign(tinker.chassis, tinker.parts, 4.5)
+  let #(chassis, parts) = wear.assign(tinker.chassis, tinker.parts, 45)
   let run =
     Run(..run, money: 45, robots: [state.Bot(..tinker, chassis:, parts:)])
   assert state.repair_one_price(run, state.RepairChassis(0)) == Ok(10)
@@ -169,7 +169,7 @@ pub fn the_repair_shop_can_fix_one_part_at_a_time_test() {
   let assert [_, _, _, fixed, still_broken] = bot.parts
   assert !wear.is_broken(fixed)
   assert wear.is_broken(still_broken)
-  assert bot.chassis.wear == 0.5
+  assert bot.chassis.wear == 5
   assert state.repair_one(run, state.RepairChassis(0))
     == Error(state.NotEnoughMoney(10, 5))
   // A broken plate taken off can be repaired among the spares.
@@ -235,7 +235,7 @@ pub fn garage_changes_must_leave_a_legal_build_test() {
   // broken.
   let assert [tinker] = run.robots
   // 2 damage: the first Plating breaks, the second is worn.
-  let #(chassis, parts) = wear.assign(tinker.chassis, tinker.parts, 2.0)
+  let #(chassis, parts) = wear.assign(tinker.chassis, tinker.parts, 20)
   let run = Run(..run, robots: [state.Bot(..tinker, chassis:, parts:)])
   let assert Ok(fixed) = state.swap(run, 0, 3, 1)
   let assert [tinker] = fixed.robots
@@ -269,11 +269,11 @@ pub fn outcome_reads_the_finished_game_test() {
   case final.status {
     game.Won(game.P1) -> {
       assert outcome.won
-      assert list.any(outcome.hp_left, fn(hp) { hp >. 0.0 })
+      assert list.any(outcome.hp_left, fn(hp) { hp > 0 })
     }
     _ -> {
       assert !outcome.won
-      assert outcome.hp_left == [0.0, 0.0]
+      assert outcome.hp_left == [0, 0]
     }
   }
 }

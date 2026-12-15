@@ -14,6 +14,7 @@
 import gleam/float
 import gleam/int
 import gleam/list
+import robots/balance/efficiency
 import robots/construction/attribute
 import robots/construction/builder.{type Chassis}
 import robots/construction/part.{type Component}
@@ -35,9 +36,9 @@ pub const weight_step = 0.1
 pub fn of(component: Component) -> Int {
   let worth =
     parts_cards_worth(component)
-    +. part.remaining_hp(component)
+    +. relative(part.remaining_hp(component))
     *. hp_worth
-    +. part.energy_cap(component)
+    +. relative(part.energy_cap(component))
     *. cap_worth
   float.round(worth *. weight_factor(part.weight(component)) *. scrap)
 }
@@ -52,8 +53,13 @@ pub fn sell(component: Component) -> Int {
 
 /// What a repair shop charges to restore `hp` points of HP: what that HP
 /// is worth on a new plate.
-pub fn repair(hp: Float) -> Int {
-  float.round(hp *. hp_worth *. scrap)
+pub fn repair(hp: Int) -> Int {
+  float.round(relative(hp) *. hp_worth *. scrap)
+}
+
+/// Prices were set for amounts as multiples of the base (10 points).
+fn relative(points: Int) -> Float {
+  efficiency.relative(points)
 }
 
 fn parts_cards_worth(component: Component) -> Float {
@@ -92,7 +98,7 @@ pub fn of_chassis(chassis: Chassis) -> Int {
   let worth =
     chassis.capacity
     *. capacity_worth
-    +. builder.chassis_hp(chassis)
+    +. relative(builder.chassis_hp(chassis))
     *. hp_worth
     +. cards_worth(chassis.cards)
     *. chassis_card_rarity

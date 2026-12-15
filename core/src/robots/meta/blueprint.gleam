@@ -50,7 +50,7 @@ pub fn name(blueprint: Blueprint) -> String {
 
 /// The blueprint of a part as it is (worn plates come out new).
 pub fn of_part(p: Component) -> Blueprint {
-  PartBlueprint(Component(..p, wear: 0.0))
+  PartBlueprint(Component(..p, wear: 0))
 }
 
 /// The plain part with this name, as in `components.all`.

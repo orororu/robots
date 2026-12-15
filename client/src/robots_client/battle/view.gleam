@@ -58,7 +58,7 @@ pub fn view_report(r: Report, s: Scale) -> Screen(Msg) {
       <> " "
       <> hp(before)
       <> " → "
-      <> case after >. 0.0 {
+      <> case after > 0 {
         True -> hp(after) <> "/" <> hp(max)
         False -> "DESTROYED (lost with its parts)"
       }

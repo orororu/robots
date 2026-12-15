@@ -26,7 +26,7 @@ pub type Chassis {
   Chassis(
     name: String,
     /// Base HP; armor adds to it.
-    hp: Float,
+    hp: Int,
     /// Total weight it can carry.
     capacity: Float,
     /// One entry per weapon mount: the heaviest weapon it can hold.
@@ -36,7 +36,7 @@ pub type Chassis {
     /// decks made only of attacks.
     cards: List(Card),
     /// Damage the chassis has taken and kept during a run (0 when new).
-    wear: Float,
+    wear: Int,
     /// What its weapon mounts take.
     mounts_take: MountRule,
   )
@@ -63,8 +63,8 @@ pub fn takes(chassis: Chassis, weapon: Component) -> Bool {
 }
 
 /// The chassis' HP left after wear.
-pub fn chassis_hp(chassis: Chassis) -> Float {
-  float.max(0.0, chassis.hp -. chassis.wear)
+pub fn chassis_hp(chassis: Chassis) -> Int {
+  amount.subtract(chassis.hp, chassis.wear)
 }
 
 pub type BuildError {
@@ -83,7 +83,7 @@ pub type Warning {
   /// tags match none of the robot's own cards.
   DeadCard(card: String)
   /// A card that costs more energy than the batteries can hold.
-  Unaffordable(card: String, cost: Float, cap: Float)
+  Unaffordable(card: String, cost: Int, cap: Int)
   /// Fewer cards than `minimum_deck`: it plays, but the same few cards
   /// keep coming round.
   SmallDeck(cards: Int, minimum: Int)
@@ -143,18 +143,18 @@ pub fn fit(
 /// Max HP counts every part as new; the robot starts with what its worn
 /// parts have left.
 fn assemble(name: String, chassis: Chassis, parts: List(Component)) -> Robot {
-  let armor = parts |> list.map(part.hp) |> float.sum
-  let left = parts |> list.map(part.remaining_hp) |> float.sum
-  let energy_cap = parts |> list.map(part.energy_cap) |> float.sum
+  let armor = parts |> list.map(part.hp) |> int.sum
+  let left = parts |> list.map(part.remaining_hp) |> int.sum
+  let energy_cap = parts |> list.map(part.energy_cap) |> int.sum
   let bot =
     robot.new(
       name,
       chassis: chassis.name,
-      max_hp: chassis.hp +. armor,
+      max_hp: chassis.hp + armor,
       energy_cap:,
       components: [body(chassis), ..parts],
     )
-  robot.Robot(..bot, hp: chassis_hp(chassis) +. left)
+  robot.Robot(..bot, hp: chassis_hp(chassis) + left)
 }
 
 /// A card that damages its own robot. No build gets one now (small decks
@@ -170,9 +170,9 @@ pub fn malfunction() -> Card {
   )
 }
 
-pub const malfunction_cost = 1.0
+pub const malfunction_cost = 10
 
-pub const malfunction_damage = 0.2
+pub const malfunction_damage = 2
 
 /// How many cards a build's deck has: its chassis' and parts'.
 pub fn deck_size(chassis: Chassis, parts: List(Component)) -> Int {
@@ -281,7 +281,7 @@ fn card_warnings(bot: Robot) -> List(Warning) {
       }
     })
   list.flat_map(deck, fn(c) {
-    let unaffordable = case amount.at_least(bot.energy_cap, c.cost) {
+    let unaffordable = case bot.energy_cap >= c.cost {
       True -> []
       False -> [Unaffordable(card: c.name, cost: c.cost, cap: bot.energy_cap)]
     }

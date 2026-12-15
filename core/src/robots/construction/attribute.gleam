@@ -6,11 +6,11 @@
 //// name shows its two most impactful attributes ("Broken rapid machine gun").
 
 import gleam/float
+import gleam/int
 import gleam/list
 import robots/balance/efficiency
 import robots/rules/amount
 import robots/rules/card.{type Card, Burn, Card, Launch, NoEffect}
-import robots/rules/scale
 
 pub type Attribute {
   Attribute(name: String, effect: Effect)
@@ -119,40 +119,41 @@ pub fn applies_to(attribute: Attribute, c: Card) -> Bool {
   let value_matters = value_matters(c)
   let does_something = case attribute.effect {
     Scale(value:, cost:) ->
-      { value == 1.0 || value_matters } && { cost == 1.0 || c.cost >. 0.0 }
-    Resize(_) -> value_matters && c.cost >. 0.0
+      { value == 1.0 || value_matters } && { cost == 1.0 || c.cost > 0 }
+    Resize(_) -> value_matters && c.cost > 0
   }
   does_something && shows(c, apply(attribute, c))
 }
 
 fn shows(before: Card, after: Card) -> Bool {
-  let s = scale.default()
-  // As played: snapped to whole points.
-  let shown = fn(c: Card) {
-    #(scale.value(s, amount.snap(c.value)), scale.cost(s, amount.snap(c.cost)))
-  }
-  shown(before) != shown(after)
+  before.value != after.value || before.cost != after.cost
 }
 
 fn value_matters(c: Card) -> Bool {
   case c.target {
     Launch(_) | Burn(_) | NoEffect -> False
-    _ -> c.value >. 0.0
+    _ -> c.value > 0
   }
 }
 
 pub fn apply(attribute: Attribute, c: Card) -> Card {
   let changed = case attribute.effect {
     Scale(value:, cost:) ->
-      Card(..c, value: c.value *. value, cost: c.cost *. cost)
+      Card(
+        ..c,
+        value: amount.times(c.value, value),
+        cost: amount.times(c.cost, cost),
+      )
     Resize(cost: factor) -> {
-      let cost = c.cost *. factor
+      let cost = amount.times(c.cost, factor)
       let role = efficiency.role(c)
+      let new = efficiency.relative(cost)
+      let old = efficiency.relative(c.cost)
       let ratio =
-        efficiency.goal_for(role, cost)
-        *. cost
-        /. { efficiency.goal_for(role, c.cost) *. c.cost }
-      Card(..c, value: c.value *. ratio, cost:)
+        efficiency.goal_for(role, new)
+        *. new
+        /. { efficiency.goal_for(role, old) *. old }
+      Card(..c, value: amount.times(c.value, ratio), cost:)
     }
   }
   Card(
@@ -164,15 +165,18 @@ pub fn apply(attribute: Attribute, c: Card) -> Card {
 
 /// A growing card's growth scales with its value: a Broken Compress grows
 /// to a fifth of a sound one.
-fn scale_growth(c: Card, value: Float) -> List(card.Trait) {
-  case c.value >. 0.0 {
+fn scale_growth(c: Card, value: Int) -> List(card.Trait) {
+  case c.value > 0 {
     False -> c.traits
     True -> {
-      let ratio = value /. c.value
+      let ratio = int.to_float(value) /. int.to_float(c.value)
       list.map(c.traits, fn(t) {
         case t {
           card.Grows(per_second:, cap:) ->
-            card.Grows(per_second: per_second *. ratio, cap: cap *. ratio)
+            card.Grows(
+              per_second: per_second *. ratio,
+              cap: amount.times(cap, ratio),
+            )
           other -> other
         }
       })
@@ -187,8 +191,9 @@ fn scale_growth(c: Card, value: Float) -> List(card.Trait) {
 /// launches, Smoke, Burn) count their cost.
 pub fn card_worth(c: Card) -> Float {
   case efficiency.outside_band(c) {
-    True -> c.cost
-    False -> c.cost *. efficiency.rating(c) /. efficiency.goal(c)
+    True -> efficiency.relative(c.cost)
+    False ->
+      efficiency.relative(c.cost) *. efficiency.rating(c) /. efficiency.goal(c)
   }
 }
 
@@ -208,12 +213,16 @@ pub fn worth(
   case efficiency.outside_band(base) {
     True -> {
       let value_change = case value_matters(base) {
-        True -> applied.value /. base.value
+        True -> int.to_float(applied.value) /. int.to_float(base.value)
         False -> 1.0
       }
-      base.cost *. strength *. value_change /. { applied.cost /. base.cost }
+      efficiency.relative(base.cost)
+      *. strength
+      *. value_change
+      /. { int.to_float(applied.cost) /. int.to_float(base.cost) }
     }
-    False -> card_worth(Card(..applied, value: applied.value *. strength))
+    False ->
+      card_worth(Card(..applied, value: amount.times(applied.value, strength)))
   }
 }
 

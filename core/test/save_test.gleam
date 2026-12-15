@@ -36,7 +36,7 @@ pub fn wear_modifiers_attributes_and_the_rest_survive_saving_test() {
     |> part.with(part.light())
     |> part.with(part.overclocked())
   let laser = part.Component(..laser, attributes: [#(1, attribute.strong())])
-  let plate = part.Component(..components.plating(), wear: 1.25)
+  let plate = part.Component(..components.plating(), wear: 12)
   let #(stock, _) = shop.stock(2, 300, rng.new(3))
   let run =
     Run(
@@ -59,7 +59,7 @@ pub fn wear_modifiers_attributes_and_the_rest_survive_saving_test() {
 }
 
 fn builder_frame_worn() {
-  builder.Chassis(..components.frame(), wear: 0.5)
+  builder.Chassis(..components.frame(), wear: 5)
 }
 
 pub fn a_broken_save_does_not_load_test() {

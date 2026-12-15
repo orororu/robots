@@ -93,8 +93,8 @@ fn attribute_table() -> Nil {
       "  "
       <> string.pad_end(a.name, 14, " ")
       <> string.pad_end(string.trim(effect), 27, " ")
-      <> string.pad_start(f0(c.cost *. 10.0), 4, " ")
-      <> string.pad_start(f0(c.value *. 10.0), 6, " ")
+      <> string.pad_start(int.to_string(c.cost), 4, " ")
+      <> string.pad_start(int.to_string(c.value), 6, " ")
       <> string.pad_start(signed(change), 8, " ")
       <> "  "
       <> string.join(weights, "/"),
@@ -116,10 +116,6 @@ fn signed(x: Float) -> String {
     True -> "+" <> int.to_string(n) <> "%"
     False -> int.to_string(n) <> "%"
   }
-}
-
-fn f0(x: Float) -> String {
-  int.to_string(float.round(x))
 }
 
 /// A few random drops and enemies, to see the names.

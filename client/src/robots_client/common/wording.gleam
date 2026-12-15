@@ -232,7 +232,7 @@ pub fn part_stat(s: Scale, p: Component) -> String {
         False -> ""
       }
     part.Battery ->
-      "stores " <> int.to_string(scale.energy(s, part.energy_cap(p)))
+      "stores " <> int.to_string(scale.value(s, part.energy_cap(p)))
     _ -> int.to_string(list.length(p.cards)) <> " cards"
   }
 }
@@ -259,11 +259,9 @@ pub fn num(x: Float) -> String {
 }
 
 /// A text bar: "[######....]", `width` characters inside.
-pub fn bar(value: Float, max: Float, width: Int) -> String {
-  let filled = case max >. 0.0 {
-    True ->
-      float.truncate(value /. max *. int.to_float(width))
-      |> int.clamp(0, width)
+pub fn bar(value: Int, max: Int, width: Int) -> String {
+  let filled = case max > 0 {
+    True -> { value * width / max } |> int.clamp(0, width)
     False -> 0
   }
   "[" <> string.repeat("#", filled) <> string.repeat(".", width - filled) <> "]"

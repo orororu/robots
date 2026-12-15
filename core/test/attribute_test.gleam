@@ -1,11 +1,11 @@
 import gleam/float
+import gleam/int
 import gleam/list
 import robots/construction/attribute
 import robots/construction/part
 import robots/content/cards
 import robots/content/components
 import robots/content/enemies
-import robots/rules/amount
 import robots/rules/card.{type Card}
 import robots/rules/rng
 import robots/rules/scale
@@ -23,8 +23,8 @@ pub fn an_attribute_changes_the_card_and_its_name_test() {
   let c = nth(part.cards(gun), 1)
   assert c.name == "Rapid Laser"
   // 0.65, played as a whole point.
-  assert c.cost == 0.7
-  assert c.value == 1.0
+  assert c.cost == 7
+  assert c.value == 10
   // The other cards are untouched.
   assert nth(part.cards(gun), 2) == nth(components.laser().cards, 2)
 }
@@ -49,9 +49,10 @@ pub fn value_attributes_skip_cards_whose_value_does_nothing_test() {
 pub fn precise_makes_a_bigger_card_on_the_band_test() {
   let base = nth(components.laser().cards, 1)
   let c = attribute.apply(attribute.precise(), base)
-  assert c.cost >. base.cost
+  assert c.cost > base.cost
   // Bigger cards are more efficient: value grows faster than cost.
-  assert c.value /. c.cost >. base.value /. base.cost
+  assert int.to_float(c.value) /. int.to_float(c.cost)
+    >. int.to_float(base.value) /. int.to_float(base.cost)
 }
 
 pub fn the_name_shows_the_two_most_impactful_attributes_test() {
@@ -149,8 +150,8 @@ pub fn attributes_scale_a_growing_cards_growth_test() {
   // A Broken Compress grows to a fifth of a sound one, at a fifth the speed.
   let broken = attribute.apply(attribute.broken(), cards.compress())
   let assert Ok(#(per_second, cap)) = card.growth(broken)
-  assert float.loosely_equals(per_second, 0.022, 0.0001)
-  assert float.loosely_equals(cap, 1.0, 0.0001)
+  assert float.loosely_equals(per_second, 0.22, 0.000001)
+  assert cap == 10
 }
 
 pub fn every_attribute_shows_on_the_cards_it_goes_on_test() {
@@ -161,17 +162,13 @@ pub fn every_attribute_shows_on_the_cards_it_goes_on_test() {
       case attribute.applies_to(a, c) {
         True -> {
           let d = attribute.apply(a, c)
-          let snap = amount.snap
-          assert scale.value(s, snap(d.value)) != scale.value(s, snap(c.value))
-            || scale.cost(s, snap(d.cost)) != scale.cost(s, snap(c.cost))
+          assert scale.value(s, d.value) != scale.value(s, c.value)
+            || scale.cost(s, d.cost) != scale.cost(s, c.cost)
         }
         False -> Nil
       }
     })
   })
   // Tuned would turn a 2 into 2.4: played as 2, so it doesn't go on.
-  assert !attribute.applies_to(
-    attribute.tuned(),
-    cards.attack("Tap", [], 0.5, 0.2),
-  )
+  assert !attribute.applies_to(attribute.tuned(), cards.attack("Tap", [], 5, 2))
 }

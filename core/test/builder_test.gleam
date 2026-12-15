@@ -1,4 +1,3 @@
-import gleam/float
 import gleam/list
 import gleam/option.{Some}
 import robots/construction/builder.{
@@ -28,7 +27,7 @@ fn bare() -> builder.Chassis {
 /// by the minimum deck size. Fillers are defences: never dead, never buffed.
 fn padded(chassis: builder.Chassis) -> builder.Chassis {
   let filler =
-    Card("Filler", [Defence], 0.5, 0.38, Opponent(One([Attack])), traits: [])
+    Card("Filler", [Defence], 5, 4, Opponent(One([Attack])), traits: [])
   builder.Chassis(
     ..chassis,
     cards: list.append(chassis.cards, list.repeat(filler, 16)),
@@ -104,9 +103,9 @@ pub fn armor_adds_hp_and_batteries_stack_test() {
       components.battery(),
       components.plating(),
     ])
-  assert bot.max_hp == 3.0 +. 2.0
+  assert bot.max_hp == 30 + 20
   assert bot.hp == bot.max_hp
-  assert float.loosely_equals(bot.energy_cap, 1.6 +. 2.5, 0.0001)
+  assert bot.energy_cap == 16 + 25
 }
 
 // ERRORS ----------------------------------------------------------------------
@@ -135,7 +134,7 @@ pub fn light_parts_make_room_test() {
       light_plating,
     ])
   // Light changes weight only, not HP.
-  assert bot.max_hp == 3.0 +. 8.0
+  assert bot.max_hp == 30 + 80
 }
 
 pub fn too_many_weapons_is_rejected_test() {
@@ -184,7 +183,7 @@ pub fn a_battery_is_required_test() {
 
 /// A weapon with a single card, for deck-size tests.
 fn one_shot(weight: Float) -> part.Component {
-  let shot = Card("Shot", [Attack], 1.0, 1.0, OpponentHp, traits: [])
+  let shot = Card("Shot", [Attack], 10, 10, OpponentHp, traits: [])
   part.new("One-shot", part.Weapon, weight, [shot])
 }
 
@@ -218,14 +217,14 @@ pub fn overclocked_parts_are_stronger_test() {
   let hot = components.laser() |> part.with(part.overclocked())
   let values = list.map(part.cards(hot), fn(c) { c.value })
   assert values
-    == list.map(components.laser().cards, fn(c) { amount.snap(c.value *. 1.15) })
+    == list.map(components.laser().cards, fn(c) { amount.times(c.value, 1.15) })
   // Costs and weight don't change.
   assert list.map(part.cards(hot), fn(c) { c.cost })
     == list.map(components.laser().cards, fn(c) { c.cost })
   assert part.weight(hot) == 3.0
   // Overclocked armor gives more HP.
   assert part.hp(components.plating() |> part.with(part.overclocked()))
-    == 2.0 *. 1.15
+    == amount.times(20, 1.15)
 }
 
 pub fn modifiers_stack_and_name_the_part_test() {
@@ -256,12 +255,12 @@ pub fn buff_without_matching_own_cards_is_dead_test() {
 }
 
 pub fn card_costing_more_than_the_batteries_hold_is_flagged_test() {
-  let nuke = Card("Nuke", [Attack], 4.0, 4.0, OpponentHp, traits: [])
+  let nuke = Card("Nuke", [Attack], 40, 40, OpponentHp, traits: [])
   let bot =
-    robot.new("B", chassis: "Test", max_hp: 5.0, energy_cap: 3.0, components: [
+    robot.new("B", chassis: "Test", max_hp: 50, energy_cap: 30, components: [
       part.new("Launcher", part.Weapon, 1.0, [nuke, nuke]),
     ])
-  let assert [Unaffordable(card: "Nuke", cost: 4.0, cap: 3.0), ..] =
+  let assert [Unaffordable(card: "Nuke", cost: 40, cap: 30), ..] =
     builder.warnings(bot)
 }
 

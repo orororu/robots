@@ -38,14 +38,14 @@ pub type Component {
     kind: Kind,
     weight: Float,
     cards: List(Card),
-    /// Extra HP (armor). Relative, like card values.
-    hp: Float,
-    /// Energy storage (battery). Relative, like card costs.
-    energy_cap: Float,
+    /// Extra HP (armor), in points like card values.
+    hp: Int,
+    /// Energy storage (battery), in points like card costs.
+    energy_cap: Int,
     modifiers: List(Modifier),
     /// Damage this part has taken and kept (armor, during a run). Its
     /// remaining HP is `hp - wear`. See `robots/construction/wear`.
-    wear: Float,
+    wear: Int,
     /// Card attributes from loot: `#(card index, attribute)`, at most one
     /// per card. See `robots/construction/attribute`.
     attributes: List(#(Int, Attribute)),
@@ -84,10 +84,10 @@ pub fn new(
     kind:,
     weight:,
     cards:,
-    hp: 0.0,
-    energy_cap: 0.0,
+    hp: 0,
+    energy_cap: 0,
     modifiers: [],
-    wear: 0.0,
+    wear: 0,
     attributes: [],
   )
 }
@@ -95,7 +95,7 @@ pub fn new(
 pub fn armor(
   name: String,
   weight: Float,
-  hp: Float,
+  hp: Int,
   cards: List(Card),
 ) -> Component {
   Component(..new(name, Armor, weight, cards), hp:)
@@ -104,7 +104,7 @@ pub fn armor(
 pub fn battery(
   name: String,
   weight: Float,
-  energy_cap: Float,
+  energy_cap: Int,
   cards: List(Card),
 ) -> Component {
   Component(..new(name, Battery, weight, cards), energy_cap:)
@@ -190,7 +190,7 @@ pub fn cards(component: Component) -> List(Card) {
         Card(..attribute.apply(a, c), name: word(component, a) <> " " <> c.name)
       Error(Nil) -> c
     }
-    Card(..c, value: amount.snap(c.value *. boost), cost: amount.snap(c.cost))
+    Card(..c, value: amount.times(c.value, boost))
   })
 }
 
@@ -227,8 +227,8 @@ pub fn attached(component: Component) -> List(#(Attribute, Card)) {
 /// add to the card, shared over the plate's cards: a one-card plate with a
 /// Hardened card (+10% card) has 25% more HP, Thick 50%, Masterwork 100%. Bad attributes only weaken the card (wear is
 /// what takes HP away).
-pub fn hp(component: Component) -> Float {
-  amount.snap(component.hp *. strength(component) *. toughness(component))
+pub fn hp(component: Component) -> Int {
+  amount.times(component.hp, strength(component) *. toughness(component))
 }
 
 pub const toughness_factor = 1.25
@@ -250,12 +250,12 @@ fn toughness(component: Component) -> Float {
 }
 
 /// HP left after wear.
-pub fn remaining_hp(component: Component) -> Float {
-  float.max(0.0, hp(component) -. component.wear)
+pub fn remaining_hp(component: Component) -> Int {
+  amount.subtract(hp(component), component.wear)
 }
 
-pub fn energy_cap(component: Component) -> Float {
-  amount.snap(component.energy_cap *. strength(component))
+pub fn energy_cap(component: Component) -> Int {
+  amount.times(component.energy_cap, strength(component))
 }
 
 /// How much the part's modifiers multiply what it provides (1.0 = none).

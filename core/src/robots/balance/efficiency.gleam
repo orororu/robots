@@ -13,6 +13,7 @@
 //// report measures.
 
 import gleam/float
+import gleam/int
 import gleam/list
 import robots/rules/card.{
   type Card, All, Both, Burn, Copy, Launch, NoEffect, One, Opponent, OpponentHp,
@@ -85,9 +86,15 @@ pub fn goal(card: Card) -> Float {
 
 fn total_cost(card: Card) -> Float {
   case card.target {
-    Launch(drone) -> card.cost +. drone.cost
-    _ -> card.cost
+    Launch(drone) -> relative(card.cost + drone.cost)
+    _ -> relative(card.cost)
   }
+}
+
+/// Points as multiples of the base amount (10 points): the band's rules
+/// are written for cards costing around 1.0.
+pub fn relative(points: Int) -> Float {
+  int.to_float(points) /. 10.0
 }
 
 /// Cards balanced by matchups and the tournament instead of the band:
@@ -145,13 +152,14 @@ pub fn rating(card: Card) -> Float {
   case card.target {
     Launch(drone) -> full_value(drone) /. total_cost(card)
     Opponent(All(_)) | Self(All(_)) ->
-      card.value *. expected_all_targets /. card.cost
+      relative(card.value) *. expected_all_targets /. relative(card.cost)
     // The card it fires adds its cost.
-    Scrap -> { card.value +. expected_scrap_cost } /. card.cost
+    Scrap ->
+      { relative(card.value) +. expected_scrap_cost } /. relative(card.cost)
     // A growing card (Compress) is worth what it grows into; a pack card,
     // its value with the partners it usually has; a combo card, its value
     // and what it raises the next step by, when there is one.
-    _ -> { full_value(card) +. extra(card) } /. card.cost
+    _ -> { full_value(card) +. extra(card) } /. relative(card.cost)
   }
 }
 
@@ -166,11 +174,11 @@ pub const expected_scrap_cost = 0.6
 
 fn extra(card: Card) -> Float {
   let pack = case card.pack(card) {
-    Ok(#(_, bonus)) -> bonus *. expected_pack_partners
+    Ok(#(_, bonus)) -> relative(bonus) *. expected_pack_partners
     Error(Nil) -> 0.0
   }
   let chain = case card.chain(card) {
-    Ok(#(_, _, bonus)) -> bonus *. expected_next_steps
+    Ok(#(_, _, bonus)) -> relative(bonus) *. expected_next_steps
     Error(Nil) -> 0.0
   }
   pack +. chain
@@ -179,8 +187,8 @@ fn extra(card: Card) -> Float {
 /// A growing card's value once fully grown (a drone, a Compress).
 fn full_value(drone: Card) -> Float {
   case card.growth(drone) {
-    Ok(#(_, cap)) -> cap
-    Error(Nil) -> drone.value
+    Ok(#(_, cap)) -> relative(cap)
+    Error(Nil) -> relative(drone.value)
   }
 }
 

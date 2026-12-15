@@ -35,7 +35,7 @@ pub fn other(side: Side) -> Side {
   }
 }
 
-/// Energy amounts are relative, on the same scale as card costs. The energy
+/// Energy is in points, like card costs, but flows (a `Float`). The energy
 /// cap is not here: each robot's batteries decide it.
 pub type Config {
   Config(
@@ -54,8 +54,8 @@ pub fn default_config() -> Config {
     table_size: 4,
     // Start empty, so nobody has to play in the first second.
     starting_energy: 0.0,
-    // Relative cost units per second: 0.5 / 3 shows as ~1.7/s at scale x10.
-    energy_rate: 0.5 /. 3.0,
+    // Points per second: ~1.7/s.
+    energy_rate: 5.0 /. 3.0,
     // Off for now; see docs/RULES.md "Defence floor".
     defence_floor: 0.0,
   )
@@ -86,10 +86,10 @@ pub type Event {
   /// it affected: 1 for HP, the number of table cards otherwise (0 = no match).
   /// `effect` is the total amount actually changed: damage dealt, HP
   /// or table value lowered/raised (extra value is not counted).
-  Played(side: Side, card: Card, value: Float, targets: Int, effect: Float)
+  Played(side: Side, card: Card, value: Int, targets: Int, effect: Int)
   /// An attack hit one of `side`'s drones instead of the robot. Damage
   /// beyond the drone's value is lost.
-  DroneHit(side: Side, drone: Card, damage: Float, destroyed: Bool)
+  DroneHit(side: Side, drone: Card, damage: Int, destroyed: Bool)
   /// One of `side`'s drones was lowered to 0 by a table effect (e.g. Shoot down).
   DroneDestroyed(side: Side, drone: Card)
   /// One of `side`'s cards was burnt: it left the match, and a Fire card
@@ -124,7 +124,7 @@ pub type Msg {
 pub type Rejection {
   GameOver
   NoSuchCard
-  NotEnoughEnergy(cost: Float, available: Float)
+  NotEnoughEnergy(cost: Int, available: Float)
 }
 
 const log_length = 6
@@ -169,7 +169,7 @@ fn combatant(
     energy.new(
       config.starting_energy,
       rate: config.energy_rate,
-      cap: bot.energy_cap,
+      cap: int.to_float(bot.energy_cap),
       now:,
     )
   Combatant(robot: bot, deck:, table: [], discard: [], energy:, reserve:)
@@ -293,12 +293,12 @@ fn play(
 
 /// What a card is worth if played now: its value, plus a pack card's bonus
 /// for each partner among `others` (the rest of its owner's table).
-pub fn played_value(slot: Slot, others: List(Slot)) -> Float {
+pub fn played_value(slot: Slot, others: List(Slot)) -> Int {
   case card.pack(slot.card) {
     Ok(#(tags, bonus)) ->
       slot.value
-      +. bonus
-      *. int.to_float(list.count(others, fn(s) { card.matches(s.card, tags) }))
+      + bonus
+      * list.count(others, fn(s) { card.matches(s.card, tags) })
     Error(Nil) -> slot.value
   }
 }
@@ -329,7 +329,7 @@ fn follow_up(game: Game, side: Side, played: Card) -> Game {
       let table =
         list.index_map(c.table, fn(s, i) {
           case list.contains(steps, i) {
-            True -> Slot(..s, value: s.value +. bonus)
+            True -> Slot(..s, value: s.value + bonus)
             False -> s
           }
         })
@@ -352,7 +352,7 @@ pub fn copy_target(table: List(Slot), scope: card.Scope) -> Result(Int, Nil) {
     fn(best: Result(#(Int, Slot), Nil), pair: #(Int, Slot)) {
       case best {
         Ok(#(_, b)) ->
-          case b.value >=. { pair.1 }.value {
+          case b.value >= { pair.1 }.value {
             True -> best
             False -> Ok(pair)
           }
@@ -382,7 +382,7 @@ pub fn openings(table: List(Slot), opening: card.Opening) -> Int {
     card.Each(tags) -> list.count(table, fn(s) { card.matches(s.card, tags) })
     card.NoneOf(tags) ->
       case
-        list.any(table, fn(s) { s.value >. 0.0 && card.matches(s.card, tags) })
+        list.any(table, fn(s) { s.value > 0 && card.matches(s.card, tags) })
       {
         True -> 0
         False -> 1
@@ -400,7 +400,7 @@ pub fn opportunity(played: Slot, table: List(Slot)) -> Result(Slot, Nil) {
         0, Some(instead) -> Ok(table.slot(instead))
         0, None -> Error(Nil)
         n, _ -> {
-          let value = played.value *. int.to_float(n)
+          let value = played.value * n
           Ok(table.slot(card.Card(..open, value:)))
         }
       }
@@ -421,7 +421,7 @@ pub fn ready_of(
     0 -> Error(Nil)
     n ->
       Ok(
-        card.Card(..strike, value: played.value *. int.to_float(n), traits: [
+        card.Card(..strike, value: played.value * n, traits: [
           card.Once,
           ..list.filter(strike.traits, fn(t) { t != card.Once })
         ]),
@@ -453,7 +453,7 @@ pub fn scrap_target(table: List(Slot)) -> Result(Int, Nil) {
         fn(best: Result(#(Int, Slot), Nil), pair: #(Int, Slot)) {
           case best {
             Ok(#(_, b)) ->
-              case b.card.cost <=. { pair.1 }.card.cost {
+              case b.card.cost <= { pair.1 }.card.cost {
                 True -> best
                 False -> Ok(pair)
               }
@@ -468,12 +468,7 @@ pub fn scrap_target(table: List(Slot)) -> Result(Int, Nil) {
 /// Fire a Scrap card: the loaded card goes to the discard pile unplayed
 /// (or leaves, if it's played once) and its slot is refilled; the shot hits
 /// for `value` plus the loaded card's cost.
-fn scrap(
-  game: Game,
-  side: Side,
-  value: Float,
-  now: Int,
-) -> #(Game, Int, Float) {
+fn scrap(game: Game, side: Side, value: Int, now: Int) -> #(Game, Int, Int) {
   let c = combatant_of(game, side)
   case scrap_target(c.table) {
     Error(Nil) -> attack(game, other(side), value, now)
@@ -493,7 +488,7 @@ fn scrap(
       let #(c, seed) = refill(c, i, game.seed, now)
       let game =
         Game(..game, seed:) |> put(side, c) |> log(Scrapped(side, loaded.card))
-      attack(game, other(side), value +. loaded.card.cost, now)
+      attack(game, other(side), value + loaded.card.cost, now)
     }
   }
 }
@@ -584,7 +579,7 @@ pub fn aims(game: Game, side: Side, index: Int, now: Int) -> List(Aim) {
             side,
             own_slots(
               table.candidates(rest, scope, fn(s: Slot) {
-                s.value +. played.value
+                s.value + played.value
               }),
             ),
             scope,
@@ -635,7 +630,7 @@ pub fn aims(game: Game, side: Side, index: Int, now: Int) -> List(Aim) {
               cards(
                 side,
                 own_slots(
-                  table.candidates(rest, scope, fn(s: Slot) { s.value +. value }),
+                  table.candidates(rest, scope, fn(s: Slot) { s.value + value }),
                 ),
                 scope,
               )
@@ -659,7 +654,7 @@ fn resolve(
   side: Side,
   played: Slot,
   now: Int,
-) -> #(Game, Int, Float) {
+) -> #(Game, Int, Int) {
   let value = played.value
   // Opponent lowers, Self raises; the scope says what.
   case played.card.target {
@@ -673,43 +668,43 @@ fn resolve(
         now,
       )
     card.Self(scope) ->
-      affect_table(game, side, scope, fn(s: Slot) { s.value +. value }, now)
+      affect_table(game, side, scope, fn(s: Slot) { s.value + value }, now)
     card.Both(scope) -> {
       let lower = lowered(_, value, game.config.defence_floor)
       let #(game, foe_targets, foe_effect) =
         affect_table(game, other(side), scope, lower, now)
       let #(game, own_targets, own_effect) =
         affect_table(game, side, scope, lower, now)
-      #(game, foe_targets + own_targets, foe_effect +. own_effect)
+      #(game, foe_targets + own_targets, foe_effect + own_effect)
     }
-    card.Launch(_) -> #(game, 1, 0.0)
+    card.Launch(_) -> #(game, 1, 0)
     card.Burn(fire) -> burn(game, other(side), fire, now)
-    card.NoEffect -> #(game, 0, 0.0)
+    card.NoEffect -> #(game, 0, 0)
     // Straight to the robot: its own drones don't shield it from itself.
     card.OwnHp -> map_robot(game, side, robot.take_damage(_, value))
     // The copy is placed in the card's slot (see `play`).
     card.Copy(scope) ->
       case copy_target(combatant_of(game, other(side)).table, scope) {
-        Ok(_) -> #(game, 1, 0.0)
-        Error(Nil) -> #(game, 0, 0.0)
+        Ok(_) -> #(game, 1, 0)
+        Error(Nil) -> #(game, 0, 0)
       }
     // The strike is placed in the card's slot (see `play`).
     card.Ready(opening:, ..) ->
       case openings(combatant_of(game, other(side)).table, opening) {
-        0 -> #(game, 0, 0.0)
-        _ -> #(game, 1, 0.0)
+        0 -> #(game, 0, 0)
+        _ -> #(game, 1, 0)
       }
     card.Opportunity(..) ->
       case opportunity(played, combatant_of(game, other(side)).table) {
         Ok(slot) -> resolve(game, side, Slot(..slot, since: now), now)
-        Error(Nil) -> #(game, 0, 0.0)
+        Error(Nil) -> #(game, 0, 0)
       }
     card.Scrap -> scrap(game, side, value, now)
     card.Recharge -> {
       let c = combatant_of(game, side)
       let before = energy.at(c.energy, now)
       let charged = energy.gain(c.energy, value, now)
-      let gained = energy.at(charged, now) -. before
+      let gained = float.round(energy.at(charged, now) -. before)
       #(put(game, side, Combatant(..c, energy: charged)), 1, gained)
     }
   }
@@ -719,14 +714,14 @@ fn resolve(
 /// match (not to the discard pile), and `fire` takes its slot. Fire costs at
 /// least as much to clear as the burnt card did, so burning never makes a
 /// dead slot cheaper to clear.
-fn burn(game: Game, target: Side, fire: Card, now: Int) -> #(Game, Int, Float) {
+fn burn(game: Game, target: Side, fire: Card, now: Int) -> #(Game, Int, Int) {
   let c = combatant_of(game, target)
   let candidates =
     c.table
     |> list.index_map(fn(s, i) { #(i, s) })
     |> list.filter(fn(pair) { table.burnable(pair.1) })
   case candidates {
-    [] -> #(game, 0, 0.0)
+    [] -> #(game, 0, 0)
     _ -> {
       let #(pick, seed) = rng.int_below(game.seed, list.length(candidates))
       let assert Ok(#(index, burnt)) = list.drop(candidates, pick) |> list.first
@@ -735,7 +730,7 @@ fn burn(game: Game, target: Side, fire: Card, now: Int) -> #(Game, Int, Float) {
           case i == index {
             True ->
               table.placed(
-                card.Card(..fire, cost: float.max(fire.cost, burnt.card.cost)),
+                card.Card(..fire, cost: int.max(fire.cost, burnt.card.cost)),
                 now,
               )
             False -> s
@@ -745,19 +740,14 @@ fn burn(game: Game, target: Side, fire: Card, now: Int) -> #(Game, Int, Float) {
         Game(..game, seed:)
         |> put(target, Combatant(..c, table:))
         |> log(Burned(target, burnt.card))
-      #(game, 1, 0.0)
+      #(game, 1, 0)
     }
   }
 }
 
 /// An attack on `target`: it hits a random one of their drones if they have
 /// any (leftover damage is lost), otherwise the robot.
-fn attack(
-  game: Game,
-  target: Side,
-  value: Float,
-  now: Int,
-) -> #(Game, Int, Float) {
+fn attack(game: Game, target: Side, value: Int, now: Int) -> #(Game, Int, Int) {
   let c = combatant_of(game, target)
   let drones =
     c.table
@@ -768,9 +758,9 @@ fn attack(
     _ -> {
       let #(pick, seed) = rng.int_below(game.seed, list.length(drones))
       let assert Ok(#(index, drone)) = list.drop(drones, pick) |> list.first
-      let damage = float.min(value, drone.value)
+      let damage = int.min(value, drone.value)
       let left = amount.subtract(drone.value, value)
-      let destroyed = amount.is_zero(left)
+      let destroyed = left == 0
       let game = Game(..game, seed:)
       let game = case destroyed {
         True -> remove_slot(game, target, index, now)
@@ -811,9 +801,7 @@ fn clear_destroyed_drones(game: Game, side: Side, now: Int) -> Game {
   let dead =
     c.table
     |> list.index_map(fn(s, i) { #(i, s) })
-    |> list.filter(fn(pair) {
-      table.is_drone(pair.1) && amount.is_zero({ pair.1 }.value)
-    })
+    |> list.filter(fn(pair) { table.is_drone(pair.1) && { pair.1 }.value == 0 })
     |> list.reverse
   // Highest index first, so earlier indexes stay valid.
   list.fold(dead, game, fn(game, pair) {
@@ -826,34 +814,34 @@ fn map_robot(
   game: Game,
   side: Side,
   f: fn(Robot) -> Robot,
-) -> #(Game, Int, Float) {
+) -> #(Game, Int, Int) {
   let c = combatant_of(game, side)
   let changed = f(c.robot)
-  let effect = float.absolute_value(changed.hp -. c.robot.hp)
+  let effect = int.absolute_value(changed.hp - c.robot.hp)
   #(put(game, side, Combatant(..c, robot: changed)), 1, effect)
 }
 
 /// A table card's value after a defence of `by`: never below `floor` times
 /// its printed value (nor raised, if it is already lower).
-pub fn lowered(slot: Slot, by: Float, floor: Float) -> Float {
+pub fn lowered(slot: Slot, by: Int, floor: Float) -> Int {
   // The floor is a fraction: its result is snapped to a whole point.
-  let minimum = float.min(slot.value, amount.snap(floor *. slot.card.value))
-  float.max(amount.subtract(slot.value, by), minimum)
+  let minimum = int.min(slot.value, amount.times(slot.card.value, floor))
+  int.max(amount.subtract(slot.value, by), minimum)
 }
 
 fn affect_table(
   game: Game,
   side: Side,
   scope: card.Scope,
-  change: fn(Slot) -> Float,
+  change: fn(Slot) -> Int,
   now: Int,
-) -> #(Game, Int, Float) {
+) -> #(Game, Int, Int) {
   let c = combatant_of(game, side)
   let #(table, targets, seed) = table.affect(c.table, scope, change, game.seed)
   let effect =
     list.zip(c.table, table)
-    |> list.fold(0.0, fn(total, pair) {
-      total +. float.absolute_value({ pair.1 }.value -. { pair.0 }.value)
+    |> list.fold(0, fn(total, pair) {
+      total + int.absolute_value({ pair.1 }.value - { pair.0 }.value)
     })
   let game =
     Game(..game, seed:)

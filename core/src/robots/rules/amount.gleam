@@ -1,44 +1,32 @@
-//// Arithmetic for relative amounts (HP, card values).
+//// Amounts (HP, card values and costs, battery capacity) are whole points:
+//// `Int`s, the numbers players see. Adding, subtracting and multiplying by
+//// a count keep them whole; only a fraction (an attribute's ×1.2, the
+//// defence floor) rounds, here, once.
 ////
-//// Floats drift: 1.0 - 0.7 - 0.3 is 5.5e-17, not 0. Anything this small is
-//// treated as exactly zero, so a robot "at 0 HP" really is destroyed and a
-//// card "at value 0" really does nothing.
+//// Energy is the one amount that flows: a `Float` that fills over time.
 
 import gleam/float
 import gleam/int
 
 const epsilon = 0.000001
 
-/// Amounts come in whole points: 0.1 is one point, shown as 1 at the
-/// default scale. Every amount made by multiplying or over time is snapped
-/// to points, so what's shown is exactly what the rules use (a hit shown as
-/// 16 on a robot shown with 16 HP always destroys it).
-const points = 10.0
-
-/// The nearest whole point.
-pub fn snap(a: Float) -> Float {
-  int.to_float(float.round(a *. points)) /. points
-}
-
-/// The whole point at or below (growth counts only finished points).
-pub fn snap_down(a: Float) -> Float {
-  int.to_float(float.truncate(a *. points +. epsilon)) /. points
-}
-
 /// `a - b`, never below zero.
-pub fn subtract(a: Float, b: Float) -> Float {
-  let result = a -. b
-  case result <. epsilon {
-    True -> 0.0
-    False -> result
-  }
+pub fn subtract(a: Int, b: Int) -> Int {
+  int.max(0, a - b)
 }
 
-/// `a >= b`, forgiving float drift (energy 1.1999999 can pay a cost of 1.2).
+/// `a` times a fraction, to the nearest whole point.
+pub fn times(a: Int, factor: Float) -> Int {
+  float.round(int.to_float(a) *. factor)
+}
+
+/// Energy `available` can pay `cost`, forgiving float drift (energy
+/// 11.9999999 pays for 12).
+pub fn affords(available: Float, cost: Int) -> Bool {
+  available +. epsilon >=. int.to_float(cost)
+}
+
+/// `a >= b` for floats (weights), forgiving float drift.
 pub fn at_least(a: Float, b: Float) -> Bool {
   a +. epsilon >=. b
-}
-
-pub fn is_zero(a: Float) -> Bool {
-  float.absolute_value(a) <. epsilon
 }

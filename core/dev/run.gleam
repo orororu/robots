@@ -268,11 +268,11 @@ fn battle_order(run: Run) -> List(Int) {
   |> list.index_map(fn(bot, i) {
     let hp = case state.build(bot) {
       Ok(r) -> r.hp
-      Error(_) -> 0.0
+      Error(_) -> 0
     }
     #(i, hp)
   })
-  |> list.sort(fn(a, b) { float.compare(b.1, a.1) })
+  |> list.sort(fn(a, b) { int.compare(b.1, a.1) })
   |> list.map(fn(pair) { pair.0 })
 }
 
@@ -454,7 +454,7 @@ fn refit(run: Run) -> Run {
         False -> run
         True ->
           list.index_fold(run.parts, Error(Nil), fn(found, spare, j) {
-            case found, spare.kind, part.remaining_hp(spare) >. 0.0 {
+            case found, spare.kind, part.remaining_hp(spare) > 0 {
               Error(Nil), part.Armor, True ->
                 case state.swap(run, r, i, j) {
                   Ok(swapped) -> Ok(swapped)

@@ -53,7 +53,7 @@ pub type Brain {
 /// Energy this close to the cap would be wasted by waiting longer.
 const nearly_full = 0.9
 
-const finishing_blow = 1000.0
+const finishing_blow = 10_000.0
 
 pub fn new(side: Side, reaction reaction: Reaction, seed seed: Int) -> Brain {
   Brain(side:, reaction:, intent: None, act_at: 0, seed: rng.new(seed))
@@ -134,13 +134,13 @@ pub fn choose(state: Game, side: Side, now: Int) -> Result(Int, Nil) {
     |> list.index_map(fn(s, slot) {
       Choice(
         slot:,
-        cost: s.card.cost,
+        cost: int.to_float(s.card.cost),
         score: score(state, side, s),
-        affordable: amount.at_least(available, s.card.cost),
+        affordable: amount.affords(available, s.card.cost),
         grows: table.is_drone(s) || card.growth(s.card) != Error(Nil),
         hopeless: hopeless(state, side, s.card),
         self_damage: case s.card.target {
-          card.OwnHp -> s.value
+          card.OwnHp -> int.to_float(s.value)
           _ -> 0.0
         },
         damage: case s.card.target {
@@ -152,7 +152,7 @@ pub fn choose(state: Game, side: Side, now: Int) -> Result(Int, Nil) {
     // A card costing more than the cap can never be paid for.
     |> list.filter(fn(o) { amount.at_least(me.energy.cap, o.cost) })
     // Never malfunction to death.
-    |> list.filter(fn(o) { !{ o.self_damage >=. me.robot.hp } })
+    |> list.filter(fn(o) { !{ o.self_damage >=. int.to_float(me.robot.hp) } })
   let useful = list.filter(options, fn(o) { o.score >. 0.0 })
   let full = available >=. me.energy.cap *. nearly_full
   // Cards that do nothing now take table slots that fresh draws could use.
@@ -207,7 +207,7 @@ pub fn choose(state: Game, side: Side, now: Int) -> Result(Int, Nil) {
 fn efficiency(o: Choice) -> Float {
   case o.cost >. 0.0 {
     True -> o.score /. o.cost
-    False -> o.score *. 100.0
+    False -> o.score *. 10.0
   }
 }
 
@@ -235,7 +235,7 @@ fn score(state: Game, side: Side, slot: Slot) -> Float {
   let slot = table.Slot(..slot, value: game.played_value(slot, others))
   let combo = case card.chain(slot.card) {
     Ok(#(_, _, bonus)) ->
-      bonus *. int.to_float(list.length(game.next_steps(others, slot.card)))
+      int.to_float(bonus * list.length(game.next_steps(others, slot.card)))
     Error(Nil) -> 0.0
   }
   effect_score(state, side, slot, others) +. combo
@@ -265,15 +265,14 @@ fn effect_score(
       case game.copy_target(foe.table, scope) {
         Ok(i) ->
           case list.drop(foe.table, i) {
-            [target, ..] -> target.value
+            [target, ..] -> int.to_float(target.value)
             [] -> 0.0
           }
         Error(Nil) -> 0.0
       }
     // Worth the strike it readies.
-    // Worth the strike it readies.
     card.Ready(opening:, ..) ->
-      slot.value *. int.to_float(game.openings(foe.table, opening))
+      int.to_float(slot.value * game.openings(foe.table, opening))
     // Worth what it does: its open effect, or its closed one.
     card.Opportunity(..) ->
       case game.opportunity(slot, foe.table) {
@@ -288,40 +287,42 @@ fn effect_score(
           case list.drop(others, i) {
             [loaded, ..] -> {
               let lost = case loaded.card.target {
-                card.Scrap -> loaded.value
+                card.Scrap -> int.to_float(loaded.value)
                 _ -> score(state, side, loaded)
               }
-              slot.value +. loaded.card.cost -. lost
+              int.to_float(slot.value + loaded.card.cost) -. lost
             }
-            [] -> slot.value
+            [] -> int.to_float(slot.value)
           }
-        Error(Nil) -> slot.value
+        Error(Nil) -> int.to_float(slot.value)
       }
     card.OpponentHp ->
       case still_growing(slot), foe_drones {
         // A growing card waits until fully grown, unless it would win the
         // match.
-        True, [] if slot.value >=. foe.robot.hp -> finishing_blow
+        True, [] if slot.value >= foe.robot.hp -> finishing_blow
         True, _ -> 0.0
         // Their drones soak up attacks: expect to hit one of them.
         False, [_, ..] ->
           scope_score(foe_drones, All([card.Drone]), fn(d) {
-            float.min(d.value, slot.value)
+            int.to_float(int.min(d.value, slot.value))
           })
           /. int.to_float(list.length(foe_drones))
-        False, [] if slot.value >=. foe.robot.hp -> finishing_blow
-        False, [] -> slot.value
+        False, [] if slot.value >= foe.robot.hp -> finishing_blow
+        False, [] -> int.to_float(slot.value)
       }
     // Worth what the drone will grow into.
     card.Launch(drone) ->
       case card.growth(drone) {
-        Ok(#(_, cap)) -> cap
-        Error(Nil) -> drone.value
+        Ok(#(_, cap)) -> int.to_float(cap)
+        Error(Nil) -> int.to_float(drone.value)
       }
     card.Opponent(scope) ->
       scope_score(foe.table, scope, fn(target) {
-        target.value
-        -. game.lowered(target, slot.value, state.config.defence_floor)
+        int.to_float(
+          target.value
+          - game.lowered(target, slot.value, state.config.defence_floor),
+        )
       })
     // Worth how much more the raised card would achieve now: raising a
     // defence that has nothing to lower is worth nothing.
@@ -330,7 +331,7 @@ fn effect_score(
         score(
           state,
           side,
-          table.Slot(..target, value: target.value +. slot.value),
+          table.Slot(..target, value: target.value + slot.value),
         )
         -. score(state, side, target)
       })
@@ -338,7 +339,7 @@ fn effect_score(
     card.Burn(_) -> {
       let burnable =
         list.filter(foe.table, table.burnable)
-        |> list.map(fn(s) { s.card.value })
+        |> list.map(fn(s) { int.to_float(s.card.value) })
       case burnable {
         [] -> 0.0
         _ -> float.sum(burnable) /. int.to_float(list.length(burnable))
@@ -347,14 +348,16 @@ fn effect_score(
     card.NoEffect -> 0.0
     // Worth the energy it nets: a lone capacitor gives back less than it
     // costs, so it's only played to clear the slot.
-    card.Recharge -> slot.value -. slot.card.cost
+    card.Recharge -> int.to_float(slot.value - slot.card.cost)
     // Only ever played to clear the slot.
     card.OwnHp -> 0.0
     // Worth what it takes off their cards, minus what it takes off ours.
     card.Both(scope) -> {
       let cut = fn(target: Slot) {
-        target.value
-        -. game.lowered(target, slot.value, state.config.defence_floor)
+        int.to_float(
+          target.value
+          - game.lowered(target, slot.value, state.config.defence_floor),
+        )
       }
       scope_score(foe.table, scope, cut) -. scope_score(me.table, scope, cut)
     }
@@ -396,7 +399,7 @@ fn hopeless(state: Game, side: Side, c: card.Card) -> Bool {
 /// A drone that hasn't reached its cap yet is better left to grow.
 fn still_growing(slot: Slot) -> Bool {
   case card.growth(slot.card) {
-    Ok(#(_, cap)) -> !amount.at_least(slot.value, cap)
+    Ok(#(_, cap)) -> slot.value < cap
     Error(Nil) -> False
   }
 }

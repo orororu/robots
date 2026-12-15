@@ -33,24 +33,23 @@ Status: **draft**. Agreed ideas are in "Rules". Undecided points are in "Open qu
 - A card's value **resets to its printed value** when it goes to the discard pile.
 - Every card also has an **energy cost**. Costlier cards have higher values.
 
-### Relative costs and values
+### Points
 
-- Costs and values are written as **multiples of a base amount**: cost `1.2`
-  means 1.2 × the base cost, and value `0.7` means 0.7 × the base value.
-- The game shows them through a **display scale**. With scale 10, cost `1.2`
-  shows as **12**; with scale 1000 it shows as **1200**. Changing the scale only
-  changes the numbers players see, never the balance.
-- Amounts come in **whole points** (0.1, shown as 1): every card value and
-  cost, pack and combo bonus, armor HP and battery capacity. Adding,
-  subtracting and multiplying by a count keeps them whole, so what's shown
-  is exactly what the rules use: a hit shown as 16 on a robot shown with 16
-  HP destroys it. Only fractions snap their result to a point: attributes
-  (×1.2), Overclocked, the defence floor, and growth (a point at a time).
-  Energy flows continuously.
-- Energy uses the **cost** scale (energy pays for costs), and robot HP uses the
-  **value** scale (attack values subtract from HP).
-- The Laser example below uses scale 10: Laser `1.0` shows as 10, and
-  Deflect `0.86` as 9.
+- Amounts are **whole points** (integers): every card value and cost, pack
+  and combo bonus, growth cap, robot and armor HP, wear and battery
+  capacity. The numbers are the ones players see: Laser costs 10 and hits
+  for 10. Adding, subtracting and multiplying by a count keeps them whole,
+  so what's shown is exactly what the rules use: a hit of 16 on a robot
+  with 16 HP destroys it.
+- Only multipliers round, once, to the nearest point: attributes (×1.2),
+  Overclocked, toughness and the defence floor. Growing cards gain a whole
+  point at a time.
+- **Energy** flows continuously (fractional points, ~1.7 per second); a card
+  is affordable once energy reaches its cost.
+- A **display scale** (`rules/scale.gleam`, default 1) can still multiply
+  the shown numbers; it never changes the balance.
+- Balance formulas (efficiency goals, prices) are written for **relative**
+  amounts: 10 points = 1.0 (`efficiency.relative`).
 
 ### Tags
 
@@ -298,7 +297,7 @@ after playtesting:
   `1.0 + 0.5 × (cost − 1) + bonus × max(0, cost − 0.5)`, with bonus 0 for
   damage, 0.6 for weaken (defence) and 0.4 for strengthen (buffs). Cards hitting
   `all(...)` are rated as if they hit 2 cards. A test checks every component card
-  against its goal (±0.1).
+  against its goal (±0.1). Costs here are relative (10 points = 1.0).
 
   | Cost (shown) | 5 | 6 | 8 | 10 | 16 |
   |---|---|---|---|---|---|
@@ -335,10 +334,10 @@ after playtesting:
 
 These rules are implemented in `core/src/robots/`:
 
-- `rules/card.gleam`: tags, `Target` (side) and `Scope` (hp / one / all), relative `cost` and `value`.
+- `rules/card.gleam`: tags, `Target` (side) and `Scope` (hp / one / all), `cost` and `value` in points.
 - `rules/table.gleam`: table slots with current values, and automatic `one`/`all` targeting (`affect`).
 - `rules/game.gleam`: playing a card, resolving it, discarding it, and refilling the slot.
-- `rules/scale.gleam`: the display scale (default ×10 for costs and values).
+- `rules/scale.gleam`: the display scale (default 1: points as they are).
 - `content/cards.gleam`: every card; `content/components.gleam`: every part and chassis, built from those cards; `content/starters.gleam`: the starter robots.
 - `balance/efficiency.gleam`: card roles and their value-per-cost bands.
 - `balance/simulation.gleam` and `core/dev/balance.gleam`: AI-vs-AI matches and the balance report.

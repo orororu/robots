@@ -8,6 +8,7 @@
 //// swapping parts can't heal a robot.
 
 import gleam/float
+import gleam/int
 import gleam/list
 import gleam/order
 import robots/construction/attribute
@@ -20,22 +21,19 @@ import robots/rules/amount
 pub fn assign(
   chassis: Chassis,
   parts: List(Component),
-  damage: Float,
+  damage: Int,
 ) -> #(Chassis, List(Component)) {
   let #(parts, left) = wear_armor(parts, damage)
-  let wear = float.min(chassis.hp, chassis.wear +. left)
+  let wear = int.min(chassis.hp, chassis.wear + left)
   #(Chassis(..chassis, wear:), parts)
 }
 
 /// Damage taken in a battle: HP at the start minus HP at the end.
-pub fn taken(start_hp: Float, end_hp: Float) -> Float {
-  float.max(0.0, start_hp -. end_hp)
+pub fn taken(start_hp: Int, end_hp: Int) -> Int {
+  amount.subtract(start_hp, end_hp)
 }
 
-fn wear_armor(
-  parts: List(Component),
-  damage: Float,
-) -> #(List(Component), Float) {
+fn wear_armor(parts: List(Component), damage: Int) -> #(List(Component), Int) {
   // Number the parts so plates can be worn in any order and the rest keep
   // their places.
   let numbered = list.index_map(parts, fn(p, i) { #(i, p) })
@@ -48,13 +46,13 @@ fn wear_armor(
       let #(changes, damage) = acc
       let #(i, plate) = pair
       let remaining = part.remaining_hp(plate)
-      case amount.is_zero(damage), amount.at_least(damage, remaining) {
+      case damage <= 0, damage >= remaining {
         True, _ -> acc
         // The plate breaks; the rest of the damage goes on.
-        False, True -> #([#(i, break(plate)), ..changes], damage -. remaining)
+        False, True -> #([#(i, break(plate)), ..changes], damage - remaining)
         False, False -> #(
-          [#(i, Component(..plate, wear: plate.wear +. damage)), ..changes],
-          0.0,
+          [#(i, Component(..plate, wear: plate.wear + damage)), ..changes],
+          0,
         )
       }
     })
@@ -81,10 +79,10 @@ pub fn break(plate: Component) -> Component {
 }
 
 /// All the damage the chassis and the armor carry.
-pub fn total(chassis: Chassis, parts: List(Component)) -> Float {
+pub fn total(chassis: Chassis, parts: List(Component)) -> Int {
   list.fold(parts, chassis.wear, fn(sum, p) {
     case p.kind {
-      Armor -> sum +. p.wear
+      Armor -> sum + p.wear
       _ -> sum
     }
   })
@@ -102,7 +100,7 @@ pub fn repair(
 
 /// The chassis as new.
 pub fn repair_chassis(chassis: Chassis) -> Chassis {
-  Chassis(..chassis, wear: 0.0)
+  Chassis(..chassis, wear: 0)
 }
 
 /// An armor plate as new, without its Broken cards. Other parts don't wear.
@@ -112,7 +110,7 @@ pub fn repair_part(p: Component) -> Component {
     Armor ->
       Component(
         ..p,
-        wear: 0.0,
+        wear: 0,
         attributes: list.filter(p.attributes, fn(pair) { pair.1 != broken }),
       )
     _ -> p
@@ -121,23 +119,21 @@ pub fn repair_part(p: Component) -> Component {
 
 /// An armor plate whose HP has run out.
 pub fn is_broken(plate: Component) -> Bool {
-  plate.kind == Armor
-  && part.hp(plate) >. 0.0
-  && amount.is_zero(part.remaining_hp(plate))
+  plate.kind == Armor && part.hp(plate) > 0 && part.remaining_hp(plate) == 0
 }
 
 /// The plate with the largest share of its HP gone first; between equally
 /// worn plates, the one with less HP left.
 fn most_worn_first(a: Component, b: Component) -> order.Order {
   case float.compare(worn_share(b), worn_share(a)) {
-    order.Eq -> float.compare(part.remaining_hp(a), part.remaining_hp(b))
+    order.Eq -> int.compare(part.remaining_hp(a), part.remaining_hp(b))
     other -> other
   }
 }
 
 fn worn_share(plate: Component) -> Float {
-  case part.hp(plate) >. 0.0 {
-    True -> plate.wear /. part.hp(plate)
+  case part.hp(plate) > 0 {
+    True -> int.to_float(plate.wear) /. int.to_float(part.hp(plate))
     False -> 1.0
   }
 }

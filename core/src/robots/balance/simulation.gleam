@@ -11,14 +11,7 @@ import robots/rules/game.{
 import robots/rules/rng.{type Seed}
 
 pub type Play {
-  Play(
-    side: Side,
-    card: Card,
-    value: Float,
-    targets: Int,
-    effect: Float,
-    at: Int,
-  )
+  Play(side: Side, card: Card, value: Int, targets: Int, effect: Int, at: Int)
 }
 
 pub type Outcome {

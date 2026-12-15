@@ -199,7 +199,6 @@ so over a match your energy is spent roughly in proportion to your deck.
   away, so a second weapon, which makes every fight cheaper, beat armor,
   which only adds to the pool. With most HP in armor, stripping it is a
   risk: the Tinker is 70 HP, a Frame with two Lasers and no armor 30.)
-  Shown at display scale ×10.
 - **Batteries with cards:** some batteries also bring buffs, a little
   heavier than plain ones. Plasma cell 1.5 (cap 25) and Big plasma cell 3 (40)
   raise energy attacks (Laser, Drone); Servo pack 1.5 (50) and Big servo

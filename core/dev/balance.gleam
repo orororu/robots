@@ -27,12 +27,12 @@ const reaction = brain.human
 pub fn main() -> Nil {
   let config = game.default_config()
   let s = scale.default()
-  io.println("BALANCE REPORT (display scale x" <> f1(s.value) <> ")")
+  io.println("BALANCE REPORT (display scale x" <> int.to_string(s.value) <> ")")
   io.println(
     "energy "
-    <> f1(config.energy_rate *. s.cost)
+    <> f1(config.energy_rate *. int.to_float(s.cost))
     <> "/s, start "
-    <> int.to_string(scale.cost(s, config.starting_energy))
+    <> int.to_string(scale.energy(s, config.starting_energy))
     <> " · AI reaction "
     <> f1(int.to_float(reaction.min_ms) /. 1000.0)
     <> "-"
@@ -136,7 +136,7 @@ fn robot_line(bot: Robot, seats: List(Seat)) -> Nil {
       +. {
         x.plays
         |> list.filter(fn(p) { efficiency.role(p.card) == efficiency.Damage })
-        |> list.fold(0.0, fn(t, p) { t +. p.effect })
+        |> list.fold(0.0, fn(t, p) { t +. int.to_float(p.effect) })
       }
     })
   let sec_per_move = int.to_float(time) /. 1000.0 /. int.to_float(moves)
@@ -153,7 +153,7 @@ fn robot_line(bot: Robot, seats: List(Seat)) -> Nil {
     <> "s per move · "
     <> f1(int.to_float(moves) /. n)
     <> " moves/match · deals "
-    <> int.to_string(scale.value(scale.default(), damage /. n))
+    <> int.to_string(float.round(damage /. n))
     <> " damage/match",
   )
 }
@@ -214,7 +214,7 @@ fn add_play(
     CardStats(
       ..current,
       plays: current.plays + 1,
-      effect: current.effect +. p.effect,
+      effect: current.effect +. int.to_float(p.effect),
       misses: current.misses + miss,
     ),
   )
@@ -235,8 +235,8 @@ fn card_row(bot: Robot, stats: CardStats, matches: Int) -> Nil {
     <> lpad(f2(efficiency.goal(c)), 6)
     <> lpad(f2(efficiency.rating(c)), 8)
     <> lpad(f1(plays /. int.to_float(matches)), 9)
-    <> lpad(f1(avg *. s.value), 9)
-    <> lpad(f2(avg /. c.cost), 8)
+    <> lpad(f1(avg *. int.to_float(s.value)), 9)
+    <> lpad(f2(avg /. int.to_float(c.cost)), 8)
     <> lpad(int.to_string(percent(stats.misses, stats.plays)) <> "%", 8),
   )
 }

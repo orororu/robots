@@ -40,7 +40,6 @@ import robots/content/components
 import robots/content/enemies.{type Enemy}
 import robots/content/starters
 import robots/meta/blueprint.{type Blueprint}
-import robots/rules/amount
 import robots/rules/game.{type Game, P1, P2}
 import robots/rules/rng.{type Seed}
 import robots/run/loot
@@ -137,7 +136,7 @@ pub type Reward {
 /// at the end, in battle order (0 for destroyed robots, untouched HP for
 /// robots that never entered).
 pub type Outcome {
-  Outcome(won: Bool, hp_left: List(Float))
+  Outcome(won: Bool, hp_left: List(Int))
 }
 
 pub type Error {
@@ -326,14 +325,14 @@ pub fn team(run: Run, order: List(Int)) -> Result(List(Robot), Error) {
 /// robots for P1).
 pub fn outcome(state: Game, team_size: Int) -> Outcome {
   case state.status {
-    game.Won(P2) -> Outcome(won: False, hp_left: list.repeat(0.0, team_size))
+    game.Won(P2) -> Outcome(won: False, hp_left: list.repeat(0, team_size))
     status -> {
       let side = state.p1
       let destroyed = team_size - 1 - list.length(side.reserve)
       Outcome(
         won: status == game.Won(P1),
         hp_left: list.flatten([
-          list.repeat(0.0, destroyed),
+          list.repeat(0, destroyed),
           [side.robot.hp],
           list.map(side.reserve, fn(r) { r.hp }),
         ]),
@@ -361,7 +360,7 @@ pub fn finish(
     |> list.map(fn(entry) {
       let #(i, #(fought, hp_left)) = entry
       let assert [bot, ..] = list.drop(run.robots, i)
-      case amount.is_zero(hp_left) {
+      case hp_left <= 0 {
         True -> #(i, None)
         False -> {
           let damage = wear.taken(fought.hp, hp_left)
@@ -561,10 +560,10 @@ fn at_shop(run: Run) -> Bool {
   }
 }
 
-fn part_wear(p: Component) -> Float {
+fn part_wear(p: Component) -> Int {
   case p.kind {
     part.Armor -> p.wear
-    _ -> 0.0
+    _ -> 0
   }
 }
 

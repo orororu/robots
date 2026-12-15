@@ -1,4 +1,3 @@
-import gleam/float
 import gleam/int
 import gleam/list
 import robots/ai/brain
@@ -26,8 +25,8 @@ fn laser() -> Card {
   Card(
     "Laser",
     [Attack, Range, Beam],
-    cost: 1.0,
-    value: 1.0,
+    cost: 10,
+    value: 10,
     target: OpponentHp,
     traits: [],
   )
@@ -37,18 +36,18 @@ fn punch() -> Card {
   Card(
     "Punch",
     [Attack, Melee],
-    cost: 0.5,
-    value: 0.5,
+    cost: 5,
+    value: 5,
     target: OpponentHp,
     traits: [],
   )
 }
 
-fn energy_shield(value: Float) -> Card {
+fn energy_shield(value: Int) -> Card {
   Card(
     "Energy shield",
     [Defence, Energy],
-    0.8,
+    8,
     value,
     Opponent(One([Attack])),
     traits: [],
@@ -59,36 +58,29 @@ fn parry() -> Card {
   Card(
     "Parry",
     [Defence, Melee],
-    0.6,
-    0.8,
+    6,
+    8,
     Opponent(One([Attack, Melee])),
     traits: [],
   )
 }
 
 fn jump() -> Card {
-  Card("Jump", [Defence], 0.8, 0.3, Opponent(All([Attack, Melee])), traits: [])
+  Card("Jump", [Defence], 8, 3, Opponent(All([Attack, Melee])), traits: [])
 }
 
 fn lock_on() -> Card {
-  Card(
-    "Lock on",
-    [Buff, Range],
-    0.5,
-    0.4,
-    Self(One([Attack, Range])),
-    traits: [],
-  )
+  Card("Lock on", [Buff, Range], 5, 4, Self(One([Attack, Range])), traits: [])
 }
 
 // SETUP -----------------------------------------------------------------------
 
 fn config(starting_energy: Float) -> game.Config {
-  Config(table_size: 4, starting_energy:, energy_rate: 0.5, defence_floor: 0.0)
+  Config(table_size: 4, starting_energy:, energy_rate: 5.0, defence_floor: 0.0)
 }
 
 fn bot(name: String, cards: List(Card)) -> robot.Robot {
-  robot.new(name, chassis: "Test", max_hp: 5.0, energy_cap: 5.0, components: [
+  robot.new(name, chassis: "Test", max_hp: 50, energy_cap: 50, components: [
     part.new("Part", part.Weapon, 1.0, cards),
   ])
 }
@@ -98,7 +90,7 @@ fn bot(name: String, cards: List(Card)) -> robot.Robot {
 fn arena(p1_table: List(Card), p2_table: List(Card)) -> Game {
   let g =
     game.new(
-      config(5.0),
+      config(50.0),
       p1: bot("Alpha", [laser()]),
       p2: bot("Beta", [laser()]),
       seed: 1,
@@ -134,7 +126,7 @@ pub fn tables_start_full_test() {
 pub fn small_deck_leaves_slots_empty_test() {
   let g =
     game.new(
-      config(5.0),
+      config(50.0),
       p1: bot("Tiny", [laser(), laser()]),
       p2: bot("Beta", [laser()]),
       seed: 1,
@@ -169,9 +161,9 @@ pub fn empty_deck_reshuffles_discard_and_resets_value_test() {
   // A lowered Laser is played, goes to the discard pile, and comes straight
   // back (it's the only card) at its printed value.
   let g = arena([laser()], [laser()])
-  let g = Game(..g, p1: Combatant(..g.p1, table: [Slot(laser(), 0.3, 0)]))
+  let g = Game(..g, p1: Combatant(..g.p1, table: [Slot(laser(), 3, 0)]))
   let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
-  assert g.p1.table == [Slot(laser(), 1.0, 0)]
+  assert g.p1.table == [Slot(laser(), 10, 0)]
   assert g.p1.discard == []
 }
 
@@ -180,22 +172,22 @@ pub fn empty_deck_reshuffles_discard_and_resets_value_test() {
 pub fn attack_damages_hp_by_current_value_test() {
   let assert Ok(g) =
     game.update(arena([laser()], [punch()]), PlayCard(P1, 0, 0))
-  assert g.p2.robot.hp == 4.0
+  assert g.p2.robot.hp == 40
 }
 
 pub fn zero_value_attack_still_costs_energy_test() {
   let g = arena([laser()], [punch()])
-  let g = Game(..g, p1: Combatant(..g.p1, table: [Slot(laser(), 0.0, 0)]))
+  let g = Game(..g, p1: Combatant(..g.p1, table: [Slot(laser(), 0, 0)]))
   let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
-  assert g.p2.robot.hp == 5.0
-  assert energy.at(g.p1.energy, 0) == 4.0
+  assert g.p2.robot.hp == 50
+  assert energy.at(g.p1.energy, 0) == 40.0
 }
 
 // DEFENCE ---------------------------------------------------------------------
 
 pub fn energy_shield_example_from_the_rules_test() {
   // Opponent has Laser 10; I play Energy shield 7; their Laser drops to 3.
-  let g = arena([energy_shield(0.7)], [laser()])
+  let g = arena([energy_shield(7)], [laser()])
   let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
   assert values(g.p2) == [3]
   // If they play it now, it deals only 3.
@@ -205,21 +197,21 @@ pub fn energy_shield_example_from_the_rules_test() {
 
 pub fn defence_cannot_go_below_the_floor_test() {
   // With a 25% floor, a Laser 10 hit by a 12 shield keeps 2.5, played as 3.
-  let g = arena([energy_shield(1.2)], [laser()])
+  let g = arena([energy_shield(12)], [laser()])
   let g = Game(..g, config: Config(..g.config, defence_floor: 0.25))
   let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
-  assert list.map(g.p2.table, fn(s) { s.value }) == [0.3]
+  assert list.map(g.p2.table, fn(s) { s.value }) == [3]
   // A second shield has nothing left to take.
-  let g = arena([energy_shield(0.7)], [laser()])
+  let g = arena([energy_shield(7)], [laser()])
   let g = Game(..g, config: Config(..g.config, defence_floor: 0.25))
   let floored =
-    Game(..g, p2: Combatant(..g.p2, table: [table.Slot(laser(), 0.3, 0)]))
+    Game(..g, p2: Combatant(..g.p2, table: [table.Slot(laser(), 3, 0)]))
   let assert Ok(after) = game.update(floored, PlayCard(P1, 0, 0))
-  assert list.map(after.p2.table, fn(s) { s.value }) == [0.3]
+  assert list.map(after.p2.table, fn(s) { s.value }) == [3]
 }
 
 pub fn extra_defence_value_is_wasted_test() {
-  let g = arena([energy_shield(1.2)], [laser()])
+  let g = arena([energy_shield(12)], [laser()])
   let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
   assert values(g.p2) == [0]
 }
@@ -231,13 +223,13 @@ pub fn single_target_defence_only_hits_matching_cards_test() {
 }
 
 pub fn single_target_defence_skips_cards_already_at_zero_test() {
-  let g = arena([energy_shield(0.7)], [laser(), laser()])
+  let g = arena([energy_shield(7)], [laser(), laser()])
   let g =
     Game(
       ..g,
       p2: Combatant(..g.p2, table: [
-        Slot(laser(), 0.0, 0),
-        Slot(laser(), 1.0, 0),
+        Slot(laser(), 0, 0),
+        Slot(laser(), 10, 0),
       ]),
     )
   let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
@@ -248,7 +240,7 @@ pub fn single_target_defence_picks_at_random_test() {
   // Over many seeds, both matching Lasers get picked at some point.
   let picks =
     list.map([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], fn(seed) {
-      let g = arena([energy_shield(0.7)], [laser(), laser()])
+      let g = arena([energy_shield(7)], [laser(), laser()])
       let g = Game(..g, seed: rng_seed(seed))
       let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
       values(g.p2)
@@ -267,7 +259,7 @@ pub fn defence_without_target_does_nothing_but_is_played_test() {
   let g = arena([parry()], [laser(), laser()])
   let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
   assert values(g.p2) == [10, 10]
-  assert energy.at(g.p1.energy, 0) == 4.4
+  assert energy.at(g.p1.energy, 0) == 44.0
   let assert [Played(side: P1, targets: 0, ..), ..] = g.log
 }
 
@@ -282,7 +274,7 @@ pub fn buff_raises_own_matching_card_test() {
 
 pub fn buff_all_raises_every_matching_own_card_test() {
   let overclock =
-    Card("Overclock", [Buff], 0.9, 0.2, Self(All([Attack])), traits: [])
+    Card("Overclock", [Buff], 9, 2, Self(All([Attack])), traits: [])
   let g = arena([overclock, punch(), laser()], [laser()])
   let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
   assert values(g.p1) == [2, 7, 12]
@@ -311,7 +303,7 @@ fn with_tables(g: Game, p1: List(Slot), p2: List(Slot)) -> Game {
   Game(..g, p1: Combatant(..g.p1, table: p1), p2: Combatant(..g.p2, table: p2))
 }
 
-fn drone_at(value: Float) -> Slot {
+fn drone_at(value: Int) -> Slot {
   Slot(cards.drone(), value, 0)
 }
 
@@ -326,56 +318,56 @@ pub fn launch_puts_a_drone_in_the_same_slot_test() {
 
 pub fn drones_grow_up_to_their_cap_test() {
   let slot = table.placed(cards.drone(), 0)
-  assert table.value_at(slot, 0) == 1.5
-  assert table.value_at(slot, 10_000) == 2.5
-  assert table.value_at(slot, 100_000) == 3.0
+  assert table.value_at(slot, 0) == 15
+  assert table.value_at(slot, 10_000) == 25
+  assert table.value_at(slot, 100_000) == 30
 }
 
 pub fn attacks_hit_a_drone_instead_of_the_robot_test() {
-  let g = arena([], [laser()]) |> with_tables([drone_at(2.0)], [slot(laser())])
+  let g = arena([], [laser()]) |> with_tables([drone_at(20)], [slot(laser())])
   let assert Ok(g) = game.update(g, PlayCard(P2, 0, 0))
-  assert g.p1.robot.hp == 5.0
-  assert list.map(g.p1.table, fn(s) { s.value }) == [1.0]
+  assert g.p1.robot.hp == 50
+  assert list.map(g.p1.table, fn(s) { s.value }) == [10]
 }
 
 pub fn leftover_damage_is_lost_when_a_drone_is_destroyed_test() {
-  let g = arena([], [laser()]) |> with_tables([drone_at(0.4)], [slot(laser())])
+  let g = arena([], [laser()]) |> with_tables([drone_at(4)], [slot(laser())])
   let assert Ok(g) = game.update(g, PlayCard(P2, 0, 0))
-  assert g.p1.robot.hp == 5.0
+  assert g.p1.robot.hp == 50
   // Destroyed: gone from the table (and the game).
   assert g.p1.table == []
   assert g.p1.discard == []
 }
 
 pub fn drone_strikes_for_its_grown_value_test() {
-  let g = arena([], [laser()]) |> with_tables([drone_at(0.5)], [slot(laser())])
+  let g = arena([], [laser()]) |> with_tables([drone_at(5)], [slot(laser())])
   // 10 s later it has grown from 0.5 to 1.5.
   let assert Ok(g) = game.update(g, PlayCard(P1, 0, 10_000))
-  assert g.p2.robot.hp == 3.5
+  assert g.p2.robot.hp == 35
   assert g.p1.discard == []
 }
 
 pub fn shields_do_not_affect_drones_test() {
-  let shield = energy_shield(0.7)
-  let g = arena([], [shield]) |> with_tables([drone_at(2.0)], [slot(shield)])
+  let shield = energy_shield(7)
+  let g = arena([], [shield]) |> with_tables([drone_at(20)], [slot(shield)])
   let assert Ok(g) = game.update(g, PlayCard(P2, 0, 0))
-  assert list.map(g.p1.table, fn(s) { s.value }) == [2.0]
+  assert list.map(g.p1.table, fn(s) { s.value }) == [20]
 }
 
 pub fn shoot_down_destroys_a_full_drone_test() {
   let assert [shoot_down, ..] = components.point_defence().cards
   let g =
     arena([], [shoot_down])
-    |> with_tables([drone_at(3.0), slot(laser())], [slot(shoot_down)])
+    |> with_tables([drone_at(30), slot(laser())], [slot(shoot_down)])
   let assert Ok(g) = game.update(g, PlayCard(P2, 0, 0))
   assert list.map(g.p1.table, fn(s) { s.card.name }) == ["Laser"]
 }
 
 pub fn ai_lets_a_drone_grow_before_striking_test() {
-  let shield = energy_shield(0.7)
+  let shield = energy_shield(7)
   let g =
     arena([], [shield])
-    |> with_tables([drone_at(0.5), slot(laser())], [slot(shield)])
+    |> with_tables([drone_at(5), slot(laser())], [slot(shield)])
   // Young drone, nothing threatens it: fire the Laser, let the drone grow.
   assert brain.choose(g, P1, 0) == Ok(1)
   // Fully grown (3.0 after 25 s): strike with it.
@@ -387,17 +379,17 @@ pub fn ai_waits_for_a_full_drone_even_under_threat_test() {
   // still waits for it to max out.
   let g =
     arena([], [laser()])
-    |> with_tables([drone_at(0.9), slot(energy_shield(0.7))], [slot(laser())])
+    |> with_tables([drone_at(9), slot(energy_shield(7))], [slot(laser())])
   assert brain.choose(g, P1, 0) != Ok(0)
   // ...unless the strike would win the match.
   let low =
-    Game(..g, p2: Combatant(..g.p2, robot: robot.Robot(..g.p2.robot, hp: 0.5)))
+    Game(..g, p2: Combatant(..g.p2, robot: robot.Robot(..g.p2.robot, hp: 5)))
   assert brain.choose(low, P1, 0) == Ok(0)
 }
 
 // GROWING ATTACKS (Compress) --------------------------------------------------
 
-fn shown(value: Float) -> Int {
+fn shown(value: Int) -> Int {
   scale.value(scale.default(), value)
 }
 
@@ -439,9 +431,10 @@ pub fn ai_lets_a_compress_grow_instead_of_clearing_it_test() {
 
 pub fn not_enough_energy_is_rejected_test() {
   let g = arena([laser()], [laser()])
-  let g = Game(..g, p1: Combatant(..g.p1, energy: energy.new(0.5, 0.5, 5.0, 0)))
+  let g =
+    Game(..g, p1: Combatant(..g.p1, energy: energy.new(5.0, 5.0, 50.0, 0)))
   assert game.update(g, PlayCard(P1, 0, 0))
-    == Error(NotEnoughEnergy(cost: 1.0, available: 0.5))
+    == Error(NotEnoughEnergy(cost: 10, available: 5.0))
   // One second later, 0.5 more energy has arrived.
   let assert Ok(_) = game.update(g, PlayCard(P1, 0, 1000))
 }
@@ -453,10 +446,10 @@ pub fn invalid_slot_is_rejected_test() {
 }
 
 pub fn destroying_the_robot_wins_test() {
-  let nuke = Card("Nuke", [Attack], 0.0, 9.0, OpponentHp, traits: [])
+  let nuke = Card("Nuke", [Attack], 0, 90, OpponentHp, traits: [])
   let assert Ok(g) = game.update(arena([nuke], [laser()]), PlayCard(P1, 0, 0))
   assert g.status == Won(P1)
-  assert g.p2.robot.hp == 0.0
+  assert g.p2.robot.hp == 0
   assert game.update(g, PlayCard(P2, 0, 0)) == Error(GameOver)
 }
 
@@ -473,7 +466,7 @@ pub fn ai_reacts_after_a_delay_test() {
   assert after == g
   // After its reaction delay it fires.
   let #(ai, after) = brain.act(ai, g, 800)
-  assert after.p1.robot.hp == 4.0
+  assert after.p1.robot.hp == 40
   // The next situation is new: it reacts again before the next play.
   let #(_, again) = brain.act(ai, after, 800)
   assert again == after
@@ -495,18 +488,18 @@ pub fn ai_defends_against_a_big_attack_test() {
   // Shield 9 for cost 7 removes 9 of the Laser: 1.29 per energy, better than
   // a Punch's 1.0.
   let shield =
-    Card("Shield", [Defence], 0.7, 0.9, Opponent(One([Attack])), traits: [])
+    Card("Shield", [Defence], 7, 9, Opponent(One([Attack])), traits: [])
   let g = arena([laser()], [punch(), shield])
   assert brain.choose(g, P2, 0) == Ok(1)
 }
 
 pub fn ai_saves_energy_for_a_more_efficient_card_test() {
   // Tap (1.0 per cost) is affordable; Big shot (1.5 per cost) isn't yet.
-  let big = Card("Big shot", [Attack], 2.0, 3.0, OpponentHp, traits: [])
-  let weak = Card("Tap", [Attack], 0.5, 0.5, OpponentHp, traits: [])
+  let big = Card("Big shot", [Attack], 20, 30, OpponentHp, traits: [])
+  let weak = Card("Tap", [Attack], 5, 5, OpponentHp, traits: [])
   let g = arena([laser()], [weak, big])
   let low =
-    Game(..g, p2: Combatant(..g.p2, energy: energy.new(1.0, 0.5, 5.0, 0)))
+    Game(..g, p2: Combatant(..g.p2, energy: energy.new(10.0, 5.0, 50.0, 0)))
   assert brain.choose(low, P2, 0) == Error(Nil)
   // Once it can pay, it plays the better card.
   assert brain.choose(low, P2, 2000) == Ok(1)
@@ -515,18 +508,18 @@ pub fn ai_saves_energy_for_a_more_efficient_card_test() {
 pub fn ai_spends_instead_of_wasting_energy_at_the_cap_test() {
   // The best card costs more than ever affordable right now, but energy is
   // full: spend on the best affordable card rather than waste income.
-  let big = Card("Big shot", [Attack], 5.0, 9.0, OpponentHp, traits: [])
-  let weak = Card("Tap", [Attack], 0.5, 0.5, OpponentHp, traits: [])
+  let big = Card("Big shot", [Attack], 50, 90, OpponentHp, traits: [])
+  let weak = Card("Tap", [Attack], 5, 5, OpponentHp, traits: [])
   let g = arena([laser()], [weak, big])
   let nearly =
-    Game(..g, p2: Combatant(..g.p2, energy: energy.new(4.6, 0.5, 5.0, 0)))
+    Game(..g, p2: Combatant(..g.p2, energy: energy.new(46.0, 5.0, 50.0, 0)))
   assert brain.choose(nearly, P2, 0) == Ok(0)
 }
 
 pub fn ai_goes_for_the_kill_test() {
-  let g = arena([laser()], [energy_shield(0.7), punch()])
+  let g = arena([laser()], [energy_shield(7), punch()])
   let g =
-    Game(..g, p1: Combatant(..g.p1, robot: robot.Robot(..g.p1.robot, hp: 0.5)))
+    Game(..g, p1: Combatant(..g.p1, robot: robot.Robot(..g.p1.robot, hp: 5)))
   assert brain.choose(g, P2, 0) == Ok(1)
 }
 
@@ -537,20 +530,21 @@ pub fn ai_keeps_one_parry_for_later_until_energy_is_nearly_full_test() {
     Game(
       ..g,
       p1: Combatant(..g.p1, robot: bot("Alpha", [laser(), punch()])),
-      p2: Combatant(..g.p2, energy: energy.new(0.8, 0.5, 5.0, 0)),
+      p2: Combatant(..g.p2, energy: energy.new(8.0, 5.0, 50.0, 0)),
     )
   // Saving for its Laser: it keeps the Parry...
   assert brain.choose(g, P2, 0) == Error(Nil)
   // ...but with energy nearly full, clearing the slot beats wasting it.
   let full =
-    Game(..g, p2: Combatant(..g.p2, energy: energy.new(4.6, 0.5, 5.0, 0)))
+    Game(..g, p2: Combatant(..g.p2, energy: energy.new(46.0, 5.0, 50.0, 0)))
   assert brain.choose(full, P2, 0) == Ok(1)
 }
 
 pub fn ai_clears_a_card_that_can_never_matter_test() {
   // The foe has no melee at all: the Parry is cleared even while saving.
   let g = arena([laser()], [laser(), parry()])
-  let g = Game(..g, p2: Combatant(..g.p2, energy: energy.new(0.8, 0.5, 5.0, 0)))
+  let g =
+    Game(..g, p2: Combatant(..g.p2, energy: energy.new(8.0, 5.0, 50.0, 0)))
   assert brain.choose(g, P2, 0) == Ok(1)
 }
 
@@ -561,7 +555,7 @@ pub fn ai_clears_one_of_several_dead_cards_test() {
     Game(
       ..g,
       p1: Combatant(..g.p1, robot: bot("Alpha", [laser(), punch()])),
-      p2: Combatant(..g.p2, energy: energy.new(0.8, 0.5, 5.0, 0)),
+      p2: Combatant(..g.p2, energy: energy.new(8.0, 5.0, 50.0, 0)),
     )
   let assert Ok(slot) = brain.choose(g, P2, 0)
   assert slot == 0 || slot == 1
@@ -571,44 +565,47 @@ pub fn ai_clears_one_of_several_dead_cards_test() {
 pub fn a_malfunction_hurts_its_own_robot_test() {
   let g = arena([builder.malfunction()], [laser()])
   let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
-  assert g.p1.robot.hp == 5.0 -. builder.malfunction_damage
-  assert g.p2.robot.hp == 5.0
+  assert g.p1.robot.hp == 50 - builder.malfunction_damage
+  assert g.p2.robot.hp == 50
 }
 
 pub fn ai_clears_a_malfunction_but_never_dies_of_one_test() {
   // Saving up for a Big shot (2.0) with 1.0 energy: it clears the
   // Malfunction meanwhile.
-  let big = Card("Big shot", [Attack], 2.0, 3.0, OpponentHp, traits: [])
+  let big = Card("Big shot", [Attack], 20, 30, OpponentHp, traits: [])
   let g = arena([laser()], [big, builder.malfunction()])
-  let g = Game(..g, p2: Combatant(..g.p2, energy: energy.new(1.0, 0.5, 5.0, 0)))
+  let g =
+    Game(..g, p2: Combatant(..g.p2, energy: energy.new(10.0, 5.0, 50.0, 0)))
   assert brain.choose(g, P2, 0) == Ok(1)
   // ...unless it would destroy its own robot.
   let dying =
-    Game(..g, p2: Combatant(..g.p2, robot: robot.Robot(..g.p2.robot, hp: 0.2)))
+    Game(..g, p2: Combatant(..g.p2, robot: robot.Robot(..g.p2.robot, hp: 2)))
   assert brain.choose(dying, P2, 0) == Error(Nil)
 }
 
 pub fn ai_hits_the_opponent_before_cleaning_test() {
   // Saving for a Big shot, with a Malfunction to clear and a Punch it can
   // afford: damage first.
-  let big = Card("Big shot", [Attack], 2.0, 3.0, OpponentHp, traits: [])
+  let big = Card("Big shot", [Attack], 20, 30, OpponentHp, traits: [])
   let g = arena([laser()], [big, builder.malfunction(), punch()])
-  let g = Game(..g, p2: Combatant(..g.p2, energy: energy.new(1.0, 0.5, 5.0, 0)))
+  let g =
+    Game(..g, p2: Combatant(..g.p2, energy: energy.new(10.0, 5.0, 50.0, 0)))
   assert brain.choose(g, P2, 0) == Ok(2)
 }
 
 pub fn ai_cleans_malfunctions_before_other_clutter_test() {
   // Nothing to hit with: two dead Parries and a Malfunction. The
   // Malfunction goes first, though a Parry is cheaper.
-  let big = Card("Big shot", [Attack], 2.0, 3.0, OpponentHp, traits: [])
+  let big = Card("Big shot", [Attack], 20, 30, OpponentHp, traits: [])
   let g = arena([laser()], [big, parry(), builder.malfunction(), parry()])
-  let g = Game(..g, p2: Combatant(..g.p2, energy: energy.new(1.5, 0.5, 5.0, 0)))
+  let g =
+    Game(..g, p2: Combatant(..g.p2, energy: energy.new(15.0, 5.0, 50.0, 0)))
   assert brain.choose(g, P2, 0) == Ok(2)
 }
 
 fn rng_seed(n: Int) {
   game.new(
-    config(5.0),
+    config(50.0),
     p1: bot("A", [laser()]),
     p2: bot("B", [laser()]),
     seed: n,
@@ -623,7 +620,7 @@ pub fn an_unlaunched_drone_does_not_soak_attacks_test() {
     |> with_tables([slot(launch)], [slot(laser())])
   let assert Ok(g) = game.update(g, PlayCard(P2, 0, 0))
   // The Laser hits the robot; the Launch card is still on the table.
-  assert g.p1.robot.hp == 4.0
+  assert g.p1.robot.hp == 40
   assert list.map(g.p1.table, fn(s) { s.card.name }) == ["Launch drone"]
 }
 
@@ -637,12 +634,10 @@ pub fn smoke_lowers_range_attacks_on_both_tables_test() {
   // Both Lasers (1.0) drop to 0; the melee Jab is untouched. (Slot 0
   // is refilled from the deck.)
   let values = fn(t: List(Slot)) {
-    list.map(t, fn(s) {
-      #(s.card.name, int.to_float(float.round(s.value *. 100.0)) /. 100.0)
-    })
+    list.map(t, fn(s) { #(s.card.name, s.value) })
   }
-  assert list.drop(values(g.p1.table), 1) == [#("Laser", 0.0), #("Jab", 0.4)]
-  assert values(g.p2.table) == [#("Laser", 0.0)]
+  assert list.drop(values(g.p1.table), 1) == [#("Laser", 0), #("Jab", 4)]
+  assert values(g.p2.table) == [#("Laser", 0)]
 }
 
 pub fn smoke_does_not_block_beams_test() {
@@ -656,7 +651,7 @@ pub fn smoke_does_not_block_beams_test() {
   // The Laser is a beam: untouched. The Burst is a range attack: lowered.
   let assert [laser_slot, burst_slot] = g.p1.table
   assert laser_slot.value == laser_card.value
-  assert burst_slot.value == 0.0
+  assert burst_slot.value == 0
 }
 
 pub fn a_machine_gun_sweep_destroys_a_fresh_drone_test() {
@@ -664,7 +659,7 @@ pub fn a_machine_gun_sweep_destroys_a_fresh_drone_test() {
     list.find(components.machine_gun().cards, fn(c) { c.name == "Sweep" })
   let g =
     arena([], [sweep])
-    |> with_tables([drone_at(1.5), slot(laser())], [slot(sweep)])
+    |> with_tables([drone_at(15), slot(laser())], [slot(sweep)])
   let assert Ok(g) = game.update(g, PlayCard(P2, 0, 0))
   assert list.map(g.p1.table, fn(s) { s.card.name }) == ["Laser"]
 }
@@ -686,14 +681,14 @@ fn names_everywhere(c: game.Combatant) -> List(String) {
 pub fn ignite_burns_a_zeroed_card_test() {
   let g =
     arena([], [ignite()])
-    |> with_tables([Slot(punch(), 0.0, 0), slot(laser())], [slot(ignite())])
+    |> with_tables([Slot(punch(), 0, 0), slot(laser())], [slot(ignite())])
   let assert Ok(g) = game.update(g, PlayCard(P2, 0, 0))
   // The zeroed Punch is gone for the match; Fire takes its slot, and costs
   // at least as much to clear as the Punch did.
   assert list.map(g.p1.table, fn(s) { s.card.name }) == ["Fire", "Laser"]
   assert !list.contains(names_everywhere(g.p1), "Punch")
   let assert [fire, ..] = g.p1.table
-  assert fire.card.cost >=. punch().cost
+  assert fire.card.cost >= punch().cost
 }
 
 pub fn ignite_needs_a_zeroed_card_test() {
@@ -715,10 +710,10 @@ pub fn fire_leaves_the_match_when_played_test() {
 // TEAMS -----------------------------------------------------------------------
 
 pub fn the_next_robot_enters_when_one_is_destroyed_test() {
-  let nuke = Card("Nuke", [Attack], 0.0, 9.0, OpponentHp, traits: [])
+  let nuke = Card("Nuke", [Attack], 0, 90, OpponentHp, traits: [])
   let g =
     game.teams(
-      config(5.0),
+      config(50.0),
       p1: [bot("Alpha", [laser()])],
       p2: [bot("Beta", [laser()]), bot("Gamma", [laser()])],
       seed: 1,
@@ -743,10 +738,10 @@ pub fn the_next_robot_enters_when_one_is_destroyed_test() {
 }
 
 pub fn a_side_loses_when_no_robot_is_left_test() {
-  let nuke = Card("Nuke", [Attack], 0.0, 9.0, OpponentHp, traits: [])
+  let nuke = Card("Nuke", [Attack], 0, 90, OpponentHp, traits: [])
   let g =
     game.teams(
-      config(5.0),
+      config(50.0),
       p1: [bot("Alpha", [laser()])],
       p2: [bot("Beta", [laser()]), bot("Gamma", [laser()])],
       seed: 1,
@@ -790,11 +785,11 @@ pub fn a_pack_card_hits_harder_for_each_partner_test() {
   // A Claw (3) with two other melee attacks on the table: +2 each.
   let g = arena([cards.claw(), punch(), punch(), laser()], [laser()])
   let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
-  assert float.loosely_equals(g.p2.robot.hp, 5.0 -. 0.7, 0.0001)
+  assert g.p2.robot.hp == 50 - 7
   // Alone, it's just a Claw.
   let g = arena([cards.claw(), laser()], [laser()])
   let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
-  assert float.loosely_equals(g.p2.robot.hp, 5.0 -. 0.3, 0.0001)
+  assert g.p2.robot.hp == 50 - 3
 }
 
 pub fn a_combo_step_raises_the_next_step_on_the_table_test() {
@@ -803,7 +798,7 @@ pub fn a_combo_step_raises_the_next_step_on_the_table_test() {
     |> with_deck([jump(), jump()])
   let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
   // The Jab hit, and raised the Cross by 3; the Uppercut is untouched.
-  assert float.loosely_equals(g.p2.robot.hp, 5.0 -. 0.3, 0.0001)
+  assert g.p2.robot.hp == 50 - 3
   assert values(g.p1) == [3, 10, 15]
   // The Cross raises the Uppercut in turn.
   let assert Ok(g) = game.update(g, PlayCard(P1, 1, 0))
@@ -811,16 +806,16 @@ pub fn a_combo_step_raises_the_next_step_on_the_table_test() {
 }
 
 pub fn a_copy_takes_the_opponents_strongest_match_test() {
-  let lowered = Slot(laser(), 0.4, 0)
-  let strong = Slot(Card(..laser(), tags: [Attack, Beam, Energy]), 1.2, 0)
-  let weak = Slot(Card(..laser(), tags: [Attack, Beam, Energy]), 0.6, 0)
+  let lowered = Slot(laser(), 4, 0)
+  let strong = Slot(Card(..laser(), tags: [Attack, Beam, Energy]), 12, 0)
+  let weak = Slot(Card(..laser(), tags: [Attack, Beam, Energy]), 6, 0)
   let g =
     arena([], [])
     |> with_tables([slot(cards.reflect())], [lowered, weak, strong])
   let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
   let assert [copy] = g.p1.table
   assert copy.card.name == "Laser copy"
-  assert copy.value == 1.2
+  assert copy.value == 12
   assert card.has_trait(copy.card, card.Once)
   // Their card stays where it was.
   assert list.length(g.p2.table) == 3
@@ -834,7 +829,7 @@ pub fn scrap_fires_clutter_first_and_adds_its_cost_test() {
   let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
   // 0.12 for the shot (played as 0.1), + 0.3: the Dead weight's cost.
   // It's discarded.
-  assert float.loosely_equals(g.p2.robot.hp, 5.0 -. 0.1 -. 0.3, 0.0001)
+  assert g.p2.robot.hp == 50 - 1 - 3
   assert list.map(g.p1.table, fn(s) { s.card.name })
     == ["Jump", "Laser", "Jump", "Punch"]
   assert list.contains(g.p1.discard, cards.dead_weight())
@@ -842,7 +837,7 @@ pub fn scrap_fires_clutter_first_and_adds_its_cost_test() {
   let g =
     arena([shot, laser(), punch()], [laser()]) |> with_deck([jump(), jump()])
   let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
-  assert float.loosely_equals(g.p2.robot.hp, 5.0 -. 0.1 -. 0.5, 0.0001)
+  assert g.p2.robot.hp == 50 - 1 - 5
   assert list.map(g.p1.table, fn(s) { s.card.name })
     == ["Jump", "Laser", "Jump"]
 }
@@ -852,12 +847,12 @@ fn with_deck(g: Game, deck: List(Card)) -> Game {
 }
 
 pub fn en_garde_readies_a_riposte_per_melee_attack_test() {
-  let parry = Slot(cards.parry(), 0.86, 0)
+  let parry = Slot(cards.parry(), 9, 0)
   let g =
     arena([], [])
     |> with_tables([slot(cards.en_garde())], [
       slot(punch()),
-      Slot(laser(), 1.0, 0),
+      Slot(laser(), 10, 0),
       parry,
       slot(punch()),
     ])
@@ -865,7 +860,7 @@ pub fn en_garde_readies_a_riposte_per_melee_attack_test() {
   // Two melee attacks (the Punches; the Parry doesn't count): 2 × 0.4.
   let assert [ready] = g.p1.table
   assert ready.card.name == "Riposte"
-  assert float.loosely_equals(ready.value, 0.8, 0.0001)
+  assert ready.value == 8
   assert card.has_trait(ready.card, card.Once)
   assert list.any(g.log, fn(e) {
     case e {
@@ -877,7 +872,7 @@ pub fn en_garde_readies_a_riposte_per_melee_attack_test() {
   assert list.length(g.p2.table) == 4
   let hp = g.p2.robot.hp
   let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
-  assert float.loosely_equals(g.p2.robot.hp, hp -. 0.8, 0.0001)
+  assert g.p2.robot.hp == hp - 8
   // Played once: it doesn't go to the discard pile.
   assert !list.any(g.p1.discard, fn(c) { c.name == "Riposte" })
 }
@@ -887,7 +882,7 @@ pub fn en_garde_against_no_melee_attack_refills_test() {
   let g =
     arena([], [])
     |> with_tables([slot(cards.en_garde())], [
-      Slot(laser(), 1.0, 0),
+      Slot(laser(), 10, 0),
       slot(cards.parry()),
     ])
     |> with_deck([jump()])
@@ -915,15 +910,15 @@ pub fn scan_with_no_shield_up_powers_up_every_attack_test() {
   let g =
     arena([], [])
     |> with_tables([slot(cards.scan()), slot(punch()), slot(laser())], [
-      Slot(shield(), 0.0, 0),
+      Slot(shield(), 0, 0),
       slot(block),
     ])
     |> with_deck([jump()])
   let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
   let assert [_, punch_slot, laser_slot] = g.p1.table
   let up = cards.scan().value
-  assert float.loosely_equals(punch_slot.value, punch().value +. up, 0.0001)
-  assert float.loosely_equals(laser_slot.value, laser().value +. up, 0.0001)
+  assert punch_slot.value == punch().value + up
+  assert laser_slot.value == laser().value + up
 }
 
 pub fn scan_against_a_shield_calibrates_test() {
@@ -936,7 +931,7 @@ pub fn scan_against_a_shield_calibrates_test() {
   let assert [refilled, raised] = g.p1.table
   assert refilled.card.name == "Jump"
   let boost = cards.calibrate().value
-  assert float.loosely_equals(raised.value, punch().value +. boost, 0.0001)
+  assert raised.value == punch().value + boost
 }
 
 pub fn berserk_raises_each_attack_more_for_each_attack_test() {
@@ -952,14 +947,14 @@ pub fn berserk_raises_each_attack_more_for_each_attack_test() {
   let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
   let assert [_, punch_slot, laser_slot, jump_slot] = g.p1.table
   let assert Ok(#(_, bonus)) = card.pack(cards.berserk())
-  let up = 2.0 *. bonus
-  assert float.loosely_equals(punch_slot.value, punch().value +. up, 0.0001)
-  assert float.loosely_equals(laser_slot.value, laser().value +. up, 0.0001)
+  let up = 2 * bonus
+  assert punch_slot.value == punch().value + up
+  assert laser_slot.value == laser().value + up
   assert jump_slot.value == jump().value
 }
 
 fn with_energy(g: Game, amount: Float) -> Game {
-  Game(..g, p1: Combatant(..g.p1, energy: energy.new(amount, 0.0, 5.0, 0)))
+  Game(..g, p1: Combatant(..g.p1, energy: energy.new(amount, 0.0, 50.0, 0)))
 }
 
 pub fn a_lone_capacitor_gives_back_less_than_it_costs_test() {
@@ -968,11 +963,11 @@ pub fn a_lone_capacitor_gives_back_less_than_it_costs_test() {
     arena([], [])
     |> with_tables([slot(cap), slot(punch())], [])
     |> with_deck([jump()])
-    |> with_energy(2.0)
+    |> with_energy(20.0)
   let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
   let after = energy.at(g.p1.energy, 0)
-  assert float.loosely_equals(after, 2.0 -. cap.cost +. cap.value, 0.0001)
-  assert after <. 2.0
+  assert after == 20.0 -. int.to_float(cap.cost - cap.value)
+  assert after <. 20.0
 }
 
 pub fn capacitors_multiply_the_energy_back_test() {
@@ -982,14 +977,10 @@ pub fn capacitors_multiply_the_energy_back_test() {
     arena([], [])
     |> with_tables([slot(cap), slot(cap), slot(cap)], [])
     |> with_deck([jump()])
-    |> with_energy(2.0)
+    |> with_energy(20.0)
   let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
-  let back = 3.0 *. cap.value
-  assert float.loosely_equals(
-    energy.at(g.p1.energy, 0),
-    2.0 -. cap.cost +. back,
-    0.0001,
-  )
+  let back = 3 * cap.value
+  assert energy.at(g.p1.energy, 0) == 20.0 +. int.to_float(back - cap.cost)
 }
 
 pub fn a_capacitor_never_charges_past_the_cap_test() {
@@ -998,7 +989,7 @@ pub fn a_capacitor_never_charges_past_the_cap_test() {
     arena([], [])
     |> with_tables([slot(cap), slot(cap), slot(cap)], [])
     |> with_deck([jump()])
-    |> with_energy(5.0)
+    |> with_energy(50.0)
   let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
-  assert energy.at(g.p1.energy, 0) == 5.0
+  assert energy.at(g.p1.energy, 0) == 50.0
 }

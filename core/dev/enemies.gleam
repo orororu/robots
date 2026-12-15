@@ -80,7 +80,10 @@ fn as_met(enemy: Enemy, level: Int, tier: map.Tier) -> #(String, String) {
           brain.human,
         )
       case g.status {
-        Won(P1) -> #(True, { tinker.hp -. g.p1.robot.hp } /. tinker.max_hp)
+        Won(P1) -> #(
+          True,
+          int.to_float(tinker.hp - g.p1.robot.hp) /. int.to_float(tinker.max_hp),
+        )
         _ -> #(False, 1.0)
       }
     })

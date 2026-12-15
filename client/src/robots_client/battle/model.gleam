@@ -42,10 +42,10 @@ pub type Report {
   Report(
     won: Bool,
     enemy: String,
-    enemy_hp: Float,
-    enemy_max_hp: Float,
+    enemy_hp: Int,
+    enemy_max_hp: Int,
     /// Each robot that fought: name, HP before, HP after, max HP.
-    robots: List(#(String, Float, Float, Float)),
+    robots: List(#(String, Int, Int, Int)),
     /// The robots destroyed, lost for good: name, chassis, parts.
     lost: List(#(String, String, List(String))),
     seconds: Int,

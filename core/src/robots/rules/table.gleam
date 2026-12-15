@@ -8,7 +8,6 @@
 import gleam/float
 import gleam/int
 import gleam/list
-import robots/rules/amount
 import robots/rules/card.{type Card, type Scope, All, One}
 import robots/rules/rng.{type Seed}
 
@@ -16,7 +15,7 @@ pub type Slot {
   /// `value` is the card's value at time `since` (ms); `card.value` is its
   /// printed value. Only growing cards (drones, a Compress) change with
   /// time; see `value_at`.
-  Slot(card: Card, value: Float, since: Int)
+  Slot(card: Card, value: Int, since: Int)
 }
 
 /// A card on the table since time 0 (tests).
@@ -30,30 +29,33 @@ pub fn placed(card: Card, at: Int) -> Slot {
   Slot(card:, value: card.value, since: at)
 }
 
-/// The slot's value at time `now`: growing cards gain value over time up to
-/// their cap (never lose any: a card already above it stays there).
-pub fn value_at(slot: Slot, now: Int) -> Float {
+/// The slot's value at time `now`: growing cards gain a whole point at a
+/// time up to their cap (never lose any: a card already above it stays
+/// there).
+pub fn value_at(slot: Slot, now: Int) -> Int {
   case card.growth(slot.card) {
-    Ok(#(per_second, cap)) if slot.value <. cap -> {
-      let elapsed = int.to_float(now - slot.since) /. 1000.0
-      // It grows a whole point at a time.
-      amount.snap_down(float.min(cap, slot.value +. per_second *. elapsed))
-    }
+    Ok(#(per_second, cap)) if slot.value < cap ->
+      int.min(cap, slot.value + grown(per_second, now - slot.since))
     _ -> slot.value
   }
 }
 
-/// Fix the slot's value at `now`, so later changes apply to the current value.
-/// A growing card keeps the growth toward its next point: `since` is moved
-/// back by the time that growth took, so settling often never slows it.
+/// Whole points grown in `ms` milliseconds.
+fn grown(per_second: Float, ms: Int) -> Int {
+  float.truncate(per_second *. int.to_float(ms) /. 1000.0 +. 0.000001)
+}
+
+/// Fix the slot's value at `now`, so later changes apply to the current
+/// value. A growing card keeps the growth toward its next point: `since` is
+/// moved back by the time that growth took, so settling often never slows
+/// it.
 pub fn settle(slot: Slot, now: Int) -> Slot {
   let value = value_at(slot, now)
   case card.growth(slot.card) {
-    Ok(#(per_second, cap)) if slot.value <. cap && value <. cap -> {
-      let elapsed = int.to_float(now - slot.since) /. 1000.0
-      let grown = slot.value +. per_second *. elapsed
-      let unfinished = float.max(0.0, grown -. value)
-      let carried = float.round(unfinished /. per_second *. 1000.0)
+    Ok(#(per_second, cap)) if value < cap && per_second >. 0.0 -> {
+      let points = grown(per_second, now - slot.since)
+      let used = float.round(int.to_float(points) /. per_second *. 1000.0)
+      let carried = int.max(0, now - slot.since - used)
       Slot(..slot, value:, since: now - carried)
     }
     _ -> Slot(..slot, value:, since: now)
@@ -67,7 +69,7 @@ pub fn is_drone(slot: Slot) -> Bool {
 /// A card that was lowered to 0 can be burnt. Cards printed at 0 (a Launch
 /// drone, a Fire card) can't.
 pub fn burnable(slot: Slot) -> Bool {
-  amount.is_zero(slot.value) && slot.card.value >. 0.0
+  slot.value == 0 && slot.card.value > 0
 }
 
 /// Apply `change` to the table cards that `scope` selects. Returns the new
@@ -78,7 +80,7 @@ pub fn burnable(slot: Slot) -> Bool {
 pub fn affect(
   table: List(Slot),
   scope: Scope,
-  change: fn(Slot) -> Float,
+  change: fn(Slot) -> Int,
   seed: Seed,
 ) -> #(List(Slot), Int, Seed) {
   let targets = candidates(table, scope, change)
@@ -103,7 +105,7 @@ pub fn affect(
 pub fn candidates(
   table: List(Slot),
   scope: Scope,
-  change: fn(Slot) -> Float,
+  change: fn(Slot) -> Int,
 ) -> List(Int) {
   table
   |> list.index_map(fn(s, i) { #(i, s) })
@@ -120,7 +122,7 @@ pub fn candidates(
 fn update_at(
   table: List(Slot),
   indexes: List(Int),
-  change: fn(Slot) -> Float,
+  change: fn(Slot) -> Int,
 ) -> List(Slot) {
   list.index_map(table, fn(s, i) {
     case list.contains(indexes, i) {

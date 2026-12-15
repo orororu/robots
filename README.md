@@ -15,10 +15,10 @@ core/     pure game logic (Gleam, runs on JavaScript and BEAM): no IO, no clock
     rules/        the match rules
       game.gleam      update(game, msg) -> Result(Game, Rejection)
       table.gleam     the 4 visible table slots and automatic targeting
-      card.gleam      cards, tags, targets, traits; relative costs and values
+      card.gleam      cards, tags, targets, traits; costs and values in points
       energy.gleam    energy computed from timestamps, never ticked
       amount.gleam    float comparisons with a tolerance
-      scale.gleam     display scale: relative amounts -> shown numbers
+      scale.gleam     display scale (default 1)
       rng.gleam       seeded RNG, identical on both targets
     construction/ assembling robots
       part.gleam      components: kind, weight, cards, armor/battery, loot modifiers

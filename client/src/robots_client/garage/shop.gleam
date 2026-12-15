@@ -31,7 +31,7 @@ import robots_client/garage/view.{
 pub fn view_shop(g: GarageView) -> Screen(Msg) {
   let exits = [#("Leave shop", Leave)]
   let rate =
-    int.to_string(price.repair(1.0) / scale.value(g.scale, 1.0))
+    int.to_string(price.repair(1) / scale.value(g.scale, 1))
     <> " scrap per HP of repairs"
   case g.tab {
     FrontTab ->

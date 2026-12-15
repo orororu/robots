@@ -67,13 +67,13 @@ fn status_panel(label: String, f: Fighter) -> String {
   [
     string.pad_end(label, 7, " ") <> f.name <> " (" <> f.chassis <> ")",
     "  HP      "
-      <> bar(f.hp.value, f.hp.max, 20)
+      <> bar(f.hp.shown, f.hp.shown_max, 20)
       <> " "
       <> int.to_string(f.hp.shown)
       <> "/"
       <> int.to_string(f.hp.shown_max),
     "  energy  "
-      <> bar(f.energy.value, f.energy.max, 20)
+      <> bar(f.energy.shown, f.energy.shown_max, 20)
       <> " "
       <> int.to_string(f.energy.shown)
       <> "/"

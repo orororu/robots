@@ -219,13 +219,13 @@ fn bot_data(b: Bot) -> Data {
 }
 
 fn chassis_data(c: Chassis) -> Data {
-  L([S(c.name), F(c.wear)])
+  L([S(c.name), I(c.wear)])
 }
 
 fn component_data(c: Component) -> Data {
   L([
     S(c.name),
-    F(c.wear),
+    I(c.wear),
     L(list.map(c.modifiers, modifier_data)),
     L(list.map(c.attributes, fn(pair) { L([I(pair.0), S({ pair.1 }.name)]) })),
   ])
@@ -427,7 +427,7 @@ fn to_bot(d: Data) -> Result(Bot, Nil) {
 fn to_chassis(d: Data) -> Result(Chassis, Nil) {
   case d {
     L([S(name), wear]) -> {
-      use wear <- result.try(to_float(wear))
+      use wear <- result.try(to_int(wear))
       use base <- result.try(
         list.find(known_chassis(), fn(c) { c.name == name }),
       )
@@ -440,7 +440,7 @@ fn to_chassis(d: Data) -> Result(Chassis, Nil) {
 fn to_component(d: Data) -> Result(Component, Nil) {
   case d {
     L([S(name), wear, L(modifiers), L(attributes)]) -> {
-      use wear <- result.try(to_float(wear))
+      use wear <- result.try(to_int(wear))
       use modifiers <- result.try(list.try_map(modifiers, to_modifier))
       use attributes <- result.try(list.try_map(attributes, to_attribute))
       use base <- result.try(

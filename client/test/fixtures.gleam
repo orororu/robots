@@ -50,7 +50,7 @@ pub fn with_wreck(run: Run) -> Run {
   let assert [bot, ..] = run.robots
   let assert Ok(built) = state.build(bot)
   let #(chassis, parts) =
-    wear.assign(bot.chassis, bot.parts, wear.taken(built.hp, 0.2))
+    wear.assign(bot.chassis, bot.parts, wear.taken(built.hp, 2))
   Run(
     ..run,
     robots: [state.Bot(name: "Wreck", chassis:, parts:), bot],

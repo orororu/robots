@@ -167,10 +167,7 @@ fn print_top(results: List(#(Build, Score))) -> Nil {
       <> lpad(int.to_string(scale.value(scale.default(), b.robot.max_hp)), 5)
       <> lpad(int.to_string(scale.cost(scale.default(), b.robot.energy_cap)), 5)
       <> lpad(int.to_string(build_search.deck_size(b)), 6)
-      <> lpad(
-        int.to_string(scale.cost(scale.default(), build_search.average_cost(b))),
-        6,
-      )
+      <> lpad(int.to_string(float.round(build_search.average_cost(b))), 6)
       <> "  "
       <> b.label,
     )

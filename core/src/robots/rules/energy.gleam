@@ -27,16 +27,21 @@ pub fn at(energy: Energy, now: Int) -> Float {
 }
 
 /// Spend energy, or fail with the amount currently available.
-pub fn spend(energy: Energy, cost: Float, now: Int) -> Result(Energy, Float) {
+pub fn spend(energy: Energy, cost: Int, now: Int) -> Result(Energy, Float) {
   let current = at(energy, now)
-  case amount.at_least(current, cost) {
-    True -> Ok(rebase(energy, amount.subtract(current, cost), now))
+  case amount.affords(current, cost) {
+    True ->
+      Ok(rebase(energy, float.max(0.0, current -. int.to_float(cost)), now))
     False -> Error(current)
   }
 }
 
-pub fn gain(energy: Energy, amount: Float, now: Int) -> Energy {
-  rebase(energy, float.min(energy.cap, at(energy, now) +. amount), now)
+pub fn gain(energy: Energy, points: Int, now: Int) -> Energy {
+  rebase(
+    energy,
+    float.min(energy.cap, at(energy, now) +. int.to_float(points)),
+    now,
+  )
 }
 
 /// Change how fast energy accumulates from `now` on (e.g. an overclock card).
