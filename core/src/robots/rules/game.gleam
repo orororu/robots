@@ -292,14 +292,23 @@ fn play(
 // PACKS, COMBOS, COPIES, SCRAP ----------------------------------------------------
 
 /// What a card is worth if played now: its value, plus a pack card's bonus
-/// for each partner among `others` (the rest of its owner's table).
+/// for each partner among `others` (the rest of its owner's table); or, for
+/// a `Per` card, its value times the matching cards (itself included).
 pub fn played_value(slot: Slot, others: List(Slot)) -> Int {
-  case card.pack(slot.card) {
-    Ok(#(tags, bonus)) ->
+  case card.pack(slot.card), card.per(slot.card) {
+    Ok(#(tags, bonus)), _ ->
       slot.value
       + bonus
       * list.count(others, fn(s) { card.matches(s.card, tags) })
-    Error(Nil) -> slot.value
+    _, Ok(tags) -> {
+      let own = case card.matches(slot.card, tags) {
+        True -> 1
+        False -> 0
+      }
+      slot.value
+      * { own + list.count(others, fn(s) { card.matches(s.card, tags) }) }
+    }
+    Error(Nil), Error(Nil) -> slot.value
   }
 }
 

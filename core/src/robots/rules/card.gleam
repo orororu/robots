@@ -119,6 +119,10 @@ pub type Trait {
   /// Played, it's worth `bonus` more for each other card on its owner's
   /// table that has all the `matching` tags (guns firing together).
   Pack(matching: List(Tag), bonus: Int)
+  /// Played, it's worth its value times the number of cards on its owner's
+  /// table that have all the `matching` tags, itself included if it has
+  /// them (Berserk: 4 for each attack; a capacitor: 4 for each capacitor).
+  Per(matching: List(Tag))
   /// A step of a combo: after its own effect, it raises every card on its
   /// owner's table that is the next step (`step + 1`) of the same `chain`,
   /// by `bonus`.
@@ -140,6 +144,16 @@ pub fn pack(card: Card) -> Result(#(List(Tag), Int), Nil) {
   list.find_map(card.traits, fn(t) {
     case t {
       Pack(matching:, bonus:) -> Ok(#(matching, bonus))
+      _ -> Error(Nil)
+    }
+  })
+}
+
+/// The tags a card's value is multiplied by the count of, if it has any.
+pub fn per(card: Card) -> Result(List(Tag), Nil) {
+  list.find_map(card.traits, fn(t) {
+    case t {
+      Per(matching:) -> Ok(matching)
       _ -> Error(Nil)
     }
   })

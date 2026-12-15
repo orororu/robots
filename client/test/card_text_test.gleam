@@ -35,15 +35,14 @@ pub fn scan_says_when_it_strikes_test() {
   )
 }
 
-pub fn berserk_says_it_grows_with_attacks_test() {
-  assert string.contains(
-    page(cards.berserk()),
-    "all own attacks: +4 per attack",
-  )
+pub fn berserk_says_its_value_counts_attacks_test() {
+  let page = page(cards.berserk())
+  assert string.contains(page, "<div class=\"cardvalue\">4</div>")
+  assert string.contains(page, "4 × own attacks")
 }
 
 pub fn capacitor_says_it_gives_energy_test() {
   let page = page(cards.capacitor())
   assert string.contains(page, "⚡4")
-  assert string.contains(page, "+⚡4 per other capacitor")
+  assert string.contains(page, "⚡4 × own capacitors")
 }

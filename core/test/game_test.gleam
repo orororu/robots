@@ -946,8 +946,8 @@ pub fn berserk_raises_each_attack_more_for_each_attack_test() {
     |> with_deck([jump()])
   let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
   let assert [_, punch_slot, laser_slot, jump_slot] = g.p1.table
-  let assert Ok(#(_, bonus)) = card.pack(cards.berserk())
-  let up = 2 * bonus
+  // Its value, times the two attacks.
+  let up = 2 * cards.berserk().value
   assert punch_slot.value == punch().value + up
   assert laser_slot.value == laser().value + up
   assert jump_slot.value == jump().value

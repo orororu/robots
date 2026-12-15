@@ -224,8 +224,8 @@ pub fn calibrate() -> Card {
 // attack it's small, with three each gets three times as much.
 
 pub fn berserk() -> Card {
-  Card(..buff("Berserk", [], 5, 0, All([Attack])), traits: [
-    card.Pack(matching: [Attack], bonus: 4),
+  Card(..buff("Berserk", [], 5, 4, All([Attack])), traits: [
+    card.Per(matching: [Attack]),
   ])
 }
 
@@ -241,7 +241,7 @@ pub fn capacitor() -> Card {
     cost: 5,
     value: 4,
     target: card.Recharge,
-    traits: [card.Pack(matching: [card.Capacitor], bonus: 4)],
+    traits: [card.Per(matching: [card.Capacitor])],
   )
 }
 
