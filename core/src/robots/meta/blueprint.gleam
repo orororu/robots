@@ -214,10 +214,19 @@ pub fn part_text(p: Component) -> String {
   string.concat([p.name, ..list.append(modifiers, attributes)])
 }
 
+/// Parts that were renamed: saves made before keep working.
+pub fn renamed(name: String) -> String {
+  case name {
+    "Capacitor" -> "Plasma cell"
+    "Big capacitor" -> "Big plasma cell"
+    _ -> name
+  }
+}
+
 /// A part from `part_text`, if it and its attributes are still in the game.
 pub fn part_from_text(text: String) -> Result(Component, Nil) {
   let assert [name, ..quality] = string.split(text, "+")
-  use base <- result.try(part(name))
+  use base <- result.try(part(renamed(name)))
   list.try_fold(quality, base, fn(p, q) {
     case q, string.split_once(q, "=") {
       "light", _ -> Ok(part.with(p, part.light()))

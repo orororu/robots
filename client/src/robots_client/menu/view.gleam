@@ -9,9 +9,32 @@ import robots/rules/scale.{type Scale}
 import robots/run/state
 import robots_client/common/kinds.{robot_summaries}
 import robots_client/common/ui.{type Screen, act, screen, text}
-import robots_client/menu/model.{type Menu, type Msg, ContinueRun, NewGame}
+import robots_client/menu/model.{
+  type Menu, type Msg, AskReset, CancelReset, ContinueRun, NewGame, ResetGame,
+}
 
 pub fn view_menu(menu: Menu, p: Profile, s: Scale) -> Screen(Msg) {
+  case menu.resetting {
+    True ->
+      screen(
+        [
+          text("", "RESET GAME"),
+          text(
+            "",
+            "Erase everything: Data, researched blueprints, designs, the "
+              <> "truck and fabricator upgrades, and the run in progress. "
+              <> "You start again as a new player.",
+          ),
+        ],
+        "This can't be undone.",
+        [act("Back", CancelReset)],
+        [#("Erase everything", ResetGame)],
+      )
+    False -> view_choices(menu, p, s)
+  }
+}
+
+fn view_choices(menu: Menu, p: Profile, s: Scale) -> Screen(Msg) {
   let continue = case menu.saved {
     Some(run) -> {
       let where = case run.phase {
@@ -60,11 +83,17 @@ pub fn view_menu(menu: Menu, p: Profile, s: Scale) -> Screen(Msg) {
               <> " Data, as if lost)",
             NewGame,
           ),
+          act("Reset game · erase all progress", AskReset),
         ],
         [#("Continue", ContinueRun)],
       )
     }
     None ->
-      screen([text("", "MENU"), ..continue], "", [], [#("New run", NewGame)])
+      screen(
+        [text("", "MENU"), ..continue],
+        "",
+        [act("Reset game · erase all progress", AskReset)],
+        [#("New run", NewGame)],
+      )
   }
 }

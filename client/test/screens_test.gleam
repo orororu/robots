@@ -13,7 +13,9 @@ import robots_client/common/ui
 import robots_client/garage/model.{Leave} as _
 import robots_client/hangar/model.{StartRun, hangar_for} as _
 import robots_client/map/model.{Go} as _
-import robots_client/menu/model.{ContinueRun, Menu, NewGame} as _
+import robots_client/menu/model.{
+  AskReset, CancelReset, ContinueRun, NewGame, ResetGame,
+} as menu_model
 import robots_client/model.{
   type Model, BattleMsg, GarageMsg, HangarMsg, KeyDown, MapMsg, MenuMsg, Model,
 }
@@ -42,7 +44,7 @@ pub fn report() -> battle.Report {
 pub fn menu_without_a_run_starts_one_test() {
   use layout <- list.each(fixtures.layouts)
   let m = fixtures.model_in(state.new(1), layout)
-  let m = Model(..m, menu: Some(Menu(saved: None)))
+  let m = Model(..m, menu: Some(menu_model.new(None)))
   assert exit(m) == Ok(MenuMsg(NewGame))
 }
 
@@ -50,7 +52,10 @@ pub fn menu_with_a_run_continues_it_test() {
   use layout <- list.each(fixtures.layouts)
   let run = state.new(1)
   let m =
-    Model(..fixtures.model_in(run, layout), menu: Some(Menu(saved: Some(run))))
+    Model(
+      ..fixtures.model_in(run, layout),
+      menu: Some(menu_model.new(Some(run))),
+    )
   assert exit(m) == Ok(MenuMsg(ContinueRun))
 }
 
@@ -111,4 +116,25 @@ pub fn shop_and_workshop_leave_test() {
     == Ok(GarageMsg(Leave))
   assert exit(fixtures.model_in(fixtures.at(map.Workshop), layout))
     == Ok(GarageMsg(Leave))
+}
+
+pub fn reset_asks_first_then_starts_a_new_player_test() {
+  use layout <- list.each(fixtures.layouts)
+  let run = state.new(1)
+  let rich = profile.Profile(..profile.new(), data: 500)
+  let m =
+    Model(
+      ..fixtures.model_in(run, layout),
+      profile: rich,
+      menu: Some(menu_model.new(Some(run))),
+    )
+  let #(asking, _) = update.update(m, MenuMsg(AskReset))
+  // Erasing is the dock's one exit; Back is an action.
+  assert exit(asking) == Ok(MenuMsg(ResetGame))
+  let #(back, _) = update.update(asking, MenuMsg(CancelReset))
+  assert exit(back) == Ok(MenuMsg(ContinueRun))
+  let #(reset, _) = update.update(asking, MenuMsg(ResetGame))
+  assert reset.profile == profile.new()
+  assert reset.menu == None
+  assert exit(reset) == Ok(HangarMsg(StartRun))
 }

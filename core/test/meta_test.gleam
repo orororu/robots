@@ -1,5 +1,6 @@
 import gleam/list
 import gleam/option.{None, Some}
+import gleam/string
 import robots/construction/attribute
 import robots/construction/part
 import robots/content/components
@@ -315,4 +316,13 @@ pub fn researching_the_fabricator_upgrade_builds_a_second_robot_test() {
   assert sold.data == 200 + profile.sell_price(FabricatorBlueprint)
   // Saved and loaded like any blueprint.
   assert profile.decode(profile.encode(p)) == Ok(p)
+}
+
+pub fn a_profile_saved_before_the_plasma_cell_rename_loads_test() {
+  // The Tinker's battery was the "Big capacitor".
+  let fresh = profile.new()
+  let old =
+    profile.encode(fresh) |> string.replace("Big plasma cell", "Big capacitor")
+  assert old != profile.encode(fresh)
+  assert profile.decode(old) == Ok(fresh)
 }

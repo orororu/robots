@@ -26,7 +26,7 @@ import robots_client/common/browser
 import robots_client/common/layout
 import robots_client/common/styles.{css}
 import robots_client/common/ui
-import robots_client/menu/model.{Menu} as _
+import robots_client/menu/model as menu_model
 import robots_client/model.{
   type Model, type Msg, Frame, KeyDown, Model, Resized, frame_ms, new_model,
 }
@@ -57,8 +57,8 @@ fn init(_: Nil) -> #(Model, Effect(Msg)) {
         layout.for_width(browser.viewport_width()),
         browser.now(),
       ),
-      menu: Some(Menu(
-        saved: save.decode(browser.load_run()) |> option.from_result,
+      menu: Some(menu_model.new(
+        save.decode(browser.load_run()) |> option.from_result,
       )),
     )
   #(model, subscriptions)

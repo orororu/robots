@@ -443,7 +443,9 @@ fn to_component(d: Data) -> Result(Component, Nil) {
       use wear <- result.try(to_float(wear))
       use modifiers <- result.try(list.try_map(modifiers, to_modifier))
       use attributes <- result.try(list.try_map(attributes, to_attribute))
-      use base <- result.try(list.find(known_parts(), fn(p) { p.name == name }))
+      use base <- result.try(
+        list.find(known_parts(), fn(p) { p.name == blueprint.renamed(name) }),
+      )
       Ok(Component(..base, wear:, modifiers:, attributes:))
     }
     _ -> Error(Nil)

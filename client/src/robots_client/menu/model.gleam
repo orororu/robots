@@ -4,7 +4,12 @@ import gleam/option.{type Option}
 import robots/run/state.{type Run}
 
 pub type Menu {
-  Menu(saved: Option(Run))
+  /// `resetting`: asking whether to erase everything.
+  Menu(saved: Option(Run), resetting: Bool)
+}
+
+pub fn new(saved: Option(Run)) -> Menu {
+  Menu(saved:, resetting: False)
 }
 
 pub type Msg {
@@ -12,4 +17,9 @@ pub type Msg {
   ContinueRun
   /// Start a new run in the hangar; a saved run is abandoned.
   NewGame
+  /// Ask whether to erase the profile and the saved run.
+  AskReset
+  CancelReset
+  /// Erase everything: a new player in the hangar.
+  ResetGame
 }

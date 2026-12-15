@@ -23,7 +23,7 @@ import robots_client/hangar/model.{hangar_for} as hangar_model
 import robots_client/hangar/update as hangar_update
 import robots_client/map/model.{Journal} as _
 import robots_client/map/update as map_update
-import robots_client/menu/model.{Menu} as _
+import robots_client/menu/model as menu_model
 import robots_client/menu/update as menu_update
 import robots_client/model.{
   type Model, type Msg, BattleMsg, Frame, GarageMsg, HangarMsg, KeyDown, MapMsg,
@@ -69,7 +69,8 @@ fn step(model: Model, msg: Msg) -> Model {
               keep(run)
               new_model(run, profile, None, model.layout, model.now)
             }
-            hangar_update.Menu -> Model(..model, menu: Some(Menu(saved: None)))
+            hangar_update.Menu ->
+              Model(..model, menu: Some(menu_model.new(None)))
           }
         None -> model
       }
@@ -120,6 +121,7 @@ fn step(model: Model, msg: Msg) -> Model {
               |> tell("Run continued.", False)
             menu_update.ToHangar(p) ->
               open_hangar(Model(..model, menu: None), p)
+            menu_update.Changed(menu) -> Model(..model, menu: Some(menu))
           }
         None -> model
       }
