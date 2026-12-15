@@ -234,6 +234,22 @@ pub fn berserk() -> Card {
   ])
 }
 
+// CAPACITOR (Capacitor bank) -------------------------------------------------------
+// Gives energy back: a lone one a little less than it costs, but each
+// capacitor beside it adds as much again (two give back twice, three three
+// times).
+
+pub fn capacitor() -> Card {
+  Card(
+    name: "Capacitor",
+    tags: [card.Capacitor],
+    cost: 0.5,
+    value: 0.4,
+    target: card.Recharge,
+    traits: [card.Pack(matching: [card.Capacitor], bonus: 0.4)],
+  )
+}
+
 // RANGE (Cannon, Machine gun, Missile rack) -----------------------------------
 
 pub fn quick_shot() -> Card {

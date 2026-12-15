@@ -510,6 +510,8 @@ pub type Aim {
   AimCards(side: Side, slots: List(Int), all: Bool)
   /// It launches a drone.
   AimLaunch
+  /// It gives its owner energy.
+  AimEnergy
 }
 
 /// What playing card `index` of `side`'s table would hit at `now`, so a
@@ -602,6 +604,7 @@ pub fn aims(game: Game, side: Side, index: Int, now: Int) -> List(Aim) {
             slots -> [AimCards(other(side), slots, False)]
           }
         card.Launch(_) -> [AimLaunch]
+        card.Recharge -> [AimEnergy]
         card.NoEffect -> []
         card.OwnHp -> [AimRobot(side)]
         card.Copy(scope) ->
@@ -702,6 +705,13 @@ fn resolve(
         Error(Nil) -> #(game, 0, 0.0)
       }
     card.Scrap -> scrap(game, side, value, now)
+    card.Recharge -> {
+      let c = combatant_of(game, side)
+      let before = energy.at(c.energy, now)
+      let charged = energy.gain(c.energy, value, now)
+      let gained = energy.at(charged, now) -. before
+      #(put(game, side, Combatant(..c, energy: charged)), 1, gained)
+    }
   }
 }
 

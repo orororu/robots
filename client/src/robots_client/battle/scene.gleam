@@ -59,7 +59,13 @@ pub type Slot {
 /// What a card would hit if played now. The robots: the foe's or your own
 /// (a Malfunction). `slots`: one dot per table slot, in order.
 pub type Aims {
-  Aims(foe_robot: Bool, own_robot: Bool, slots: List(Dot), launch: Bool)
+  Aims(
+    foe_robot: Bool,
+    own_robot: Bool,
+    slots: List(Dot),
+    launch: Bool,
+    energy: Bool,
+  )
 }
 
 /// One table slot: whether the card hits the foe's card there, yours, and
@@ -160,16 +166,18 @@ fn aims(aims: List(game.Aim), size: Int) -> Aims {
         Dot(foe: hits(game.P2, i), own: hits(game.P1, i), random: random(i))
       }),
     launch: list.contains(aims, game.AimLaunch),
+    energy: list.contains(aims, game.AimEnergy),
   )
 }
 
-/// Whether a card would do anything if played now: hit a robot, a card, or
-/// launch a drone. A defence with no matching foe card, a buff with nothing
+/// Whether a card would do anything if played now: hit a robot, a card,
+/// launch a drone, or give energy. A defence with no matching foe card, a buff with nothing
 /// to raise, a burn with nothing to burn would not.
 fn targeted(aims: Aims) -> Bool {
   aims.foe_robot
   || aims.own_robot
   || aims.launch
+  || aims.energy
   || list.any(aims.slots, fn(dot) { dot.foe || dot.own })
 }
 
@@ -227,6 +235,8 @@ fn describe_event(game: Game, s: Scale, event: game.Event) -> String {
         card.Opportunity(..), 0 -> ": no target"
         card.Opportunity(..), n -> ": +" <> shown <> " on " <> cards(n)
         card.Scrap, _ -> " for " <> shown <> " damage"
+        card.Recharge, _ ->
+          ": +" <> int.to_string(scale.cost(s, effect)) <> " energy"
         card.NoEffect, _ -> ": does nothing"
         card.OwnHp, _ -> ": " <> shown <> " damage to itself"
         card.Burn(_), 0 -> ": nothing to burn"

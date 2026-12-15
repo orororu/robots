@@ -39,7 +39,7 @@ pub fn role(c: Card) -> Role {
   case c.target {
     card.OpponentHp | card.Launch(_) | card.Scrap | card.Ready(..) -> Attack
     card.Opponent(_) | card.Both(_) -> Defence
-    card.Self(_) | card.Opportunity(..) -> Buff
+    card.Self(_) | card.Opportunity(..) | card.Recharge -> Buff
     card.Burn(_) | card.NoEffect | card.OwnHp | card.Copy(_) -> Special
   }
 }
@@ -179,6 +179,17 @@ fn value_line(s: Scale, c: Card, current: Float) -> String {
     card.Burn(_) -> "burns a card at 0"
     card.NoEffect -> "does nothing"
     card.Copy(_) -> "copies a card"
+    // Energy, in the units costs are shown in: "⚡12 (⚡4)".
+    card.Recharge -> {
+      let now = scale.cost(s, current)
+      let base = scale.cost(s, c.value)
+      "⚡"
+      <> int.to_string(now)
+      <> case now == base {
+        True -> ""
+        False -> " (⚡" <> int.to_string(base) <> ")"
+      }
+    }
     // "4 per foe melee attack", "8 if no foe shield card up"
     card.Ready(opening:, ..) | card.Opportunity(opening:, ..) ->
       int.to_string(shown) <> opening_text(opening)
@@ -318,6 +329,7 @@ pub fn target_text(c: Card) -> String {
         None -> ""
       }
     card.Scrap -> "fires one of your cards: + its cost"
+    card.Recharge -> "gives you energy"
   }
 }
 
@@ -335,6 +347,13 @@ pub fn synergy_text(s: Scale, c: Card) -> List(String) {
           <> " per "
           <> string.drop_start(scope_text(card.One(tags), ""), 4)
           |> string.trim,
+        ]
+        // A capacitor: "+⚡4 per other capacitor".
+        card.Recharge -> [
+          "+⚡"
+          <> int.to_string(scale.cost(s, bonus))
+          <> " per "
+          <> string.drop_start(scope_text(card.One(tags), "other"), 4),
         ]
         _ -> [
           "+"

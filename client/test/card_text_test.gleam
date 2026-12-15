@@ -41,3 +41,9 @@ pub fn berserk_says_it_grows_with_attacks_test() {
     "all own attacks: +4 per attack",
   )
 }
+
+pub fn capacitor_says_it_gives_energy_test() {
+  let page = page(cards.capacitor())
+  assert string.contains(page, "⚡4")
+  assert string.contains(page, "+⚡4 per other capacitor")
+}

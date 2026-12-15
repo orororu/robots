@@ -956,3 +956,48 @@ pub fn berserk_raises_each_attack_more_for_each_attack_test() {
   assert float.loosely_equals(laser_slot.value, laser().value +. up, 0.0001)
   assert jump_slot.value == jump().value
 }
+
+fn with_energy(g: Game, amount: Float) -> Game {
+  Game(..g, p1: Combatant(..g.p1, energy: energy.new(amount, 0.0, 5.0, 0)))
+}
+
+pub fn a_lone_capacitor_gives_back_less_than_it_costs_test() {
+  let cap = cards.capacitor()
+  let g =
+    arena([], [])
+    |> with_tables([slot(cap), slot(punch())], [])
+    |> with_deck([jump()])
+    |> with_energy(2.0)
+  let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
+  let after = energy.at(g.p1.energy, 0)
+  assert float.loosely_equals(after, 2.0 -. cap.cost +. cap.value, 0.0001)
+  assert after <. 2.0
+}
+
+pub fn capacitors_multiply_the_energy_back_test() {
+  // Three on the table: the played one gives back three times its value.
+  let cap = cards.capacitor()
+  let g =
+    arena([], [])
+    |> with_tables([slot(cap), slot(cap), slot(cap)], [])
+    |> with_deck([jump()])
+    |> with_energy(2.0)
+  let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
+  let back = 3.0 *. cap.value
+  assert float.loosely_equals(
+    energy.at(g.p1.energy, 0),
+    2.0 -. cap.cost +. back,
+    0.0001,
+  )
+}
+
+pub fn a_capacitor_never_charges_past_the_cap_test() {
+  let cap = cards.capacitor()
+  let g =
+    arena([], [])
+    |> with_tables([slot(cap), slot(cap), slot(cap)], [])
+    |> with_deck([jump()])
+    |> with_energy(5.0)
+  let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
+  assert energy.at(g.p1.energy, 0) == 5.0
+}

@@ -30,6 +30,8 @@ pub type Tag {
   /// A defence card from a defence part (a shield, a cloak, Smoke): not
   /// armor's Block or a chassis' Dodge. Added by `part.new`.
   Shield
+  /// A Capacitor card: it gives back more energy with others beside it.
+  Capacitor
 }
 
 /// What a card affects.
@@ -69,6 +71,8 @@ pub type Target {
   /// at this card's value (times the openings); without one, `closed`'s
   /// effect at its own value, if there is one.
   Opportunity(opening: Opening, open: Card, closed: Option(Card))
+  /// Give its owner energy: this card's value, up to the energy cap.
+  Recharge
 }
 
 /// What a `Ready` card looks for on the opponent's table.
@@ -177,6 +181,7 @@ pub fn tag_name(tag: Tag) -> String {
     Drone -> "drone"
     Fire -> "fire"
     Shield -> "shield"
+    Capacitor -> "capacitor"
   }
 }
 

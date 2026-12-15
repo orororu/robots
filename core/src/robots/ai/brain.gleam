@@ -345,6 +345,9 @@ fn effect_score(
       }
     }
     card.NoEffect -> 0.0
+    // Worth the energy it nets: a lone capacitor gives back less than it
+    // costs, so it's only played to clear the slot.
+    card.Recharge -> slot.value -. slot.card.cost
     // Only ever played to clear the slot.
     card.OwnHp -> 0.0
     // Worth what it takes off their cards, minus what it takes off ours.

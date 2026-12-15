@@ -35,7 +35,7 @@ pub fn role(card: Card) -> Role {
   case card.target {
     OpponentHp | Launch(_) | Scrap | Copy(_) | Ready(..) -> Damage
     Opponent(_) | Both(_) | Burn(_) | NoEffect | OwnHp -> Weaken
-    Self(_) | Opportunity(..) -> Strengthen
+    Self(_) | Opportunity(..) | card.Recharge -> Strengthen
   }
 }
 
@@ -110,6 +110,9 @@ pub fn outside_band(card: Card) -> Bool {
     | Copy(_)
     | Ready(..)
     | Opportunity(..) -> True
+    // A capacitor's worth is the energy it nets, which depends on how many
+    // capacitors are beside it.
+    card.Recharge -> True
     // A buff that grows with the cards it raises (Berserk) is worth the
     // square of how many there are: it depends on the build.
     Self(All(_)) ->

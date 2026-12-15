@@ -11,8 +11,8 @@ import robots_client/battle/scene.{type Aims}
 /// hits the foe's robot, green: your own, i.e. a Malfunction; gray:
 /// neither), then one dot per table slot (red: it hits the foe's card there,
 /// green: yours, half and half if both, gray: neither; a hollow ring: one of
-/// the ringed cards is picked at random). A drone launch is spelled out
-/// after the dots. `class` sizes the whole ("noted", "noted mini").
+/// the ringed cards is picked at random). A drone launch (or energy) is
+/// spelled out after the dots. `class` sizes the whole ("noted", "noted mini").
 pub fn aimed(card: Element(msg), aims: Aims, class: String) -> Element(msg) {
   let dots =
     list.map(aims.slots, fn(dot) {
@@ -33,9 +33,10 @@ pub fn aimed(card: Element(msg), aims: Aims, class: String) -> Element(msg) {
     _, True -> "aimbot own"
     _, _ -> "aimbot"
   }
-  let label = case aims.launch {
-    True -> "drone"
-    False -> ""
+  let label = case aims.launch, aims.energy {
+    True, _ -> "drone"
+    _, True -> "energy"
+    _, _ -> ""
   }
   html.div([attribute.class(class)], [
     card,

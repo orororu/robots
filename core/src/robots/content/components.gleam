@@ -24,6 +24,7 @@ pub fn all() -> List(Component) {
     targeting_computer(),
     battle_computer(),
     rage_core(),
+    capacitor_bank(),
     hydraulics(),
     ballistic_computer(),
     shield_booster(),
@@ -445,6 +446,17 @@ pub fn rage_core() -> Component {
     cards.berserk(),
     cards.berserk(),
     cards.berserk(),
+  ])
+}
+
+/// A capacitor bank: each Capacitor gives back energy, more for every
+/// other capacitor on the table. Alone, a little less than it costs.
+pub fn capacitor_bank() -> Component {
+  part.new("Capacitor bank", part.Utility, 1.0, [
+    cards.capacitor(),
+    cards.capacitor(),
+    cards.capacitor(),
+    cards.capacitor(),
   ])
 }
 

@@ -83,6 +83,9 @@ Some cards depend on the rest of their owner's table:
   its value with partners counted. Berserk (Rage core) is a pack buff that
   raises every attack on its table: with 1 attack it gives +4, with 2 each
   gets +8, with 3 each gets +12. Worth it only with several weapons.
+  Capacitor (Capacitor bank) is a pack card that **gives energy**: ⚡4 alone
+  (a little less than its ⚡5 cost), ⚡8 with another capacitor on the
+  table, ⚡12 with two. Energy never goes above the cap.
 - **Combo** (Combat servos, Pulse sequencer): steps 1 → 2 → 3. Each step does
   its own effect, then **raises the next step's cards on the table** by its
   bonus. Play them in order.
