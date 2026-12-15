@@ -836,7 +836,8 @@ fn map_robot(
 /// A table card's value after a defence of `by`: never below `floor` times
 /// its printed value (nor raised, if it is already lower).
 pub fn lowered(slot: Slot, by: Float, floor: Float) -> Float {
-  let minimum = float.min(slot.value, floor *. slot.card.value)
+  // The floor is a fraction: its result is snapped to a whole point.
+  let minimum = float.min(slot.value, amount.snap(floor *. slot.card.value))
   float.max(amount.subtract(slot.value, by), minimum)
 }
 

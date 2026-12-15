@@ -79,7 +79,7 @@ pub fn buff(
 // them.
 
 pub fn pulse() -> Card {
-  attack("Pulse", [Beam, Energy], 0.8, 0.72)
+  attack("Pulse", [Beam, Energy], 0.8, 0.7)
 }
 
 pub fn laser() -> Card {
@@ -111,7 +111,7 @@ pub fn rail_shot() -> Card {
 // Plasma cells, and lowered by Bucklers as well as Deflectors.
 
 pub fn spark() -> Card {
-  attack("Spark", [Melee, Energy], 0.5, 0.38)
+  attack("Spark", [Melee, Energy], 0.5, 0.4)
 }
 
 pub fn arc() -> Card {
@@ -127,7 +127,7 @@ pub fn weld() -> Card {
 // table more often, and a Salvo raises several at once.
 
 pub fn needle() -> Card {
-  attack("Needle", [Range, Kinetic], 0.4, 0.28)
+  attack("Needle", [Range, Kinetic], 0.4, 0.3)
 }
 
 pub fn volley() -> Card {
@@ -137,7 +137,7 @@ pub fn volley() -> Card {
 // MELEE (Saw arm, Fist) -------------------------------------------------------
 
 pub fn nick() -> Card {
-  attack("Nick", [Melee], 0.6, 0.48)
+  attack("Nick", [Melee], 0.6, 0.5)
 }
 
 pub fn grind() -> Card {
@@ -145,7 +145,7 @@ pub fn grind() -> Card {
 }
 
 pub fn rip() -> Card {
-  attack("Rip", [Melee], 1.1, 1.15)
+  attack("Rip", [Melee], 1.1, 1.2)
 }
 
 pub fn shred() -> Card {
@@ -153,7 +153,7 @@ pub fn shred() -> Card {
 }
 
 pub fn jab() -> Card {
-  attack("Jab", [Melee, Kinetic], 0.5, 0.38)
+  attack("Jab", [Melee, Kinetic], 0.5, 0.4)
 }
 
 pub fn punch() -> Card {
@@ -161,7 +161,7 @@ pub fn punch() -> Card {
 }
 
 pub fn haymaker() -> Card {
-  attack("Haymaker", [Melee, Kinetic], 0.9, 0.86)
+  attack("Haymaker", [Melee, Kinetic], 0.9, 0.9)
 }
 
 // DUELIST BLADE -----------------------------------------------------------------
@@ -186,11 +186,11 @@ pub fn riposte() -> Card {
 }
 
 pub fn thrust() -> Card {
-  attack("Thrust", [Melee], 0.6, 0.48)
+  attack("Thrust", [Melee], 0.6, 0.5)
 }
 
 pub fn lunge() -> Card {
-  attack("Lunge", [Melee], 1.1, 1.15)
+  attack("Lunge", [Melee], 1.1, 1.2)
 }
 
 // BATTLE COMPUTER -------------------------------------------------------------
@@ -269,7 +269,7 @@ pub fn burst() -> Card {
 }
 
 pub fn long_burst() -> Card {
-  attack("Long burst", [Range, Kinetic], 0.8, 0.72)
+  attack("Long burst", [Range, Kinetic], 0.8, 0.7)
 }
 
 /// Sprays the air: destroys a freshly launched drone, or halves a grown one.
@@ -390,7 +390,7 @@ pub fn shove() -> Card {
 // FIRE (Flamethrower) ---------------------------------------------------------
 
 pub fn scorch() -> Card {
-  attack("Scorch", [Fire], 0.6, 0.48)
+  attack("Scorch", [Fire], 0.6, 0.5)
 }
 
 pub fn flame() -> Card {
@@ -433,11 +433,11 @@ pub fn fire() -> Card {
 // melts it into Sludge.
 
 pub fn corrode() -> Card {
-  defence("Corrode", [Range], 0.8, 0.86, One([Defence]))
+  defence("Corrode", [Range], 0.8, 0.9, One([Defence]))
 }
 
 pub fn acid_bath() -> Card {
-  defence("Acid bath", [Range], 1.0, 0.65, All([Defence]))
+  defence("Acid bath", [Range], 1.0, 0.7, All([Defence]))
 }
 
 /// Melts one opponent card that was lowered to 0: it leaves the match and
@@ -472,13 +472,13 @@ pub fn sludge() -> Card {
 
 pub fn hydra_bite() -> Card {
   Card(..attack("Hydra bite", [Melee, Kinetic], 0.8, 0.7), traits: [
-    card.Pack(matching: [Attack, Melee], bonus: 0.35),
+    card.Pack(matching: [Attack, Melee], bonus: 0.3),
   ])
 }
 
 pub fn hydra_lunge() -> Card {
   Card(..attack("Hydra lunge", [Melee, Kinetic], 1.3, 1.5), traits: [
-    card.Pack(matching: [Attack, Melee], bonus: 0.45),
+    card.Pack(matching: [Attack, Melee], bonus: 0.4),
   ])
 }
 
@@ -488,14 +488,14 @@ pub fn hydra_lunge() -> Card {
 
 /// Lowers every attack on the enemy's table a little.
 pub fn napalm_splash() -> Card {
-  defence("Napalm splash", [Fire], 0.8, 0.43, All([Attack]))
+  defence("Napalm splash", [Fire], 0.8, 0.4, All([Attack]))
 }
 
 /// Burning gel: 4 when drawn, growing to 17 over about 20 s (display
 /// scale). Rated by its full value, like a Rail shot.
 pub fn sticky_gel() -> Card {
   Card(..attack("Sticky gel", [Fire], 1.4, 0.4), traits: [
-    card.Grows(per_second: 0.065, cap: 1.68),
+    card.Grows(per_second: 0.065, cap: 1.7),
   ])
 }
 
@@ -511,7 +511,7 @@ pub fn overload() -> Card {
 
 /// Raises every energy attack on the table.
 pub fn reactor_surge() -> Card {
-  buff("Reactor surge", [Energy], 1.2, 0.83, All([Attack, Energy]))
+  buff("Reactor surge", [Energy], 1.2, 0.8, All([Attack, Energy]))
 }
 
 /// The reactor flares up: 10 damage to your own robot. Cheap, so clearing
@@ -533,7 +533,7 @@ pub fn meltdown() -> Card {
 // cloak lags: Phase lags do nothing and take a table slot until played.
 
 pub fn blink() -> Card {
-  defence("Blink", [Energy], 0.8, 0.86, One([Attack]))
+  defence("Blink", [Energy], 0.8, 0.9, One([Attack]))
 }
 
 pub fn phase_shift() -> Card {
@@ -541,7 +541,7 @@ pub fn phase_shift() -> Card {
 }
 
 pub fn phase_out() -> Card {
-  defence("Phase out", [Energy], 1.2, 1.82, One([Attack]))
+  defence("Phase out", [Energy], 1.2, 1.8, One([Attack]))
 }
 
 /// The cloak flickers: does nothing, and takes a table slot until played.
@@ -561,11 +561,11 @@ pub fn phase_lag() -> Card {
 // the most efficient, and a flat parry barely dents them.
 
 pub fn swing() -> Card {
-  attack("Swing", [Melee, Kinetic], 1.6, 2.08)
+  attack("Swing", [Melee, Kinetic], 1.6, 2.1)
 }
 
 pub fn wrecking_blow() -> Card {
-  attack("Wrecking blow", [Melee, Kinetic], 2.4, 4.08)
+  attack("Wrecking blow", [Melee, Kinetic], 2.4, 4.1)
 }
 
 pub fn demolish() -> Card {
@@ -580,28 +580,28 @@ pub fn demolish() -> Card {
 /// A Gatling array's burst: +2.5 for each other gun attack (kinetic) on the
 /// table.
 pub fn gatling_burst() -> Card {
-  Card(..attack("Gatling burst", [Range, Kinetic], 0.7, 0.35), traits: [
-    card.Pack(matching: [Attack, Kinetic], bonus: 0.25),
+  Card(..attack("Gatling burst", [Range, Kinetic], 0.7, 0.4), traits: [
+    card.Pack(matching: [Attack, Kinetic], bonus: 0.2),
   ])
 }
 
 pub fn gatling_storm() -> Card {
-  Card(..attack("Gatling storm", [Range, Kinetic], 1.2, 0.97), traits: [
-    card.Pack(matching: [Attack, Kinetic], bonus: 0.35),
+  Card(..attack("Gatling storm", [Range, Kinetic], 1.2, 1.0), traits: [
+    card.Pack(matching: [Attack, Kinetic], bonus: 0.3),
   ])
 }
 
 /// Wolf claws: +1.5 for each other melee attack on the table (Kicks and
 /// Rams count).
 pub fn claw() -> Card {
-  Card(..attack("Claw", [Melee], 0.6, 0.33), traits: [
-    card.Pack(matching: [Attack, Melee], bonus: 0.15),
+  Card(..attack("Claw", [Melee], 0.6, 0.3), traits: [
+    card.Pack(matching: [Attack, Melee], bonus: 0.2),
   ])
 }
 
 pub fn pounce() -> Card {
-  Card(..attack("Pounce", [Melee], 1.0, 0.75), traits: [
-    card.Pack(matching: [Attack, Melee], bonus: 0.25),
+  Card(..attack("Pounce", [Melee], 1.0, 0.8), traits: [
+    card.Pack(matching: [Attack, Melee], bonus: 0.2),
   ])
 }
 
@@ -639,14 +639,11 @@ pub fn launch_hive_drone() -> Card {
 // card's cost; the card goes to the discard pile unplayed.
 
 pub fn scrap_shot() -> Card {
-  Card(..attack("Scrap shot", [Range, Kinetic], 0.8, 0.12), target: card.Scrap)
+  Card(..attack("Scrap shot", [Range, Kinetic], 0.8, 0.1), target: card.Scrap)
 }
 
 pub fn scrap_volley() -> Card {
-  Card(
-    ..attack("Scrap volley", [Range, Kinetic], 1.4, 1.08),
-    target: card.Scrap,
-  )
+  Card(..attack("Scrap volley", [Range, Kinetic], 1.4, 1.1), target: card.Scrap)
 }
 
 // REFLECTORS -------------------------------------------------------------------------
@@ -681,13 +678,13 @@ pub fn mimic() -> Card {
 
 /// Combat servos: Lead jab → Cross (+3) → Uppercut (+4).
 pub fn lead_jab() -> Card {
-  Card(..attack("Lead jab", [Melee, Kinetic], 0.6, 0.33), traits: [
+  Card(..attack("Lead jab", [Melee, Kinetic], 0.6, 0.3), traits: [
     card.Chain(chain: "boxing", step: 1, bonus: 0.3),
   ])
 }
 
 pub fn cross() -> Card {
-  Card(..attack("Cross", [Melee, Kinetic], 0.9, 0.65), traits: [
+  Card(..attack("Cross", [Melee, Kinetic], 0.9, 0.7), traits: [
     card.Chain(chain: "boxing", step: 2, bonus: 0.4),
   ])
 }
@@ -700,13 +697,13 @@ pub fn uppercut() -> Card {
 
 /// Pulse sequencer: Target ping → Trace beam (+3) → Lance (+4).
 pub fn target_ping() -> Card {
-  Card(..attack("Target ping", [Beam, Energy], 0.6, 0.33), traits: [
+  Card(..attack("Target ping", [Beam, Energy], 0.6, 0.3), traits: [
     card.Chain(chain: "sequence", step: 1, bonus: 0.3),
   ])
 }
 
 pub fn trace_beam() -> Card {
-  Card(..attack("Trace beam", [Beam, Energy], 0.9, 0.65), traits: [
+  Card(..attack("Trace beam", [Beam, Energy], 0.9, 0.7), traits: [
     card.Chain(chain: "sequence", step: 2, bonus: 0.4),
   ])
 }
@@ -743,7 +740,7 @@ pub fn shoot_down() -> Card {
 /// Kinetic shield cards lower kinetic attacks only (Cannon, Machine gun,
 /// Fist, Kick, Ram). Lasers pass through.
 pub fn kinetic_flicker() -> Card {
-  defence("Kinetic flicker", [Energy], 0.7, 0.68, One([Attack, Kinetic]))
+  defence("Kinetic flicker", [Energy], 0.7, 0.7, One([Attack, Kinetic]))
 }
 
 pub fn kinetic_shield() -> Card {
@@ -751,16 +748,16 @@ pub fn kinetic_shield() -> Card {
 }
 
 pub fn kinetic_bubble() -> Card {
-  defence("Kinetic bubble", [Energy], 1.2, 0.91, All([Attack, Kinetic]))
+  defence("Kinetic bubble", [Energy], 1.2, 0.9, All([Attack, Kinetic]))
 }
 
 /// Deflector cards lower energy attacks only (the Laser).
 pub fn glance() -> Card {
-  defence("Glance", [Energy], 0.6, 0.52, One([Attack, Energy]))
+  defence("Glance", [Energy], 0.6, 0.5, One([Attack, Energy]))
 }
 
 pub fn deflect() -> Card {
-  defence("Deflect", [Energy], 0.8, 0.86, One([Attack, Energy]))
+  defence("Deflect", [Energy], 0.8, 0.9, One([Attack, Energy]))
 }
 
 pub fn turn_aside() -> Card {
@@ -769,11 +766,11 @@ pub fn turn_aside() -> Card {
 
 /// Buckler cards parry melee attacks only.
 pub fn quick_parry() -> Card {
-  defence("Quick parry", [Melee], 0.6, 0.52, One([Attack, Melee]))
+  defence("Quick parry", [Melee], 0.6, 0.5, One([Attack, Melee]))
 }
 
 pub fn parry() -> Card {
-  defence("Parry", [Melee], 0.8, 0.86, One([Attack, Melee]))
+  defence("Parry", [Melee], 0.8, 0.9, One([Attack, Melee]))
 }
 
 pub fn full_parry() -> Card {
@@ -790,7 +787,7 @@ pub fn block() -> Card {
 
 /// Targeting computer: aims range attacks.
 pub fn quick_lock() -> Card {
-  buff("Quick lock", [Range], 0.5, 0.38, One([Attack, Range]))
+  buff("Quick lock", [Range], 0.5, 0.4, One([Attack, Range]))
 }
 
 pub fn lock_on() -> Card {
@@ -805,7 +802,7 @@ pub fn full_lock() -> Card {
 /// Ballistic computer: guns only (machine gun, cannon; not missiles or
 /// lasers), with a Salvo that raises every gun on the table at once.
 pub fn quick_sight() -> Card {
-  buff("Quick sight", [Range], 0.5, 0.38, One([Attack, Range, Kinetic]))
+  buff("Quick sight", [Range], 0.5, 0.4, One([Attack, Range, Kinetic]))
 }
 
 pub fn sight() -> Card {
@@ -818,7 +815,7 @@ pub fn salvo() -> Card {
 }
 
 pub fn twitch() -> Card {
-  buff("Twitch", [Kinetic], 0.5, 0.38, One([Attack, Melee]))
+  buff("Twitch", [Kinetic], 0.5, 0.4, One([Attack, Melee]))
 }
 
 pub fn pump() -> Card {
@@ -835,7 +832,7 @@ pub fn surge() -> Card {
 
 /// Plasma cells: raise energy attacks.
 pub fn quick_charge() -> Card {
-  buff("Quick charge", [Energy], 0.5, 0.38, One([Attack, Energy]))
+  buff("Quick charge", [Energy], 0.5, 0.4, One([Attack, Energy]))
 }
 
 pub fn charge() -> Card {
@@ -849,7 +846,7 @@ pub fn full_charge() -> Card {
 
 /// Servo packs: raise melee attacks.
 pub fn quick_torque() -> Card {
-  buff("Quick torque", [Kinetic], 0.5, 0.38, One([Attack, Melee]))
+  buff("Quick torque", [Kinetic], 0.5, 0.4, One([Attack, Melee]))
 }
 
 pub fn torque() -> Card {
@@ -865,7 +862,7 @@ pub fn full_torque() -> Card {
 
 /// Shield booster: any defence.
 pub fn quick_boost() -> Card {
-  buff("Quick boost", [Energy], 0.5, 0.38, One([Defence]))
+  buff("Quick boost", [Energy], 0.5, 0.4, One([Defence]))
 }
 
 pub fn boost() -> Card {
@@ -878,7 +875,7 @@ pub fn full_boost() -> Card {
 
 /// Gyroscope: movement defences (Sidestep, Dodge, Jump, Smoke).
 pub fn balance() -> Card {
-  buff("Balance", [Mobility], 0.5, 0.38, One([Defence, Mobility]))
+  buff("Balance", [Mobility], 0.5, 0.4, One([Defence, Mobility]))
 }
 
 pub fn steady() -> Card {
@@ -894,40 +891,40 @@ pub fn gyro_lock() -> Card {
 // chassis' price pays for them.
 
 pub fn sidestep() -> Card {
-  defence("Sidestep", [Mobility], 0.7, 0.68, One([Attack]))
+  defence("Sidestep", [Mobility], 0.7, 0.7, One([Attack]))
 }
 
 pub fn kick() -> Card {
-  attack("Kick", [Melee, Kinetic], 0.6, 0.48)
+  attack("Kick", [Melee, Kinetic], 0.6, 0.5)
 }
 
 pub fn ram() -> Card {
-  attack("Ram", [Melee, Kinetic], 0.8, 0.72)
+  attack("Ram", [Melee, Kinetic], 0.8, 0.7)
 }
 
 pub fn brace() -> Card {
-  defence("Brace", [Kinetic], 0.6, 0.52, One([Attack]))
+  defence("Brace", [Kinetic], 0.6, 0.5, One([Attack]))
 }
 
 pub fn jump() -> Card {
-  defence("Jump", [Mobility], 0.8, 0.47, All([Attack, Melee]))
+  defence("Jump", [Mobility], 0.9, 0.5, All([Attack, Melee]))
 }
 
 /// Mosquito moves: a flyer is hard to hit, each move against a different
 /// kind of attack.
 /// Rises out of reach of a melee blow.
 pub fn hover() -> Card {
-  defence("Hover", [Mobility], 0.5, 0.38, One([Attack, Melee]))
+  defence("Hover", [Mobility], 0.5, 0.4, One([Attack, Melee]))
 }
 
 /// Rolls out of a shot's way.
 pub fn barrel_roll() -> Card {
-  defence("Barrel roll", [Mobility], 0.6, 0.52, One([Attack, Range]))
+  defence("Barrel roll", [Mobility], 0.6, 0.5, One([Attack, Range]))
 }
 
 /// Weaves through every shot on the table, a little each.
 pub fn zigzag() -> Card {
-  defence("Zigzag", [Mobility], 0.8, 0.43, All([Attack, Range]))
+  defence("Zigzag", [Mobility], 0.8, 0.4, All([Attack, Range]))
 }
 
 /// Juggernaut moves: it's too slow to get out of the way.
@@ -946,9 +943,9 @@ pub fn dead_weight() -> Card {
 
 /// A slow half-step aside: a very weak dodge.
 pub fn stagger() -> Card {
-  defence("Stagger", [Mobility], 0.4, 0.28, One([Attack]))
+  defence("Stagger", [Mobility], 0.4, 0.3, One([Attack]))
 }
 
 pub fn dodge() -> Card {
-  defence("Dodge", [Mobility], 0.7, 0.74, One([Attack]))
+  defence("Dodge", [Mobility], 0.7, 0.7, One([Attack]))
 }

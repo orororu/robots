@@ -8,6 +8,7 @@
 import gleam/float
 import gleam/list
 import robots/balance/efficiency
+import robots/rules/amount
 import robots/rules/card.{type Card, Burn, Card, Launch, NoEffect}
 import robots/rules/scale
 
@@ -126,8 +127,11 @@ pub fn applies_to(attribute: Attribute, c: Card) -> Bool {
 
 fn shows(before: Card, after: Card) -> Bool {
   let s = scale.default()
-  scale.value(s, before.value) != scale.value(s, after.value)
-  || scale.cost(s, before.cost) != scale.cost(s, after.cost)
+  // As played: snapped to whole points.
+  let shown = fn(c: Card) {
+    #(scale.value(s, amount.snap(c.value)), scale.cost(s, amount.snap(c.cost)))
+  }
+  shown(before) != shown(after)
 }
 
 fn value_matters(c: Card) -> Bool {

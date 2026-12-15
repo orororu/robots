@@ -9,6 +9,7 @@ import robots/construction/part
 import robots/construction/robot
 import robots/content/components
 import robots/content/starters
+import robots/rules/amount
 import robots/rules/card.{Attack, Card, Defence, One, Opponent, OpponentHp}
 
 // STARTERS --------------------------------------------------------------------
@@ -216,7 +217,8 @@ pub fn all_problems_are_reported_together_test() {
 pub fn overclocked_parts_are_stronger_test() {
   let hot = components.laser() |> part.with(part.overclocked())
   let values = list.map(part.cards(hot), fn(c) { c.value })
-  assert values == list.map(components.laser().cards, fn(c) { c.value *. 1.15 })
+  assert values
+    == list.map(components.laser().cards, fn(c) { amount.snap(c.value *. 1.15) })
   // Costs and weight don't change.
   assert list.map(part.cards(hot), fn(c) { c.cost })
     == list.map(components.laser().cards, fn(c) { c.cost })

@@ -5,6 +5,7 @@ import robots/construction/part
 import robots/content/cards
 import robots/content/components
 import robots/content/enemies
+import robots/rules/amount
 import robots/rules/card.{type Card}
 import robots/rules/rng
 import robots/rules/scale
@@ -21,7 +22,8 @@ pub fn an_attribute_changes_the_card_and_its_name_test() {
   let gun = part.attach(components.laser(), 1, attribute.rapid())
   let c = nth(part.cards(gun), 1)
   assert c.name == "Rapid Laser"
-  assert c.cost == 0.65
+  // 0.65, played as a whole point.
+  assert c.cost == 0.7
   assert c.value == 1.0
   // The other cards are untouched.
   assert nth(part.cards(gun), 2) == nth(components.laser().cards, 2)
@@ -159,13 +161,17 @@ pub fn every_attribute_shows_on_the_cards_it_goes_on_test() {
       case attribute.applies_to(a, c) {
         True -> {
           let d = attribute.apply(a, c)
-          assert scale.value(s, d.value) != scale.value(s, c.value)
-            || scale.cost(s, d.cost) != scale.cost(s, c.cost)
+          let snap = amount.snap
+          assert scale.value(s, snap(d.value)) != scale.value(s, snap(c.value))
+            || scale.cost(s, snap(d.cost)) != scale.cost(s, snap(c.cost))
         }
         False -> Nil
       }
     })
   })
-  // Tuned would turn the Needle's 2.8 into 3.4: both show as 3.
-  assert !attribute.applies_to(attribute.tuned(), cards.needle())
+  // Tuned would turn a 2 into 2.4: played as 2, so it doesn't go on.
+  assert !attribute.applies_to(
+    attribute.tuned(),
+    cards.attack("Tap", [], 0.5, 0.2),
+  )
 }

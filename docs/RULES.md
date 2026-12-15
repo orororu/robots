@@ -40,6 +40,13 @@ Status: **draft**. Agreed ideas are in "Rules". Undecided points are in "Open qu
 - The game shows them through a **display scale**. With scale 10, cost `1.2`
   shows as **12**; with scale 1000 it shows as **1200**. Changing the scale only
   changes the numbers players see, never the balance.
+- Amounts come in **whole points** (0.1, shown as 1): every card value and
+  cost, pack and combo bonus, armor HP and battery capacity. Adding,
+  subtracting and multiplying by a count keeps them whole, so what's shown
+  is exactly what the rules use: a hit shown as 16 on a robot shown with 16
+  HP destroys it. Only fractions snap their result to a point: attributes
+  (×1.2), Overclocked, the defence floor, and growth (a point at a time).
+  Energy flows continuously.
 - Energy uses the **cost** scale (energy pays for costs), and robot HP uses the
   **value** scale (attack values subtract from HP).
 - The Laser example below uses scale 10: Laser `1.0` shows as 10, and

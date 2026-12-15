@@ -10,6 +10,7 @@ import gleam/list
 import gleam/result
 import gleam/string
 import robots/construction/attribute.{type Attribute}
+import robots/rules/amount
 import robots/rules/card.{type Card, Card}
 
 pub type Kind {
@@ -189,7 +190,7 @@ pub fn cards(component: Component) -> List(Card) {
         Card(..attribute.apply(a, c), name: word(component, a) <> " " <> c.name)
       Error(Nil) -> c
     }
-    Card(..c, value: c.value *. boost)
+    Card(..c, value: amount.snap(c.value *. boost), cost: amount.snap(c.cost))
   })
 }
 
@@ -227,7 +228,7 @@ pub fn attached(component: Component) -> List(#(Attribute, Card)) {
 /// Hardened card (+10% card) has 25% more HP, Thick 50%, Masterwork 100%. Bad attributes only weaken the card (wear is
 /// what takes HP away).
 pub fn hp(component: Component) -> Float {
-  component.hp *. strength(component) *. toughness(component)
+  amount.snap(component.hp *. strength(component) *. toughness(component))
 }
 
 pub const toughness_factor = 1.25
@@ -254,7 +255,7 @@ pub fn remaining_hp(component: Component) -> Float {
 }
 
 pub fn energy_cap(component: Component) -> Float {
-  component.energy_cap *. strength(component)
+  amount.snap(component.energy_cap *. strength(component))
 }
 
 /// How much the part's modifiers multiply what it provides (1.0 = none).

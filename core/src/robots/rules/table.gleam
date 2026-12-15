@@ -21,7 +21,7 @@ pub type Slot {
 
 /// A card on the table since time 0 (tests).
 pub fn slot(card: Card) -> Slot {
-  Slot(card:, value: card.value, since: 0)
+  placed(card, 0)
 }
 
 /// A card put on the table at time `at` (drawn, or a launched drone). A
@@ -36,15 +36,28 @@ pub fn value_at(slot: Slot, now: Int) -> Float {
   case card.growth(slot.card) {
     Ok(#(per_second, cap)) if slot.value <. cap -> {
       let elapsed = int.to_float(now - slot.since) /. 1000.0
-      float.min(cap, slot.value +. per_second *. elapsed)
+      // It grows a whole point at a time.
+      amount.snap_down(float.min(cap, slot.value +. per_second *. elapsed))
     }
     _ -> slot.value
   }
 }
 
 /// Fix the slot's value at `now`, so later changes apply to the current value.
+/// A growing card keeps the growth toward its next point: `since` is moved
+/// back by the time that growth took, so settling often never slows it.
 pub fn settle(slot: Slot, now: Int) -> Slot {
-  Slot(..slot, value: value_at(slot, now), since: now)
+  let value = value_at(slot, now)
+  case card.growth(slot.card) {
+    Ok(#(per_second, cap)) if slot.value <. cap && value <. cap -> {
+      let elapsed = int.to_float(now - slot.since) /. 1000.0
+      let grown = slot.value +. per_second *. elapsed
+      let unfinished = float.max(0.0, grown -. value)
+      let carried = float.round(unfinished /. per_second *. 1000.0)
+      Slot(..slot, value:, since: now - carried)
+    }
+    _ -> Slot(..slot, value:, since: now)
+  }
 }
 
 pub fn is_drone(slot: Slot) -> Bool {

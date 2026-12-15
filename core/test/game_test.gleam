@@ -204,18 +204,18 @@ pub fn energy_shield_example_from_the_rules_test() {
 }
 
 pub fn defence_cannot_go_below_the_floor_test() {
-  // With a 25% floor, a Laser 10 hit by a 12 shield keeps 2.5 (shown 2).
+  // With a 25% floor, a Laser 10 hit by a 12 shield keeps 2.5, played as 3.
   let g = arena([energy_shield(1.2)], [laser()])
   let g = Game(..g, config: Config(..g.config, defence_floor: 0.25))
   let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
-  assert list.map(g.p2.table, fn(s) { s.value }) == [0.25]
+  assert list.map(g.p2.table, fn(s) { s.value }) == [0.3]
   // A second shield has nothing left to take.
   let g = arena([energy_shield(0.7)], [laser()])
   let g = Game(..g, config: Config(..g.config, defence_floor: 0.25))
   let floored =
-    Game(..g, p2: Combatant(..g.p2, table: [table.Slot(laser(), 0.25, 0)]))
+    Game(..g, p2: Combatant(..g.p2, table: [table.Slot(laser(), 0.3, 0)]))
   let assert Ok(after) = game.update(floored, PlayCard(P1, 0, 0))
-  assert list.map(after.p2.table, fn(s) { s.value }) == [0.25]
+  assert list.map(after.p2.table, fn(s) { s.value }) == [0.3]
 }
 
 pub fn extra_defence_value_is_wasted_test() {
@@ -641,7 +641,7 @@ pub fn smoke_lowers_range_attacks_on_both_tables_test() {
       #(s.card.name, int.to_float(float.round(s.value *. 100.0)) /. 100.0)
     })
   }
-  assert list.drop(values(g.p1.table), 1) == [#("Laser", 0.0), #("Jab", 0.38)]
+  assert list.drop(values(g.p1.table), 1) == [#("Laser", 0.0), #("Jab", 0.4)]
   assert values(g.p2.table) == [#("Laser", 0.0)]
 }
 
@@ -787,14 +787,14 @@ pub fn a_buff_aims_at_own_cards_but_not_itself_test() {
 // PACKS, COMBOS, COPIES, SCRAP --------------------------------------------------
 
 pub fn a_pack_card_hits_harder_for_each_partner_test() {
-  // A Claw (3.3) with two other melee attacks on the table: +1.5 each.
+  // A Claw (3) with two other melee attacks on the table: +2 each.
   let g = arena([cards.claw(), punch(), punch(), laser()], [laser()])
   let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
-  assert float.loosely_equals(g.p2.robot.hp, 5.0 -. 0.63, 0.0001)
+  assert float.loosely_equals(g.p2.robot.hp, 5.0 -. 0.7, 0.0001)
   // Alone, it's just a Claw.
   let g = arena([cards.claw(), laser()], [laser()])
   let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
-  assert float.loosely_equals(g.p2.robot.hp, 5.0 -. 0.33, 0.0001)
+  assert float.loosely_equals(g.p2.robot.hp, 5.0 -. 0.3, 0.0001)
 }
 
 pub fn a_combo_step_raises_the_next_step_on_the_table_test() {
@@ -803,7 +803,7 @@ pub fn a_combo_step_raises_the_next_step_on_the_table_test() {
     |> with_deck([jump(), jump()])
   let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
   // The Jab hit, and raised the Cross by 3; the Uppercut is untouched.
-  assert float.loosely_equals(g.p2.robot.hp, 5.0 -. 0.33, 0.0001)
+  assert float.loosely_equals(g.p2.robot.hp, 5.0 -. 0.3, 0.0001)
   assert values(g.p1) == [3, 10, 15]
   // The Cross raises the Uppercut in turn.
   let assert Ok(g) = game.update(g, PlayCard(P1, 1, 0))
@@ -832,8 +832,9 @@ pub fn scrap_fires_clutter_first_and_adds_its_cost_test() {
     arena([shot, laser(), cards.dead_weight(), punch()], [laser()])
     |> with_deck([jump(), jump()])
   let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
-  // 1.2 for the shot, + 0.3: the Dead weight's cost. It's discarded.
-  assert float.loosely_equals(g.p2.robot.hp, 5.0 -. 0.12 -. 0.3, 0.0001)
+  // 0.12 for the shot (played as 0.1), + 0.3: the Dead weight's cost.
+  // It's discarded.
+  assert float.loosely_equals(g.p2.robot.hp, 5.0 -. 0.1 -. 0.3, 0.0001)
   assert list.map(g.p1.table, fn(s) { s.card.name })
     == ["Jump", "Laser", "Jump", "Punch"]
   assert list.contains(g.p1.discard, cards.dead_weight())
@@ -841,7 +842,7 @@ pub fn scrap_fires_clutter_first_and_adds_its_cost_test() {
   let g =
     arena([shot, laser(), punch()], [laser()]) |> with_deck([jump(), jump()])
   let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
-  assert float.loosely_equals(g.p2.robot.hp, 5.0 -. 0.12 -. 0.5, 0.0001)
+  assert float.loosely_equals(g.p2.robot.hp, 5.0 -. 0.1 -. 0.5, 0.0001)
   assert list.map(g.p1.table, fn(s) { s.card.name })
     == ["Jump", "Laser", "Jump"]
 }

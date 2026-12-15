@@ -27,7 +27,7 @@ pub fn an_upgrade_gives_one_card_a_good_attribute_test() {
     let assert Ok(#(p, change, _)) = upgrade.apply(laser, rng.new(seed))
     assert list.length(p.attributes) == 1
     let assert [#(i, attr)] = p.attributes
-    let assert [c, ..] = list.drop(laser.cards, i)
+    let assert [c, ..] = list.drop(part.cards(laser), i)
     assert a.is_good(attr, c)
     assert change.card == i
     assert change.before == c
