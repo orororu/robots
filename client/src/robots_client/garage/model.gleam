@@ -71,8 +71,10 @@ pub type Msg {
   /// Rebuild the open tab's robot on the selected spare chassis.
   Rebuild
   // Repair shop
-  Repair(robot: Int)
-  RepairPicked
+  /// Repair one worn chassis or part (from the shop's list).
+  RepairOne(target: state.Repair)
+  /// Repair everything worn.
+  RepairAll
   SellPicked
   Buy
   // Workshop
@@ -85,21 +87,11 @@ pub type Msg {
   Leave
 }
 
-/// What a repair would fix for this selection: one chassis or one part.
 /// The one component selected, to upgrade at a workshop.
 pub fn upgrade_target(pick: Pick) -> Option(state.Target) {
   case pick {
     Picked(Some(#(robot, p)), None) -> Some(state.Installed(robot, p))
     Picked(None, Some(spare)) -> Some(state.Spare(spare))
-    _ -> None
-  }
-}
-
-pub fn repair_target(pick: Pick) -> Option(state.Repair) {
-  case pick {
-    OwnChassis(robot) -> Some(state.RepairChassis(robot))
-    Picked(Some(#(robot, p)), None) -> Some(state.RepairPart(robot, p))
-    Picked(None, Some(spare)) -> Some(state.RepairSpare(spare))
     _ -> None
   }
 }

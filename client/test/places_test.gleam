@@ -80,25 +80,47 @@ pub fn the_repair_shop_offers_repairs_test() {
   use page, s <- arrive(map.RepairShop)
   assert open_tab(page, "Repair shop")
   assert string.contains(page, "A roadside repair shop")
-  assert string.contains(page, "YOUR ROBOTS")
-  assert string.contains(page, "as new")
+  assert string.contains(page, "REPAIRS")
+  assert string.contains(page, "Everything is as new.")
   assert ui.exit(s) == Ok(GarageMsg(Leave))
 }
 
-pub fn a_worn_robot_can_be_repaired_from_the_front_test() {
+pub fn the_shop_lists_everything_worn_with_repair_all_test() {
   let run = fixtures.with_wreck(fixtures.at(map.RepairShop))
-  let run = Run(..run, money: 10_000)
   let assert [wreck, ..] = run.robots
+  // A worn spare plate is listed too.
+  let assert [_, _, _, plate] = wreck.parts
+  let run = Run(..run, money: 10_000, parts: [plate])
   let page =
     element.to_string(element.fragment(
       screens.current(fixtures.model(run)).body,
     ))
+  assert string.contains(page, "Wreck · Frame chassis · ")
+  assert string.contains(page, "Wreck · Plating · HP 0/")
+  assert string.contains(page, "Spare · Plating · HP 0/")
   assert string.contains(
     page,
-    "Repair all of Wreck · "
-      <> int.to_string(state.repair_price(wreck))
-      <> " scrap",
+    "Repair all · " <> int.to_string(state.repair_all_price(run)) <> " scrap",
   )
+  // Repair all fixes everything, and the list empties.
+  let m = update.update(fixtures.model(run), GarageMsg(garage.RepairAll)).0
+  let page = element.to_string(element.fragment(screens.current(m).body))
+  assert string.contains(page, "Everything is as new.")
+}
+
+pub fn robot_tabs_have_no_repair_buttons_test() {
+  let run = fixtures.with_wreck(fixtures.at(map.RepairShop))
+  let run = Run(..run, money: 10_000)
+  let m =
+    update.update(
+      fixtures.model(run),
+      GarageMsg(garage.GoTab(garage.RobotTab(0))),
+    ).0
+  let s = screens.current(m)
+  let page =
+    element.to_string(element.fragment(list.append(s.body, s.dock.buttons)))
+  assert !string.contains(page, "Repair ·")
+  assert !string.contains(page, "Repair all")
 }
 
 pub fn the_garage_button_opens_the_first_robot_test() {

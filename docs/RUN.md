@@ -417,8 +417,10 @@ plate on a battered robot would also count as battered.
   that fits its mount and a Cell, both worn (`wreck_condition`: Damaged,
   Weak, Worn), so it can fight right away, and the player's own parts are
   worth putting in.
-- **Repair shops** restore a whole robot, or one part at a time: its
-  chassis, one plate, or a worn spare plate (`state.repair_one`). Each costs
+- **Repair shops** list everything worn, installed or spare: robots'
+  chassis and plates, spare plates and spare chassis (`state.damaged`).
+  Each can be repaired on its own (`state.repair_one`), or all at once
+  (`state.repair_all`). Each costs
   20 scrap per HP of its wear (2 per HP as the client shows it), what HP is worth on a new plate. A
   broken plate comes back with plain cards (any attribute it had before
   breaking is gone).
@@ -434,11 +436,12 @@ plate on a battered robot would also count as battered.
 - **In the client, the garage has a tab per robot** and a **+ New robot**
   tab, in one row; at a repair shop a **Shop** tab comes first and opens
   on arrival. A robot's tab shows that robot, the shared spare parts and
-  the spare chassis: install, remove, swap, repair (at a shop), upgrade
+  the spare chassis: install, remove, swap, upgrade
   (at a workshop), or rebuild it on a spare chassis (what would come off
   is shown first). The New robot tab assembles one from a spare chassis
-  and spare parts, then opens its tab. The Shop tab repairs whole robots,
-  buys and sells; Leave is on every tab.
+  and spare parts, then opens its tab. The Shop tab lists what's worn, each
+  with a Repair button, and a Repair all button; Buy and Sell are its own
+  tabs; Leave is on every tab.
 
 ### Autopilot (`gleam run -m run`)
 

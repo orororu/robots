@@ -182,6 +182,41 @@ pub fn the_repair_shop_can_fix_one_part_at_a_time_test() {
   assert state.repair_one(run, state.RepairSpare(5)) == Error(state.NoSuchPart)
 }
 
+pub fn the_repair_shop_lists_and_repairs_everything_worn_test() {
+  let run = at(state.new(1), fn(e) { e == map.RepairShop })
+  let assert [tinker] = run.robots
+  // 25 HP: the Plating (20) breaks, 5 reaches the Frame.
+  let #(chassis, parts) = wear.assign(tinker.chassis, tinker.parts, 25)
+  let assert [_, _, _, broken] = parts
+  let worn_frame = builder.Chassis(..tinker.chassis, wear: 3)
+  let run =
+    Run(
+      ..run,
+      robots: [state.Bot(..tinker, chassis:, parts:)],
+      parts: [broken, components.laser()],
+      chassis: [worn_frame],
+    )
+  // Installed or spare, only what's worn, at 2 scrap per point of wear.
+  assert state.damaged(run)
+    == [
+      #(state.RepairChassis(0), 10),
+      #(state.RepairPart(0, 3), 40),
+      #(state.RepairSpare(0), 40),
+      #(state.RepairSpareChassis(0), 6),
+    ]
+  assert state.repair_all_price(run) == 96
+  assert state.repair_all(run) == Error(state.NotEnoughMoney(96, 0))
+  let assert Ok(fixed) = state.repair_all(Run(..run, money: 100))
+  assert fixed.money == 4
+  assert state.damaged(fixed) == []
+  let assert [bot] = fixed.robots
+  assert bot == tinker
+  // A spare chassis can be repaired on its own too.
+  let assert Ok(one) =
+    state.repair_one(Run(..run, money: 6), state.RepairSpareChassis(0))
+  assert one.chassis == [tinker.chassis]
+}
+
 pub fn spare_parts_sell_for_half_their_price_at_a_shop_test() {
   let laser = components.laser()
   let run =

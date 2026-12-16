@@ -461,6 +461,54 @@ pub type Repair {
   RepairPart(robot: Int, part: Int)
   /// Spare part `part`.
   RepairSpare(part: Int)
+  /// Spare chassis `chassis`.
+  RepairSpareChassis(chassis: Int)
+}
+
+/// Everything worn, installed or spare, with what repairing it costs: each
+/// robot's chassis and parts, then spare parts, then spare chassis.
+pub fn damaged(run: Run) -> List(#(Repair, Int)) {
+  let robots =
+    list.index_map(run.robots, fn(bot, r) {
+      [
+        #(RepairChassis(r), bot.chassis.wear),
+        ..list.index_map(bot.parts, fn(p, i) {
+          #(RepairPart(r, i), part_wear(p))
+        })
+      ]
+    })
+    |> list.flatten
+  let spares =
+    list.index_map(run.parts, fn(p, i) { #(RepairSpare(i), part_wear(p)) })
+  let chassis =
+    list.index_map(run.chassis, fn(c, i) { #(RepairSpareChassis(i), c.wear) })
+  list.flatten([robots, spares, chassis])
+  |> list.filter(fn(pair) { pair.1 > 0 })
+  |> list.map(fn(pair) { #(pair.0, price.repair(pair.1)) })
+}
+
+/// What repairing everything costs.
+pub fn repair_all_price(run: Run) -> Int {
+  damaged(run) |> list.fold(0, fn(sum, pair) { sum + pair.1 })
+}
+
+/// Repair everything worn, installed or spare, at once.
+pub fn repair_all(run: Run) -> Result(Run, Error) {
+  use <- require(at_shop(run), WrongPhase)
+  let cost = repair_all_price(run)
+  use <- require(cost <= run.money, NotEnoughMoney(cost, run.money))
+  Ok(
+    Run(
+      ..run,
+      money: run.money - cost,
+      robots: list.map(run.robots, fn(bot) {
+        let #(chassis, parts) = wear.repair(bot.chassis, bot.parts)
+        Bot(..bot, chassis:, parts:)
+      }),
+      parts: list.map(run.parts, wear.repair_part),
+      chassis: list.map(run.chassis, wear.repair_chassis),
+    ),
+  )
 }
 
 /// What it costs to repair one chassis or part, by its wear.
@@ -479,6 +527,20 @@ pub fn repair_one_price(run: Run, target: Repair) -> Result(Int, Error) {
       use p <- result.try(part_at(run.parts, i))
       Ok(price.repair(part_wear(p)))
     }
+    RepairSpareChassis(i) -> {
+      use c <- result.try(spare_chassis_at(run, i))
+      Ok(price.repair(c.wear))
+    }
+  }
+}
+
+fn spare_chassis_at(run: Run, i: Int) -> Result(builder.Chassis, Error) {
+  case i >= 0 {
+    True ->
+      list.drop(run.chassis, i)
+      |> list.first
+      |> result.replace_error(NoSuchChassis)
+    False -> Error(NoSuchChassis)
   }
 }
 
@@ -516,6 +578,18 @@ pub fn repair_one(run: Run, target: Repair) -> Result(Run, Error) {
             case i == j {
               True -> wear.repair_part(p)
               False -> p
+            }
+          }),
+        ),
+      )
+    RepairSpareChassis(i) ->
+      Ok(
+        Run(
+          ..run,
+          chassis: list.index_map(run.chassis, fn(c, j) {
+            case i == j {
+              True -> wear.repair_chassis(c)
+              False -> c
             }
           }),
         ),

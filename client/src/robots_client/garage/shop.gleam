@@ -9,6 +9,8 @@ import lustre/attribute
 import lustre/element.{type Element}
 import lustre/element/html
 
+import robots/construction/builder
+import robots/construction/part
 import robots/rules/scale
 import robots/run/price
 import robots/run/shop
@@ -17,11 +19,11 @@ import robots_client/common/kinds.{chassis_table, part_table, robot_table}
 import robots_client/common/ui.{
   type Screen, Choice, act, act_bad, choice, choice_item, note, screen, text,
 }
-import robots_client/common/wording.{robot_title}
+import robots_client/common/wording.{part_stat, robot_title}
 import robots_client/garage/model.{
   type Msg, Buy, BuyTab, ClickChassis, ClickForSale, ClickSpare, ForSale,
-  FrontTab, GoTab, Leave, Picked, Repair, SellPicked, SellTab, SpareChassis,
-  StockPart, StockRobot,
+  FrontTab, GoTab, Leave, Picked, RepairAll, RepairOne, SellPicked, SellTab,
+  SpareChassis, StockPart, StockRobot,
 }
 import robots_client/garage/view.{
   type GarageView, front, garage_buttons, garage_note, garage_tabs, view_garage,
@@ -45,35 +47,7 @@ pub fn view_shop(g: GarageView) -> Screen(Msg) {
               <> ", sells new parts and used robots, and buys your spares for "
               <> "half their price.",
           ),
-          text("", "YOUR ROBOTS"),
-          ..list.index_map(g.run.robots, fn(bot, r) {
-            html.div([attribute.class("robot")], [
-              text("ally", robot_title(g.scale, bot)),
-              html.div([attribute.class("rowbuttons")], [
-                case state.repair_price(bot) {
-                  0 -> note("dim", "as new")
-                  cost if cost > g.run.money ->
-                    note(
-                      "foe",
-                      "Repairs cost "
-                        <> int.to_string(cost)
-                        <> " scrap; you have "
-                        <> int.to_string(g.run.money)
-                        <> ". Repair single parts in its tab.",
-                    )
-                  cost ->
-                    act(
-                      "Repair all of "
-                        <> bot.name
-                        <> " · "
-                        <> int.to_string(cost)
-                        <> " scrap",
-                      Repair(r),
-                    )
-                },
-              ]),
-            ])
-          })
+          ..view_repairs(g)
         ],
         "Repair, buy and sell.",
         [act("Buy", GoTab(BuyTab)), act("Sell", GoTab(SellTab))],
@@ -101,6 +75,83 @@ pub fn view_shop(g: GarageView) -> Screen(Msg) {
         garage_buttons(g),
         exits,
       )
+  }
+}
+
+/// Everything worn, installed or spare, each with its own Repair button,
+/// and a button to repair it all.
+fn view_repairs(g: GarageView) -> List(Element(Msg)) {
+  let run = g.run
+  case state.damaged(run) {
+    [] -> [text("", "REPAIRS"), text("dim", "  Everything is as new.")]
+    items -> {
+      let total = state.repair_all_price(run)
+      let all = case total > run.money {
+        True ->
+          note(
+            "foe",
+            "Repairing everything costs "
+              <> scrap(total)
+              <> "; you have "
+              <> int.to_string(run.money)
+              <> ".",
+          )
+        False -> act("Repair all · " <> scrap(total), RepairAll)
+      }
+      [
+        text("", "REPAIRS"),
+        ..list.map(items, fn(item) {
+          let #(target, cost) = item
+          html.div([attribute.class("robot")], [
+            text("ally", damage_line(g, target)),
+            html.div([attribute.class("rowbuttons")], [
+              case cost > run.money {
+                True -> note("foe", "Repair · " <> scrap(cost))
+                False -> act("Repair · " <> scrap(cost), RepairOne(target))
+              },
+            ]),
+          ])
+        })
+      ]
+      |> list.append([html.div([attribute.class("rowbuttons")], [all])])
+    }
+  }
+}
+
+/// "Tinker · Plating · HP 0/20 BROKEN", "Spare chassis · Frame · 5 HP lost".
+fn damage_line(g: GarageView, target: state.Repair) -> String {
+  let run = g.run
+  let part_line = fn(owner, parts: List(part.Component), i) {
+    case list.drop(parts, i) {
+      [p, ..] -> owner <> " · " <> p.name <> " · " <> part_stat(g.scale, p)
+      [] -> owner
+    }
+  }
+  let chassis_line = fn(owner, c: builder.Chassis) {
+    owner
+    <> " · "
+    <> c.name
+    <> " chassis · "
+    <> int.to_string(scale.value(g.scale, c.wear))
+    <> " HP lost"
+  }
+  case target {
+    state.RepairChassis(r) ->
+      case list.drop(run.robots, r) {
+        [bot, ..] -> chassis_line(bot.name, bot.chassis)
+        [] -> ""
+      }
+    state.RepairPart(r, i) ->
+      case list.drop(run.robots, r) {
+        [bot, ..] -> part_line(bot.name, bot.parts, i)
+        [] -> ""
+      }
+    state.RepairSpare(i) -> part_line("Spare", run.parts, i)
+    state.RepairSpareChassis(i) ->
+      case list.drop(run.chassis, i) {
+        [c, ..] -> chassis_line("Spare", c)
+        [] -> ""
+      }
   }
 }
 

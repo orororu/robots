@@ -27,9 +27,9 @@ import robots_client/garage/model.{
   type Garage, type Msg, type Pick, type Tab, Assemble, BattleTab, BuyTab,
   ClickChassis, ClickInstalled, ClickOwnChassis, ClickSpare, Draft, ForSale,
   FrontTab, GoTab, Install, Leave, NewRobotTab, OverclockPicked, OwnChassis,
-  Picked, Rebuild, Remove, Repair, RepairPicked, RobotTab, SellTab, SpareChassis,
-  StockPart, StockRobot, Swap, UpgradePicked, at_battle, at_shop, current_tab,
-  repair_target, upgrade_target,
+  Picked, Rebuild, Remove, RobotTab, SellTab, SpareChassis, StockPart,
+  StockRobot, Swap, UpgradePicked, at_battle, at_shop, current_tab,
+  upgrade_target,
 }
 
 /// What the garage shows: the run, what's selected, the open tab (made
@@ -218,31 +218,11 @@ pub fn chassis_rows(
   }
 }
 
-/// Repair (at a shop) and upgrade (at a workshop, an Overclock bay) for
-/// what's picked, when one thing is.
+/// Upgrade (at a workshop, an Overclock bay) for what's picked, when one
+/// thing is.
 pub fn service_actions(g: GarageView) -> List(Element(Msg)) {
   let run = g.run
-  let repair = case at_shop(g.run), repair_target(g.pick) {
-    True, Some(target) ->
-      case state.repair_one_price(run, target) {
-        Ok(cost) if cost > 0 && cost > run.money -> [
-          note(
-            "foe",
-            "Repair costs "
-              <> int.to_string(cost)
-              <> " scrap; you have "
-              <> int.to_string(run.money),
-          ),
-        ]
-        Ok(cost) if cost > 0 -> [
-          act("Repair · " <> int.to_string(cost) <> " scrap", RepairPicked),
-        ]
-        Ok(_) -> [note("dim", "as new")]
-        Error(_) -> []
-      }
-    _, _ -> []
-  }
-  let upgrade = case run.phase, upgrade_target(g.pick) {
+  case run.phase, upgrade_target(g.pick) {
     state.Upgrading(_), Some(target) ->
       case state.target_part(run, target) {
         Ok(p) ->
@@ -270,7 +250,6 @@ pub fn service_actions(g: GarageView) -> List(Element(Msg)) {
       }
     _, _ -> []
   }
-  list.append(upgrade, repair)
 }
 
 /// One robot's room: the robot, the shared spare parts, and spare chassis
@@ -419,29 +398,11 @@ pub fn garage_note(g: GarageView) -> String {
   }
 }
 
-/// The dock's buttons for the garage's open tab: repair a whole robot (at
-/// a shop), assemble a new one.
+/// The dock's buttons for the garage's open tab: assemble a new robot.
+/// (Repairs are on the repair shop's front tab.)
 pub fn garage_buttons(g: GarageView) -> List(Element(Msg)) {
   case g.tab, g.pick {
     NewRobotTab, Draft(..) -> [act("Assemble robot", Assemble)]
-    RobotTab(r), _ ->
-      case at_shop(g.run), list.drop(g.run.robots, r) {
-        True, [bot, ..] ->
-          case state.repair_price(bot) {
-            0 -> []
-            cost -> [
-              act(
-                "Repair all of "
-                  <> bot.name
-                  <> " · "
-                  <> int.to_string(cost)
-                  <> " scrap",
-                Repair(r),
-              ),
-            ]
-          }
-        _, _ -> []
-      }
     _, _ -> []
   }
 }

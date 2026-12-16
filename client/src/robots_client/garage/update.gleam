@@ -14,9 +14,9 @@ import robots_client/garage/model.{
   type Garage, type Msg, type Pick, type Tab, Assemble, Buy, BuyTab, Cancel,
   ClickChassis, ClickForSale, ClickInstalled, ClickOwnChassis, ClickSpare, Draft,
   ForSale, Fuse, Garage, GoTab, Install, Leave, NewRobotTab, OverclockPicked,
-  OwnChassis, Picked, Rebuild, Remove, Repair, RepairPicked, RobotTab,
+  OwnChassis, Picked, Rebuild, Remove, RepairAll, RepairOne, RobotTab,
   SellPicked, SpareChassis, StockPart, StockRobot, Swap, UpgradePicked,
-  current_tab, no_pick, repair_target, upgrade_target,
+  current_tab, no_pick, upgrade_target,
 }
 
 /// What a message did to the run.
@@ -124,12 +124,8 @@ fn act(
   let same = fn(g) { g }
   let plain = fn(result) { #(done(result), same) }
   case msg, pick {
-    Repair(robot), _ -> plain(state.repair(run, robot))
-    RepairPicked, _ ->
-      case repair_target(pick) {
-        Some(target) -> plain(state.repair_one(run, target))
-        None -> #(Nothing, same)
-      }
+    RepairOne(target), _ -> plain(state.repair_one(run, target))
+    RepairAll, _ -> plain(state.repair_all(run))
     SellPicked, Picked(None, Some(spare)) -> plain(state.sell(run, spare))
     SellPicked, SpareChassis(c) -> plain(state.sell_chassis(run, c))
     Buy, ForSale(StockPart, i) -> plain(state.buy_part(run, i))
