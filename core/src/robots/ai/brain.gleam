@@ -153,13 +153,13 @@ pub fn choose(state: Game, side: Side, now: Int) -> Result(Int, Nil) {
     |> list.filter(fn(o) { amount.at_least(me.energy.cap, o.cost) })
     // Never malfunction to death.
     |> list.filter(fn(o) { !{ o.self_damage >=. int.to_float(me.robot.hp) } })
-    // Nor pay a life cost it can't (the game refuses it).
+    // Nor pay a life cost that destroys it, unless the card finishes the
+    // opponent: taking it down too wins the game.
     |> list.filter(fn(o) {
       case list.drop(me.table, o.slot) {
-        [s, ..] -> {
-          let life = card.life_cost(s.card)
-          life == 0 || life < me.robot.hp
-        }
+        [s, ..] ->
+          card.life_cost(s.card) < me.robot.hp
+          || o.score >=. finishing_blow /. 2.0
         [] -> False
       }
     })

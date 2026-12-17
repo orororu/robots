@@ -11,7 +11,6 @@
 //// replacement into the same slot. There's no hand, no draw timer and no
 //// discard action.
 
-import gleam/bool
 import gleam/float
 import gleam/int
 import gleam/list
@@ -224,16 +223,13 @@ fn play(
     energy.spend(c.energy, played.card.cost, now)
     |> result.map_error(NotEnoughEnergy(played.card.cost, _)),
   )
-  // A life cost is paid with the energy, before the card resolves. It can
-  // destroy the robot, and then the card never fires.
+  // A life cost is paid with the energy. It can destroy the robot, but the
+  // card still fires.
   let c =
     Combatant(
       ..c,
       robot: robot.take_damage(c.robot, card.life_cost(played.card)),
     )
-  use <- bool.lazy_guard(robot.is_destroyed(c.robot), fn() {
-    burned_out(game, side, c, rest, spent, played, index, now)
-  })
   // The card leaves the table before it resolves, so a buff can't target
   // itself. `Once` cards leave the game; the rest go to the discard pile.
   let discard = case card.has_trait(played.card, card.Once) {
@@ -296,7 +292,7 @@ fn play(
     }
   }
   |> log(Played(side, played.card, played.value, targets, effect))
-  |> check_destroyed(now)
+  |> check_destroyed(side, now)
   |> Ok
 }
 
@@ -925,35 +921,15 @@ fn draw(c: Combatant, seed: Seed) -> Result(#(Card, Combatant, Seed), Nil) {
 
 /// A destroyed robot leaves; the next in reserve enters. The other side
 /// keeps its HP, energy and table. A side with no robot left loses.
-/// A robot destroyed by a card's life cost: the card is spent without
-/// resolving, and the robot is destroyed.
-fn burned_out(
-  game: Game,
-  side: Side,
-  c: Combatant,
-  rest: List(Slot),
-  spent: Energy,
-  played: Slot,
-  index: Int,
-  now: Int,
-) -> Result(Game, Rejection) {
-  let discard = case card.has_trait(played.card, card.Once) {
-    True -> c.discard
-    False -> [played.card, ..c.discard]
-  }
-  let c = Combatant(..c, table: rest, energy: spent, discard:)
-  let #(c, seed) = refill(c, index, game.seed, now)
-  Game(..game, seed:)
-  |> put(side, c)
-  |> log(Played(side, played.card, played.value, 0, 0))
-  |> check_destroyed(now)
-  |> Ok
-}
-
-fn check_destroyed(game: Game, now: Int) -> Game {
+/// Replace destroyed robots from the reserves, and end the game when a side
+/// has none left. If both sides' last robots fall to the same card (a life
+/// cost paid for a finishing blow), the side that played it wins: it took
+/// the other down with it.
+fn check_destroyed(game: Game, actor: Side, now: Int) -> Game {
   let game = game |> replace_destroyed(P2, now) |> replace_destroyed(P1, now)
   case robot.is_destroyed(game.p1.robot), robot.is_destroyed(game.p2.robot) {
-    _, True -> Game(..game, status: Won(P1))
+    True, True -> Game(..game, status: Won(actor))
+    False, True -> Game(..game, status: Won(P1))
     True, False -> Game(..game, status: Won(P2))
     False, False -> game
   }

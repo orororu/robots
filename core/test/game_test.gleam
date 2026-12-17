@@ -1036,16 +1036,32 @@ pub fn a_life_cost_burns_the_players_own_hp_test() {
 }
 
 pub fn a_life_cost_can_destroy_its_own_robot_test() {
-  // Paying the HP destroys the robot before the lance fires: it loses, and
-  // the opponent takes no damage.
+  // The lance still fires, but the robot paying for it is lost.
   let lance = cards.core_lance()
   let life = card.life_cost(lance)
   let g = arena([lance], [laser()])
   let g =
     Game(..g, p1: Combatant(..g.p1, robot: robot.Robot(..g.p1.robot, hp: life)))
-  // The AI never does it on purpose.
+  // The AI doesn't do it when the shot won't win.
   assert brain.choose(g, P1, 20_000) == Error(Nil)
   let assert Ok(g) = game.update(g, PlayCard(P1, 0, 20_000))
   assert g.status == game.Won(P2)
-  assert g.p2.robot.hp == 50
+  assert g.p2.robot.hp == 50 - lance.value
+}
+
+pub fn a_suicide_shot_that_destroys_the_opponent_wins_test() {
+  // Both last robots fall to the same lance: the side that fired wins, and
+  // the AI takes that shot.
+  let lance = cards.core_lance()
+  let life = card.life_cost(lance)
+  let g = arena([lance], [laser()])
+  let g =
+    Game(
+      ..g,
+      p1: Combatant(..g.p1, robot: robot.Robot(..g.p1.robot, hp: life)),
+      p2: Combatant(..g.p2, robot: robot.Robot(..g.p2.robot, hp: lance.value)),
+    )
+  assert brain.choose(g, P1, 20_000) == Ok(0)
+  let assert Ok(g) = game.update(g, PlayCard(P1, 0, 20_000))
+  assert g.status == game.Won(P1)
 }

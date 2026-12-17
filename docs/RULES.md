@@ -48,10 +48,11 @@ Status: **draft**. Agreed ideas are in "Rules". Undecided points are in "Open qu
   is affordable once energy reaches its cost.
 - **Life cost** (`card.LifeCost`): a few cards also cost their owner HP when
   played (the Meltdown core's Core flare and Core lance). It's paid with
-  the energy, before the card resolves. It can destroy the robot: then
-  the card doesn't fire and the robot is lost. The AI never plays a card
-  whose life cost would destroy it, and counts each HP as half a point
-  against the card's effect.
+  the energy, and it can destroy the robot: the card still fires, then the
+  robot is lost. If that shot destroys the opponent's last robot too, the
+  side that fired wins (it took the other down with it). The AI pays a
+  life cost that destroys it only for such a finishing blow, and counts
+  each HP as half a point against the card's effect.
 - A **display scale** (`rules/scale.gleam`, default 1) can still multiply
   the shown numbers; it never changes the balance.
 - Balance formulas (efficiency goals, prices) are written for **relative**
