@@ -36,8 +36,13 @@ undecided ones under "Open questions".
   - More event types later.
 - **Mysteries:** about a quarter of the middle-row nodes that aren't shops
   or workshops show as "?" until the player steps on one. Behind it: a
-  crash site (40%), an Overclock bay (10%), a Fusion press (10%), else an
-  ambush by an ordinary enemy, or from row 2 sometimes a strong one (15%). What a mystery holds is rolled with
+  crash site (35%), an Overclock bay (15%), a Fusion press (15%), an
+  **archive** (10%: a blueprint, no fight, `blueprint.find`), else an
+  ambush by an ordinary enemy, or from row 2 sometimes a strong one (10%): 25% in all.
+  An ambush gives no time to change or reorder robots, and pays for it:
+  **one more part** (`state.drops_ambush`) and a **blueprint chance**
+  (`blueprint.ambush_percent`: 15% from an ordinary enemy, 30% from a
+  strong one). What a mystery holds is rolled with
   the map, so reloading doesn't change it; crash sites appear only behind
   "?".
 - **Every graph ends with a boss battle.**
@@ -282,9 +287,13 @@ enemies for each level.
     "Could pay" is the shop's budget: money plus what the spares would sell
     for (`state.budget`). If even the bare robot costs more, none is offered.
     A level 1 robot needs about 235 scrap (a stripped Scrap gunner).
+  - **A blueprint** (`blueprint_count`, 1), found like a drop
+    (`blueprint.find`), for as much scrap as researching it costs Data
+    (`shop.blueprint_price`: 10-35 for a part, 55-70 for a chassis). It
+    goes home with the run, even a lost one.
   - No chassis on their own: those are farmed from strong enemies (wrecks)
     and bosses.
-  - `state.buy_part`, `buy_robot`. A bought robot joins the
+  - `state.buy_part`, `buy_robot`, `buy_blueprint`. A bought robot joins the
     team under its roster name.
 - **Workshops upgrade a component** (`run/upgrade.gleam`,
   `state.upgrade`): free, once per visit, an installed part or a spare. The

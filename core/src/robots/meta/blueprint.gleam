@@ -106,6 +106,10 @@ pub const min_research = 10
 /// Chance a strong enemy drops a blueprint, in percent. A boss always does.
 pub const strong_percent = 15
 
+/// Extra chance, in percent, when the enemy was an ambush (a battle behind
+/// a "?"): an ordinary ambusher drops one 15% of the time, a strong one 30%.
+pub const ambush_percent = 15
+
 /// A blueprint drop for beating an enemy of `tier` on `level`, with a
 /// fabricator that builds `fabricator` robots: a boss's is the fabricator
 /// upgrade `fabricator_percent` of the time while there's one left to
@@ -113,34 +117,61 @@ pub const strong_percent = 15
 /// level's parts (its loot chart), with the quality a shop's parts have
 /// (`loot.roll_shop`), or one of its chassis (what its bosses and strong
 /// enemies drop). Every drop is one more copy: a second Laser needs a
-/// second Laser blueprint.
+/// second Laser blueprint. An `ambush` adds `ambush_percent`.
 pub fn roll(
   level: Int,
   tier: Tier,
   fabricator: Int,
-  seed: Seed,
+  ambush ambush: Bool,
+  seed seed: Seed,
 ) -> #(Option(Blueprint), Seed) {
   case tier, fabricator < max_fabricator {
     map.Boss, True -> {
       let #(r, seed) = rng.int_below(seed, 100)
       case r < fabricator_percent {
         True -> #(Some(FabricatorBlueprint), seed)
-        False -> roll_item(level, tier, seed)
+        False -> roll_item(level, tier, ambush, seed)
       }
     }
-    _, _ -> roll_item(level, tier, seed)
+    _, _ -> roll_item(level, tier, ambush, seed)
   }
 }
 
-fn roll_item(level: Int, tier: Tier, seed: Seed) -> #(Option(Blueprint), Seed) {
-  let #(drops, seed) = case tier {
-    map.Boss -> #(True, seed)
-    map.Strong -> {
-      let #(roll, seed) = rng.int_below(seed, 100)
-      #(roll < strong_percent, seed)
-    }
-    map.Normal -> #(False, seed)
+fn roll_item(
+  level: Int,
+  tier: Tier,
+  ambush: Bool,
+  seed: Seed,
+) -> #(Option(Blueprint), Seed) {
+  let bonus = case ambush {
+    True -> ambush_percent
+    False -> 0
   }
+  let #(drops, seed) = case tier, bonus {
+    map.Boss, _ -> #(True, seed)
+    map.Normal, 0 -> #(False, seed)
+    map.Strong, _ | map.Normal, _ -> {
+      let chance = case tier {
+        map.Strong -> strong_percent + bonus
+        _ -> bonus
+      }
+      let #(roll, seed) = rng.int_below(seed, 100)
+      #(roll < chance, seed)
+    }
+  }
+  case drops {
+    False -> #(None, seed)
+    True -> {
+      let #(b, seed) = find(level, seed)
+      #(Some(b), seed)
+    }
+  }
+}
+
+/// A blueprint found on `level`: one of its parts (its loot chart), with
+/// the quality a shop's parts have (`loot.roll_shop`), or one of its chassis
+/// (what its bosses and strong enemies drop).
+pub fn find(level: Int, seed: Seed) -> #(Blueprint, Seed) {
   let chart = loot.chart(level)
   let parts =
     list.length(list.unique(list.map(chart.entries, fn(e) { { e.1 }.name })))
@@ -148,17 +179,12 @@ fn roll_item(level: Int, tier: Tier, seed: Seed) -> #(Option(Blueprint), Seed) {
     list.append(chart.boss_chassis, chart.strong_chassis)
     |> list.map(fn(c) { c.name })
     |> list.unique
-  case drops {
-    False -> #(None, seed)
-    True -> {
-      let #(i, seed) = rng.int_below(seed, parts + list.length(chassis))
-      case list.drop(chassis, i - parts) {
-        [name, ..] if i >= parts -> #(Some(ChassisBlueprint(name)), seed)
-        _ -> {
-          let #(p, seed) = loot.roll_shop(level, seed)
-          #(Some(of_part(p)), seed)
-        }
-      }
+  let #(i, seed) = rng.int_below(seed, parts + list.length(chassis))
+  case list.drop(chassis, i - parts) {
+    [name, ..] if i >= parts -> #(ChassisBlueprint(name), seed)
+    _ -> {
+      let #(p, seed) = loot.roll_shop(level, seed)
+      #(of_part(p), seed)
     }
   }
 }

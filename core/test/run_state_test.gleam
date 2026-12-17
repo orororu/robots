@@ -37,6 +37,7 @@ fn at(run: Run, event: fn(map.Event) -> Bool) -> Run {
     map.CrashSite(..) -> state.Salvaging(node.id)
     map.OverclockBay -> state.Overclocking(node.id)
     map.FusionPress -> state.Fusing(node.id)
+    map.Archive -> state.Salvaging(node.id)
   }
   Run(..run, at: Some(node.id), phase:)
 }
@@ -482,6 +483,42 @@ fn run_with(event: map.Event) -> Run {
       }
     })
   run
+}
+
+pub fn an_archive_gives_a_blueprint_on_arrival_test() {
+  let run = run_with(map.Archive)
+  let assert Ok(archive) =
+    list.find(run.map.nodes, fn(n) { n.event == map.Archive })
+  assert archive.hidden
+  let run = case
+    list.find(run.map.nodes, fn(n) { list.contains(n.next, archive.id) })
+  {
+    Ok(from) -> Run(..run, at: Some(from.id), path: [from.id])
+    Error(Nil) -> run
+  }
+  let assert Ok(there) = state.go(run, archive.id)
+  assert there.phase == state.Salvaging(archive.id)
+  let assert [_] = list.drop(there.found, list.length(run.found))
+  let assert Ok(left) = state.leave(there)
+  assert left.phase == state.Choosing
+}
+
+pub fn an_ambush_drops_one_more_part_test() {
+  let run = at_first_battle()
+  let assert Some(id) = run.at
+  // Make the first battle a mystery: an ambush.
+  let nodes =
+    list.map(run.map.nodes, fn(n) {
+      case n.id == id {
+        True -> map.Node(..n, hidden: True)
+        False -> n
+      }
+    })
+  let run = state.Run(..run, map: map.Map(..run.map, nodes:))
+  let assert Ok(#(_, reward)) =
+    state.finish(run, [0], Outcome(won: True, hp_left: [tinker_hp()]))
+  assert reward.money == state.money_normal
+  assert list.length(reward.parts) == state.drops_normal + state.drops_ambush
 }
 
 pub fn a_reinforcement_fights_after_the_enemy_and_pays_too_test() {

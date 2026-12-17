@@ -15,8 +15,8 @@ import robots_client/garage/model.{
   ClickChassis, ClickForSale, ClickInstalled, ClickOwnChassis, ClickSpare, Draft,
   ForSale, Fuse, Garage, GoTab, Install, Leave, NewRobotTab, OverclockPicked,
   OwnChassis, Picked, Rebuild, Remove, RepairAll, RepairOne, RobotTab,
-  SellPicked, SpareChassis, StockPart, StockRobot, Swap, UpgradePicked,
-  current_tab, no_pick, upgrade_target,
+  SellPicked, SpareChassis, StockBlueprint, StockPart, StockRobot, Swap,
+  UpgradePicked, current_tab, no_pick, upgrade_target,
 }
 
 /// What a message did to the run.
@@ -130,6 +130,7 @@ fn act(
     SellPicked, SpareChassis(c) -> plain(state.sell_chassis(run, c))
     Buy, ForSale(StockPart, i) -> plain(state.buy_part(run, i))
     Buy, ForSale(StockRobot, i) -> plain(state.buy_robot(run, i))
+    Buy, ForSale(StockBlueprint, i) -> plain(state.buy_blueprint(run, i))
     Install(robot), Picked(_, Some(spare)) ->
       plain(state.install(run, robot, spare))
     Swap, Picked(Some(#(robot, p)), Some(spare)) ->

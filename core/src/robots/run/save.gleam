@@ -183,6 +183,7 @@ fn node_data(n: Node) -> Data {
       ])
     map.OverclockBay -> L([S("overclock")])
     map.FusionPress -> L([S("fusion")])
+    map.Archive -> L([S("archive")])
   }
   let hidden = case n.hidden {
     True -> 1
@@ -250,6 +251,7 @@ fn shop_data(s: Shop) -> Data {
         ])
       }),
     ),
+    L(list.map(s.blueprints, blueprint_data)),
   ])
 }
 
@@ -372,6 +374,7 @@ fn to_node(d: Data) -> Result(Node, Nil) {
         }
         L([S("overclock")]) -> Ok(map.OverclockBay)
         L([S("fusion")]) -> Ok(map.FusionPress)
+        L([S("archive")]) -> Ok(map.Archive)
         _ -> Error(Nil)
       })
       use next <- result.try(list.try_map(next, to_int))
@@ -487,7 +490,10 @@ fn to_attribute(d: Data) -> Result(#(Int, Attribute), Nil) {
 
 fn to_shop(d: Data) -> Result(Shop, Nil) {
   case d {
-    L([L(parts), L(robots)]) -> {
+    // Saves from before shops sold blueprints have none.
+    L([L(parts), L(robots)]) -> to_shop(L([L(parts), L(robots), L([])]))
+    L([L(parts), L(robots), L(blueprints)]) -> {
+      use blueprints <- result.try(list.try_map(blueprints, to_blueprint))
       use parts <- result.try(list.try_map(parts, to_component))
       use robots <- result.try(
         list.try_map(robots, fn(o) {
@@ -501,7 +507,7 @@ fn to_shop(d: Data) -> Result(Shop, Nil) {
           }
         }),
       )
-      Ok(Shop(parts:, robots:))
+      Ok(Shop(parts:, robots:, blueprints:))
     }
     _ -> Error(Nil)
   }

@@ -9,6 +9,7 @@ import gleam/option.{Some}
 import gleam/string
 import lustre/element
 import robots/content/components
+import robots/meta/blueprint
 import robots/run/map
 import robots/run/state.{Run}
 import robots_client/common/layout
@@ -51,6 +52,15 @@ pub fn the_crash_site_says_what_was_found_test() {
     element.to_string(ui.view_dock(s.dock, "")),
     "Fit the parts",
   )
+}
+
+pub fn the_archive_says_which_blueprint_was_found_test() {
+  use page, s <- arrive(map.Archive)
+  let assert Ok(b) = list.last(fixtures.at(map.Archive).found)
+  assert open_tab(page, "Archive")
+  assert string.contains(page, "An abandoned design office")
+  assert string.contains(page, "+ blueprint: " <> blueprint.describe(b))
+  assert ui.exit(s) == Ok(GarageMsg(Leave))
 }
 
 pub fn the_workshop_says_what_it_does_test() {

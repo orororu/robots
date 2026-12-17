@@ -1,7 +1,8 @@
 //// What a repair shop sells (see docs/RUN.md): a few new parts, a little
 //// better than the level's loot, and used robots of the level's theme,
-//// stripped down until the player could pay for them. No chassis alone:
-//// those come from strong enemies (wrecks) and bosses.
+//// stripped down until the player could pay for them, and a blueprint to
+//// take home. No chassis alone: those come from strong enemies (wrecks)
+//// and bosses.
 
 import gleam/float
 import gleam/int
@@ -10,12 +11,13 @@ import gleam/order
 import robots/construction/builder.{type Chassis}
 import robots/construction/part.{type Component}
 import robots/content/enemies
+import robots/meta/blueprint.{type Blueprint}
 import robots/rules/rng.{type Seed}
 import robots/run/loot
 import robots/run/price
 
 pub type Shop {
-  Shop(parts: List(Component), robots: List(Offer))
+  Shop(parts: List(Component), robots: List(Offer), blueprints: List(Blueprint))
 }
 
 /// A used robot for sale: a roster build, maybe without some of its parts.
@@ -23,7 +25,7 @@ pub type Offer {
   Offer(name: String, chassis: Chassis, parts: List(Component))
 }
 
-pub const empty = Shop(parts: [], robots: [])
+pub const empty = Shop(parts: [], robots: [], blueprints: [])
 
 /// New parts on sale at each shop.
 pub const part_count = 3
@@ -33,6 +35,9 @@ pub const robot_count = 1
 
 /// Used robots sell for this share of their price.
 pub const used_share = 0.6
+
+/// Blueprints on sale at each shop.
+pub const blueprint_count = 1
 
 /// The stock of a shop on `level`. `budget` is what the player could pay
 /// (money plus what their spares would sell for): robots are stripped to
@@ -50,11 +55,23 @@ pub fn stock(level: Int, budget: Int, seed: Seed) -> #(Shop, Seed) {
     order
     |> list.filter_map(fn(e) { fit(Offer(e.name, e.chassis, e.parts), budget) })
     |> list.take(robot_count)
-  #(Shop(parts:, robots:), seed)
+  let #(blueprints, seed) =
+    list.map_fold(list.repeat(Nil, blueprint_count), seed, fn(seed, _) {
+      let #(b, seed) = blueprint.find(level, seed)
+      #(seed, b)
+    })
+    |> fn(pair) { #(pair.1, pair.0) }
+  #(Shop(parts:, robots:, blueprints:), seed)
 }
 
 pub fn part_price(p: Component) -> Int {
   price.of(p)
+}
+
+/// What a blueprint costs in scrap: as much as researching it costs in Data
+/// (`blueprint.research_cost`): 10-35 for a part, 55-70 for a chassis.
+pub fn blueprint_price(b: Blueprint) -> Int {
+  blueprint.research_cost(b)
 }
 
 pub fn robot_price(offer: Offer) -> Int {

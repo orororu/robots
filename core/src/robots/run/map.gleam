@@ -21,7 +21,8 @@
 //// - Some middle-row nodes are **mysteries** (`mystery_percent`): the map
 ////   shows "?" until the player steps on one. Behind it: a crash site (a
 ////   wreck to salvage, no fight), an Overclock bay (gamble one part), a
-////   Fusion press (two copies of a part into one) or an ambush (a battle).
+////   Fusion press (two copies of a part into one), an archive (a
+////   blueprint) or an ambush (a battle).
 //// - Then the boss, alone in its row.
 ////
 //// Enemies are spawned when the map is made, so the map can show who waits
@@ -91,6 +92,9 @@ pub type Event {
   /// Press two copies of a part into one, Overclocked (see
   /// `upgrade.fuse`). Once, optional.
   FusionPress
+  /// An abandoned design archive: a blueprint, no fight (rolled on
+  /// arrival, see `blueprint.find`).
+  Archive
 }
 
 pub type Node {
@@ -103,15 +107,18 @@ pub type Node {
 pub const mystery_percent = 25
 
 /// What a mystery turns out to be, in percent: a crash site, an Overclock
-/// bay, a Fusion press, else an ambush: by a strong enemy
-/// (`ambush_strong_percent`, from row 2), or an ordinary one.
-pub const crash_site_percent = 40
+/// bay, a Fusion press, an archive, else an ambush: by a strong enemy
+/// (`ambush_strong_percent`, from row 2), or an ordinary one. Ambushes are
+/// the remaining 25%, from row 2 two in five of them strong.
+pub const crash_site_percent = 35
 
-pub const overclock_bay_percent = 10
+pub const archive_percent = 10
 
-pub const fusion_press_percent = 10
+pub const overclock_bay_percent = 15
 
-pub const ambush_strong_percent = 15
+pub const fusion_press_percent = 15
+
+pub const ambush_strong_percent = 10
 
 /// Scrap lying in a wreck: at least the first, below the second.
 pub const crash_money = #(5, 21)
@@ -305,7 +312,8 @@ fn group(items: List(a), sizes: List(Int)) -> List(List(a)) {
   }
 }
 
-/// What a mystery node holds: a crash site, or an ambush.
+/// What a mystery node holds: a crash site, a bay, a press, an archive, or
+/// an ambush.
 fn mystery(
   row: Int,
   roster: enemies.Level,
@@ -315,10 +323,12 @@ fn mystery(
   let #(roll, seed) = rng.int_below(seed, 100)
   let overclock = crash_site_percent + overclock_bay_percent
   let fusion = overclock + fusion_press_percent
+  let archive = fusion + archive_percent
   case roll {
     _ if roll < crash_site_percent -> crash_site(level, seed)
     _ if roll < overclock -> #(OverclockBay, seed)
     _ if roll < fusion -> #(FusionPress, seed)
+    _ if roll < archive -> #(Archive, seed)
     _ if row >= 2 && roll >= 100 - ambush_strong_percent ->
       battle(Strong, roster.strong, roster, level, seed)
     _ -> battle(Normal, roster.enemies, roster, level, seed)

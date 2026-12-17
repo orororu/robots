@@ -96,6 +96,30 @@ pub fn buying_takes_money_and_stock_test() {
   assert left.shop == shop.empty
 }
 
+pub fn a_shop_sells_a_blueprint_to_take_home_test() {
+  let run = state.new(1)
+  let assert Ok(node) =
+    list.find(run.map.nodes, fn(n) { n.event == map.RepairShop })
+  let #(stock, _) = shop.stock(1, 1000, rng.new(1))
+  assert list.length(stock.blueprints) == shop.blueprint_count
+  let run =
+    Run(
+      ..run,
+      at: Some(node.id),
+      phase: state.Repairing(node.id),
+      shop: stock,
+      money: 1000,
+    )
+  let assert [b, ..] = stock.blueprints
+  let price = shop.blueprint_price(b)
+  let assert Ok(after) = state.buy_blueprint(run, 0)
+  assert after.money == 1000 - price
+  assert after.found == list.append(run.found, [b])
+  assert after.shop.blueprints == []
+  assert state.buy_blueprint(Run(..run, money: 0), 0)
+    == Error(state.NotEnoughMoney(price, 0))
+}
+
 pub fn robots_on_sale_fit_the_budget_test() {
   list.each([150, 250, 400], fn(budget) {
     list.each([1, 2, 3, 4, 5], fn(seed) {

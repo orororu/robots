@@ -34,7 +34,7 @@ pub fn view_prebattle(g: GarageView, order: List(Int)) -> Screen(Msg) {
     True, _ ->
       screen(
         [view_ambush(g, order)],
-        "Ambushed: no time to change or reorder your robots.",
+        "Ambushed: no time to change or reorder your robots. Beat it for an extra part and a chance at a blueprint.",
         [],
         fight,
       )

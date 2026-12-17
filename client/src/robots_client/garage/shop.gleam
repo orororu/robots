@@ -11,6 +11,7 @@ import lustre/element/html
 
 import robots/construction/builder
 import robots/construction/part
+import robots/meta/blueprint
 import robots/rules/scale
 import robots/run/price
 import robots/run/shop
@@ -23,7 +24,7 @@ import robots_client/common/wording.{part_stat, robot_title}
 import robots_client/garage/model.{
   type Msg, Buy, BuyTab, ClickChassis, ClickForSale, ClickSpare, ForSale,
   FrontTab, GoTab, Leave, Picked, RepairAll, RepairOne, SellPicked, SellTab,
-  SpareChassis, StockPart, StockRobot,
+  SpareChassis, StockBlueprint, StockPart, StockRobot,
 }
 import robots_client/garage/view.{
   type GarageView, front, garage_buttons, garage_note, garage_tabs, view_garage,
@@ -44,7 +45,8 @@ pub fn view_shop(g: GarageView) -> Screen(Msg) {
             "",
             "A roadside repair shop. It fixes robots for "
               <> rate
-              <> ", sells new parts and used robots, and buys your spares for "
+              <> ", sells new parts, used robots and blueprints, and buys your "
+              <> "spares for "
               <> "half their price.",
           ),
           ..view_repairs(g)
@@ -212,10 +214,28 @@ pub fn view_buy(g: GarageView) -> Element(Msg) {
       })
     ]
   }
+  let blueprints = case run.shop.blueprints {
+    [] -> []
+    stock -> [
+      text("", "BLUEPRINTS · to take home, kept even if the run is lost"),
+      ..list.index_map(stock, fn(b, i) {
+        let price = shop.blueprint_price(b)
+        choice_item(
+          blueprint.describe(b) <> " · " <> scrap(price),
+          "ally",
+          Choice(
+            g.pick == ForSale(StockBlueprint, i),
+            ClickForSale(StockBlueprint, i),
+            buy_actions(g, price),
+          ),
+        )
+      })
+    ]
+  }
   html.div([attribute.class("garage")], [
-    html.div([], case parts, robots {
-      [], [] -> [text("dim", "  sold out")]
-      _, _ -> list.append(parts, robots)
+    html.div([], case list.flatten([parts, robots, blueprints]) {
+      [] -> [text("dim", "  sold out")]
+      all -> all
     }),
     view_selected(g),
   ])

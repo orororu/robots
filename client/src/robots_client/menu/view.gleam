@@ -42,7 +42,7 @@ fn view_choices(menu: Menu, p: Profile, s: Scale) -> Screen(Msg) {
         state.Fighting(_) -> "before a battle"
         state.Repairing(_) -> "at a repair shop"
         state.Upgrading(_) -> "at a workshop"
-        state.Salvaging(_) -> "at a crash site"
+        state.Salvaging(_) -> "at a crash site or archive"
         state.Overclocking(_) -> "at an Overclock bay"
         state.Fusing(_) -> "at a Fusion press"
         state.Done(_) -> "about to leave a stop"

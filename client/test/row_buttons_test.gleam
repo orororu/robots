@@ -7,6 +7,7 @@ import gleam/option.{None, Some}
 import gleam/string
 import lustre/element
 import robots/content/components
+import robots/meta/blueprint
 import robots/rules/scale
 import robots/run/map
 import robots/run/price
@@ -14,7 +15,7 @@ import robots/run/shop
 import robots/run/state.{type Run, Run}
 import robots_client/garage/model.{
   type Pick, type Tab, BuyTab, ForSale, Garage, Picked, RobotTab, SellTab,
-  SpareChassis, StockPart,
+  SpareChassis, StockBlueprint, StockPart,
 }
 import robots_client/garage/shop as shop_view
 import robots_client/garage/view.{view_of}
@@ -53,6 +54,16 @@ pub fn too_dear_says_why_test() {
     page,
     "Costs " <> int.to_string(first_part_price(run)) <> " scrap; you have 0",
   )
+}
+
+pub fn the_shop_sells_a_blueprint_test() {
+  let run = Run(..fixtures.at(map.RepairShop), money: 1000)
+  let assert [b] = run.shop.blueprints
+  let price = int.to_string(shop.blueprint_price(b))
+  let page = shop_page(run, ForSale(StockBlueprint, 0), BuyTab)
+  assert string.contains(page, "BLUEPRINTS")
+  assert string.contains(page, blueprint.describe(b) <> " · " <> price)
+  assert string.contains(page, "Buy · " <> price <> " scrap")
 }
 
 pub fn nothing_picked_no_buttons_test() {

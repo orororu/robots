@@ -65,6 +65,9 @@ pub const drops_strong = 2
 
 pub const drops_boss = 2
 
+/// Extra parts for beating an ambush (a battle behind a "?").
+pub const drops_ambush = 1
+
 /// A robot the player owns, as the parts it's built from. It's assembled
 /// into a fighting `Robot` for each battle.
 pub type Bot {
@@ -80,7 +83,8 @@ pub type Phase {
   Repairing(node: Int)
   /// At a workshop, before the upgrade.
   Upgrading(node: Int)
-  /// At a crash site, its wreck already salvaged.
+  /// At a crash site or an archive, what it held already taken (an
+  /// archive's blueprint is the last of `found`).
   Salvaging(node: Int)
   /// At an Overclock bay, before the gamble.
   Overclocking(node: Int)
@@ -269,6 +273,17 @@ pub fn go(run: Run, id: Int) -> Result(Run, Error) {
           )
         map.OverclockBay -> Ok(Run(..run, phase: Overclocking(id)))
         map.FusionPress -> Ok(Run(..run, phase: Fusing(id)))
+        map.Archive -> {
+          let #(b, seed) = blueprint.find(run.level, run.seed)
+          Ok(
+            Run(
+              ..run,
+              phase: Salvaging(id),
+              found: list.append(run.found, [b]),
+              seed:,
+            ),
+          )
+        }
       }
     }
   }
@@ -385,13 +400,32 @@ pub fn finish(
         Run(..run, phase: Over),
         Reward(money: 0, parts: [], chassis: None, blueprint: None),
       ))
-    True, _ -> Ok(reward(run, tier, list.length(foes) - 1))
+    True, _ -> Ok(reward(run, tier, list.length(foes) - 1, ambushed(run)))
+  }
+}
+
+/// Whether the battle at the current node is an ambush: it was behind a "?".
+fn ambushed(run: Run) -> Bool {
+  case run.phase {
+    Fighting(id) ->
+      case map.node(run.map, id) {
+        Ok(node) -> node.hidden
+        Error(Nil) -> False
+      }
+    _ -> False
   }
 }
 
 /// What a won battle pays: its tier's money and drops, and an ordinary
-/// enemy's for each reinforcement beaten too.
-fn reward(run: Run, tier: Tier, reinforcements: Int) -> #(Run, Reward) {
+/// enemy's for each reinforcement beaten too. An ambush drops
+/// `drops_ambush` more parts and has a better blueprint chance
+/// (`blueprint.ambush_percent`).
+fn reward(
+  run: Run,
+  tier: Tier,
+  reinforcements: Int,
+  ambush: Bool,
+) -> #(Run, Reward) {
   let money =
     case tier {
       map.Normal -> money_normal
@@ -408,6 +442,10 @@ fn reward(run: Run, tier: Tier, reinforcements: Int) -> #(Run, Reward) {
     }
     + reinforcements
     * drops_normal
+    + case ambush {
+      True -> drops_ambush
+      False -> 0
+    }
   let #(parts, seed) = loot.rolls(run.level, drops, run.seed)
   let #(chassis, seed) = case tier {
     map.Boss -> {
@@ -426,7 +464,8 @@ fn reward(run: Run, tier: Tier, reinforcements: Int) -> #(Run, Reward) {
     }
     _, _ -> #(parts, seed)
   }
-  let #(found, seed) = blueprint.roll(run.level, tier, run.fabricator, seed)
+  let #(found, seed) =
+    blueprint.roll(run.level, tier, run.fabricator, ambush:, seed:)
   let run =
     Run(
       ..run,
@@ -821,6 +860,27 @@ pub fn buy_part(run: Run, i: Int) -> Result(Run, Error) {
       ..run,
       parts: list.append(run.parts, [p]),
       shop: Shop(..run.shop, parts: remove_at(run.shop.parts, i)),
+    ),
+  )
+}
+
+/// Buy blueprint `i` of the shop's stock: it's found, like a dropped one,
+/// and goes home with the run whatever happens.
+pub fn buy_blueprint(run: Run, i: Int) -> Result(Run, Error) {
+  use <- require(at_shop(run), WrongPhase)
+  use b <- result.try(case i >= 0 {
+    True ->
+      list.drop(run.shop.blueprints, i)
+      |> list.first
+      |> result.replace_error(NoSuchPart)
+    False -> Error(NoSuchPart)
+  })
+  use run <- result.try(pay(run, shop.blueprint_price(b)))
+  Ok(
+    Run(
+      ..run,
+      found: list.append(run.found, [b]),
+      shop: Shop(..run.shop, blueprints: remove_at(run.shop.blueprints, i)),
     ),
   )
 }

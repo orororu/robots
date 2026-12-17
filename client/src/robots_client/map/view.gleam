@@ -151,6 +151,7 @@ pub fn map_node(
     True, map.CrashSite(..) -> #("C", "#2a2824", "#c0b090")
     True, map.OverclockBay -> #("O", "#33201a", "#f0a060")
     True, map.FusionPress -> #("F", "#1f2a33", "#90b8e0")
+    True, map.Archive -> #("A", "#1f2a2a", "#80d0c0")
     True, map.RepairShop -> #("R", "#1f3340", "#7ab0d0")
     True, map.Workshop -> #("U", "#2a3a1f", "#a8d07a")
     True, map.Battle(tier: map.Normal, ..) -> #("E", "#33241f", "#e08a7a")
@@ -235,10 +236,11 @@ pub fn label_lines(label: String) -> List(String) {
 /// what it is until visited.
 pub fn node_detail(run: Run, node: map.Node) -> String {
   case state.revealed(run, node), node.event {
-    False, _ -> " · a wreck, a gamble, a press, or an ambush"
+    False, _ -> " · a wreck, a gamble, a press, an archive, or an ambush"
     True, map.CrashSite(..) -> " · a wreck, salvaged"
     True, map.OverclockBay -> " · gamble one part: all better, or all Damaged"
     True, map.FusionPress -> " · two copies of a part into one, Overclocked"
+    True, map.Archive -> " · a blueprint, taken"
     True, map.Battle(enemy:, ..) -> " · " <> enemy.description
     True, map.RepairShop -> " · repair your robots for scrap"
     True, map.Workshop -> " · upgrade one component, free"
@@ -251,6 +253,7 @@ pub fn node_label(run: Run, node: map.Node) -> String {
     True, map.CrashSite(..) -> "Crash site"
     True, map.OverclockBay -> "Overclock bay"
     True, map.FusionPress -> "Fusion press"
+    True, map.Archive -> "Archive"
     True, map.RepairShop -> "Repair shop"
     True, map.Workshop -> "Workshop"
     True, map.Battle(tier:, enemy:, reinforcements:) ->

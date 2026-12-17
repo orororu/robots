@@ -51,6 +51,7 @@ pub type Tab {
 pub type Stock {
   StockPart
   StockRobot
+  StockBlueprint
 }
 
 pub const no_pick = Picked(None, None)

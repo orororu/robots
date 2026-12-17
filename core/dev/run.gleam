@@ -91,6 +91,7 @@ fn event_text(event: map.Event) -> String {
     map.CrashSite(..) -> "[crash site]"
     map.OverclockBay -> "[overclock bay]"
     map.FusionPress -> "[fusion press]"
+    map.Archive -> "[archive]"
     map.Battle(tier:, enemy:, reinforcements:) ->
       case tier {
         map.Normal -> ""

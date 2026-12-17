@@ -51,12 +51,15 @@ Paid when a run is over (`state.data`, `profile.finish`):
 | Scrap left | 1 per 20 |
 | A level's boss beaten for the first time | +25, once per level |
 
-The autopilot earns about **24 Data per run** and finds 0.7 blueprints.
+The autopilot earns about **14 Data per run** and finds 0.5 blueprints (it buys none at shops).
 
 ## Blueprints
 
 - **Drops** (`blueprint.roll`): a **boss always** drops one, a **strong
-  enemy 15%** of the time. It's one of the level's parts (its loot chart),
+  enemy 15%** of the time. An **ambush** (a battle behind a "?") adds
+  15% (`ambush_percent`): an ordinary ambusher 15%, a strong one 30%.
+  An **archive** (10% of "?") holds one, and every **repair shop**
+  sells one for scrap (see RUN.md). It's one of the level's parts (its loot chart),
   with the quality a shop's parts have (`loot.roll_shop`: the next
   level's odds for modifiers and attributes, a little better), or one of
   its chassis (what its bosses and strong enemies drop). It can be one the
@@ -121,7 +124,7 @@ The autopilot earns about **24 Data per run** and finds 0.7 blueprints.
   3rd robot.
 - An autopilot campaign: runs that earn, research and upgrade, to tune how
   fast progress comes.
-- Maybe: blueprints for sale in shops; a starting kit (scrap or a spare).
+- Maybe: a starting kit (scrap or a spare).
 
 ## Open questions
 

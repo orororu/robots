@@ -193,11 +193,13 @@ pub fn a_saved_profile_forgets_what_left_the_game_test() {
 
 pub fn bosses_always_drop_a_blueprint_test() {
   list.each([1, 2, 3, 4, 5], fn(seed) {
-    let #(drop, _) = blueprint.roll(1, map.Boss, 1, rng.new(seed))
+    let #(drop, _) =
+      blueprint.roll(1, map.Boss, 1, ambush: False, seed: rng.new(seed))
     let assert Some(b) = drop
     assert blueprint.exists(b)
   })
-  let #(drop, _) = blueprint.roll(1, map.Normal, 1, rng.new(1))
+  let #(drop, _) =
+    blueprint.roll(1, map.Normal, 1, ambush: False, seed: rng.new(1))
   assert drop == None
 }
 
@@ -205,7 +207,13 @@ pub fn blueprints_come_in_different_qualities_test() {
   let #(_, drops) =
     list.map_fold(list.repeat(Nil, 200), rng.new(3), fn(seed, _) {
       let #(drop, seed) =
-        blueprint.roll(2, map.Boss, blueprint.max_fabricator, seed)
+        blueprint.roll(
+          2,
+          map.Boss,
+          blueprint.max_fabricator,
+          ambush: False,
+          seed: seed,
+        )
       #(seed, drop)
     })
   let parts =
@@ -224,12 +232,31 @@ pub fn blueprints_come_in_different_qualities_test() {
 pub fn strong_enemies_sometimes_drop_a_blueprint_test() {
   let #(_, drops) =
     list.map_fold(list.repeat(Nil, 400), rng.new(7), fn(seed, _) {
-      let #(drop, seed) = blueprint.roll(1, map.Strong, 1, seed)
+      let #(drop, seed) =
+        blueprint.roll(1, map.Strong, 1, ambush: False, seed: seed)
       #(seed, drop)
     })
   let share = list.length(option.values(drops)) * 100 / 400
   assert share >= blueprint.strong_percent - 6
   assert share <= blueprint.strong_percent + 6
+}
+
+pub fn an_ambush_has_a_better_blueprint_chance_test() {
+  let share = fn(tier) {
+    let #(_, drops) =
+      list.map_fold(list.repeat(Nil, 400), rng.new(7), fn(seed, _) {
+        let #(drop, seed) = blueprint.roll(1, tier, 1, ambush: True, seed:)
+        #(seed, drop)
+      })
+    list.length(option.values(drops)) * 100 / 400
+  }
+  let normal = share(map.Normal)
+  assert normal >= blueprint.ambush_percent - 6
+  assert normal <= blueprint.ambush_percent + 6
+  let strong = share(map.Strong)
+  let expected = blueprint.strong_percent + blueprint.ambush_percent
+  assert strong >= expected - 7
+  assert strong <= expected + 7
 }
 
 pub fn the_truck_limits_the_robots_test() {
@@ -283,7 +310,8 @@ pub fn bosses_sometimes_drop_the_fabricator_upgrade_test() {
   let drops = fn(fabricator) {
     let #(_, drops) =
       list.map_fold(list.repeat(Nil, 400), rng.new(11), fn(seed, _) {
-        let #(drop, seed) = blueprint.roll(1, map.Boss, fabricator, seed)
+        let #(drop, seed) =
+          blueprint.roll(1, map.Boss, fabricator, ambush: False, seed: seed)
         #(seed, drop)
       })
     list.count(drops, fn(d) { d == Some(FabricatorBlueprint) }) * 100 / 400
@@ -293,7 +321,8 @@ pub fn bosses_sometimes_drop_the_fabricator_upgrade_test() {
   assert share <= blueprint.fabricator_percent + 6
   // Not once the fabricator is fully upgraded, and never from other enemies.
   assert drops(blueprint.max_fabricator) == 0
-  let #(strong, _) = blueprint.roll(1, map.Strong, 1, rng.new(1))
+  let #(strong, _) =
+    blueprint.roll(1, map.Strong, 1, ambush: False, seed: rng.new(1))
   assert strong != Some(FabricatorBlueprint)
 }
 

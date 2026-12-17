@@ -11,6 +11,7 @@ import lustre/element.{type Element}
 import lustre/element/html
 import robots/construction/builder
 import robots/construction/part
+import robots/meta/blueprint
 import robots/rules/scale.{type Scale}
 
 import robots/run/map
@@ -27,8 +28,8 @@ import robots_client/garage/model.{
   type Garage, type Msg, type Pick, type Tab, Assemble, BattleTab, BuyTab,
   ClickChassis, ClickInstalled, ClickOwnChassis, ClickSpare, Draft, ForSale,
   FrontTab, GoTab, Install, Leave, NewRobotTab, OverclockPicked, OwnChassis,
-  Picked, Rebuild, Remove, RobotTab, SellTab, SpareChassis, StockPart,
-  StockRobot, Swap, UpgradePicked, at_battle, at_shop, current_tab,
+  Picked, Rebuild, Remove, RobotTab, SellTab, SpareChassis, StockBlueprint,
+  StockPart, StockRobot, Swap, UpgradePicked, at_battle, at_shop, current_tab,
   upgrade_target,
 }
 
@@ -102,7 +103,11 @@ pub fn place_name(run: Run) -> Result(String, Nil) {
   case run.phase {
     state.Repairing(_) -> Ok("Repair shop")
     state.Upgrading(_) -> Ok("Workshop")
-    state.Salvaging(_) -> Ok("Crash site")
+    state.Salvaging(_) ->
+      case option.to_result(run.at, Nil) |> result.try(map.node(run.map, _)) {
+        Ok(map.Node(event: map.Archive, ..)) -> Ok("Archive")
+        _ -> Ok("Crash site")
+      }
     state.Overclocking(_) -> Ok("Overclock bay")
     state.Fusing(_) -> Ok("Fusion press")
     state.Done(_) ->
@@ -136,6 +141,7 @@ fn what(event: map.Event) -> String {
     map.CrashSite(..) -> "a crash site"
     map.OverclockBay -> "an Overclock bay"
     map.FusionPress -> "a Fusion press"
+    map.Archive -> "an archive"
   }
 }
 
@@ -458,6 +464,20 @@ pub fn view_selected(g: GarageView) -> Element(Msg) {
       case list.drop(run.shop.parts, i) {
         [p, ..] -> [preview_section(g.scale, "FOR SALE", p)]
         [] -> []
+      }
+    ForSale(StockBlueprint, i) ->
+      case list.drop(run.shop.blueprints, i) {
+        [blueprint.PartBlueprint(p), ..] -> [
+          preview_section(g.scale, "BLUEPRINT FOR SALE", p),
+        ]
+        [blueprint.ChassisBlueprint(name), ..] ->
+          case blueprint.chassis(name) {
+            Ok(c) -> [
+              preview_section(g.scale, "BLUEPRINT FOR SALE", builder.body(c)),
+            ]
+            Error(Nil) -> []
+          }
+        _ -> []
       }
     ForSale(StockRobot, i) ->
       case list.drop(run.shop.robots, i) {
