@@ -108,7 +108,7 @@ pub fn view(
       ]),
     ]),
     html.div([attribute.class("cardname clamp2")], [element.text(c.name)]),
-    html.div([attribute.class("cardvalue")], [
+    html.div([attribute.class(value_class(c))], [
       element.text(value_line(s, c, current)),
     ]),
     html.div([attribute.class("cardtarget clamp2")], [
@@ -155,7 +155,7 @@ pub fn mini(
       ]),
     ]),
     html.div([attribute.class("cardname clamp2")], [element.text(c.name)]),
-    html.div([attribute.class("cardvalue")], [
+    html.div([attribute.class(value_class(c))], [
       element.text(value_line(s, c, current)),
     ]),
     html.div([attribute.class("cardtarget clamp2")], [
@@ -167,6 +167,16 @@ pub fn mini(
     ]),
     charge_bar(c.cost, table),
   ])
+}
+
+/// A card with no number says what it does in words, in a smaller font that
+/// can take two lines.
+fn value_class(c: Card) -> String {
+  case c.target {
+    card.Launch(_) | card.Burn(_) | card.NoEffect | card.Copy(_) ->
+      "cardvalue words"
+    _ -> "cardvalue"
+  }
 }
 
 /// The value now, with the printed one if it differs: "9 (8)"; or what the
@@ -190,9 +200,6 @@ fn value_line(s: Scale, c: Card, current: Int) -> String {
         False -> " (⚡" <> int.to_string(base) <> ")"
       }
     }
-    // "4 per foe melee attack", "8 if no foe shield card up"
-    card.Ready(opening:, ..) | card.Opportunity(opening:, ..) ->
-      int.to_string(shown) <> opening_text(opening)
     _ if shown == printed -> int.to_string(shown)
     _ -> int.to_string(shown) <> " (" <> int.to_string(printed) <> ")"
   }
@@ -324,7 +331,7 @@ pub fn target_text(c: Card) -> String {
       <> case closed {
         Some(instead) ->
           "; else "
-          <> target_text(instead)
+          <> same_verb_dropped(target_text(open), target_text(instead))
           <> " by "
           <> int.to_string(scale.value(scale.default(), instead.value))
         None -> ""
@@ -334,8 +341,18 @@ pub fn target_text(c: Card) -> String {
   }
 }
 
-/// What a card's pack, count or combo adds: "+3 per other melee attack",
-/// "4 × own attacks", "combo 1 · next step +3".
+/// "raises one own attack" after "raises all own attacks" reads as "one own
+/// attack".
+fn same_verb_dropped(first: String, second: String) -> String {
+  case string.split_once(first, " "), string.split_once(second, " ") {
+    Ok(#(verb, _)), Ok(#(other, rest)) if verb == other -> rest
+    _, _ -> second
+  }
+}
+
+/// What a card's opening, life cost, pack, count or combo adds: "4 per foe
+/// melee attack", "+3 per other melee attack", "4 × own attacks",
+/// "combo 1 · next step +3".
 pub fn synergy_text(s: Scale, c: Card) -> List(String) {
   let pack = case card.pack(c) {
     Ok(#(tags, bonus)) -> [
@@ -378,7 +395,14 @@ pub fn synergy_text(s: Scale, c: Card) -> List(String) {
     0 -> []
     hp -> ["also costs " <> int.to_string(scale.value(s, hp)) <> " HP"]
   }
-  list.flatten([life, pack, per, chain])
+  // En garde: "4 per foe melee attack"; Scan: "16 if no foe shield card up".
+  let opening = case c.target {
+    card.Ready(opening:, ..) | card.Opportunity(opening:, ..) -> [
+      int.to_string(scale.value(s, c.value)) <> opening_text(opening),
+    ]
+    _ -> []
+  }
+  list.flatten([opening, life, pack, per, chain])
 }
 
 /// "one foe melee attack", "all own attacks", "one foe drone".

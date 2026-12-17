@@ -22,16 +22,19 @@ fn page(c: Card) -> String {
 
 pub fn en_garde_says_what_it_readies_test() {
   let page = page(cards.en_garde())
+  // The value line holds only the number: the condition is in the details.
+  assert string.contains(page, "<div class=\"cardvalue\">4</div>")
   assert string.contains(page, "4 per foe melee attack")
   assert string.contains(page, "readies a riposte, played once")
 }
 
 pub fn scan_says_when_it_strikes_test() {
   let page = page(cards.scan())
+  assert string.contains(page, "<div class=\"cardvalue\">16</div>")
   assert string.contains(page, "16 if no foe shield card up")
   assert string.contains(
     page,
-    "raises all own attacks; else raises one own attack by 7",
+    "raises all own attacks; else one own attack by 7",
   )
 }
 

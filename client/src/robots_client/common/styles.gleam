@@ -81,6 +81,8 @@ tr.rowactions td { background: #2a3a2a; padding: 0.35rem 0.5rem 0.5rem 1.2rem; b
 .clamp2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .cardname { font-weight: bold; font-size: 13px; line-height: 1.2; height: 2.4em; }
 .cardvalue { font-size: 20px; font-weight: bold; line-height: 1.2; height: 1.2em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cardvalue.words { font-size: 11px; line-height: 12px; height: 24px; white-space: normal;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .cardtarget { font-size: 11px; line-height: 1.25; height: 2.5em; }
 .cardtags { font-size: 10px; opacity: 0.7; white-space: pre-wrap; line-height: 1.25; height: 2.5em; overflow: hidden;
   display: flex; flex-direction: column; justify-content: flex-end; }
@@ -127,6 +129,7 @@ table.list tr.group td { opacity: 0.45; padding-top: 0.5rem; text-align: left; }
 .cardbox.mini { width: auto; min-width: 0; padding: 3px 4px; gap: 2px; border-width: 1.5px; }
 .mini .cardname { font-size: 11px; }
 .mini .cardvalue { font-size: 16px; }
+.mini .cardvalue.words { font-size: 9px; line-height: 9.6px; height: 19.2px; }
 .mini .cardtarget { font-size: 9px; }
 .mini .charge { margin-top: 0.1rem; }
 .mini .chargelabel { font-size: 9px; white-space: nowrap; overflow: hidden; }

@@ -920,9 +920,7 @@ fn draw(c: Combatant, seed: Seed) -> Result(#(Card, Combatant, Seed), Nil) {
 // HELPERS ---------------------------------------------------------------------
 
 /// A destroyed robot leaves; the next in reserve enters. The other side
-/// keeps its HP, energy and table. A side with no robot left loses.
-/// Replace destroyed robots from the reserves, and end the game when a side
-/// has none left. If both sides' last robots fall to the same card (a life
+/// keeps its HP, energy and table. A side with no robot left loses. If both sides' last robots fall to the same card (a life
 /// cost paid for a finishing blow), the side that played it wins: it took
 /// the other down with it.
 fn check_destroyed(game: Game, actor: Side, now: Int) -> Game {
