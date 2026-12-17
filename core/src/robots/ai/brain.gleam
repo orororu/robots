@@ -153,6 +153,16 @@ pub fn choose(state: Game, side: Side, now: Int) -> Result(Int, Nil) {
     |> list.filter(fn(o) { amount.at_least(me.energy.cap, o.cost) })
     // Never malfunction to death.
     |> list.filter(fn(o) { !{ o.self_damage >=. int.to_float(me.robot.hp) } })
+    // Nor pay a life cost it can't (the game refuses it).
+    |> list.filter(fn(o) {
+      case list.drop(me.table, o.slot) {
+        [s, ..] -> {
+          let life = card.life_cost(s.card)
+          life == 0 || life < me.robot.hp
+        }
+        [] -> False
+      }
+    })
   let useful = list.filter(options, fn(o) { o.score >. 0.0 })
   let full = available >=. me.energy.cap *. nearly_full
   // Cards that do nothing now take table slots that fresh draws could use.
@@ -240,8 +250,14 @@ fn score(state: Game, side: Side, slot: Slot) -> Float {
       int.to_float(bonus * list.length(game.next_steps(others, slot.card)))
     Error(Nil) -> 0.0
   }
-  effect_score(state, side, slot, others) +. combo
+  // HP paid to play it counts against it: half a point per HP.
+  let life = int.to_float(card.life_cost(slot.card)) *. life_weight
+  effect_score(state, side, slot, others) +. combo -. life
 }
+
+/// How much a point of HP paid as a life cost weighs against a card's
+/// effect.
+const life_weight = 0.5
 
 /// The table without one copy of `slot`.
 fn without(table: List(Slot), slot: Slot) -> List(Slot) {

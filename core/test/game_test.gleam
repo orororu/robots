@@ -1021,3 +1021,31 @@ pub fn a_capacitor_never_charges_past_the_cap_test() {
   let assert Ok(g) = game.update(g, PlayCard(P1, 0, 0))
   assert energy.at(g.p1.energy, 0) == 50.0
 }
+
+// LIFE COSTS ------------------------------------------------------------------
+
+pub fn a_life_cost_burns_the_players_own_hp_test() {
+  // A Core lance costs energy and some of its own robot's HP.
+  let lance = cards.core_lance()
+  let life = card.life_cost(lance)
+  assert life > 0
+  let g = arena([lance], [laser()])
+  let assert Ok(g) = game.update(g, PlayCard(P1, 0, 20_000))
+  assert g.p1.robot.hp == 50 - life
+  assert g.p2.robot.hp == 50 - lance.value
+}
+
+pub fn a_life_cost_can_destroy_its_own_robot_test() {
+  // Paying the HP destroys the robot before the lance fires: it loses, and
+  // the opponent takes no damage.
+  let lance = cards.core_lance()
+  let life = card.life_cost(lance)
+  let g = arena([lance], [laser()])
+  let g =
+    Game(..g, p1: Combatant(..g.p1, robot: robot.Robot(..g.p1.robot, hp: life)))
+  // The AI never does it on purpose.
+  assert brain.choose(g, P1, 20_000) == Error(Nil)
+  let assert Ok(g) = game.update(g, PlayCard(P1, 0, 20_000))
+  assert g.status == game.Won(P2)
+  assert g.p2.robot.hp == 50
+}

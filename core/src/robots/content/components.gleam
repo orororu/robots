@@ -309,6 +309,20 @@ pub fn hydra_heads() -> Component {
   ])
 }
 
+/// The Meltdown core's weapon (boss only: not in `all`, so it never drops
+/// and the tournament doesn't build with it): beams fired straight from a
+/// failing reactor. They hit hard for their energy, but every shot also
+/// burns the robot's own HP (`card.LifeCost`), so only a very tough robot
+/// can keep firing. Heavy: needs a Juggernaut's mount.
+pub fn reactor_core() -> Component {
+  part.new("Reactor core", part.Weapon, 6.0, [
+    cards.core_flare(),
+    cards.core_flare(),
+    cards.core_lance(),
+    cards.core_lance(),
+  ])
+}
+
 /// The Compactor's weapon (boss only: not in `all`, so it never drops and
 /// the tournament doesn't build with it). Two slowly growing Compresses and
 /// two Shoves to keep the table moving. Heavy: needs a Tank's mount.

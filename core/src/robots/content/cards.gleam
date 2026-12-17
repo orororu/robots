@@ -509,6 +509,20 @@ pub fn reactor_surge() -> Card {
   buff("Reactor surge", [Energy], 12, 8, All([Attack, Energy]))
 }
 
+/// The Reactor core's beams (boss only): a lot of damage for their energy,
+/// paid for in the robot's own HP as well.
+pub fn core_flare() -> Card {
+  Card(..attack("Core flare", [Beam, Energy], 8, 11), traits: [
+    card.LifeCost(hp: 5),
+  ])
+}
+
+pub fn core_lance() -> Card {
+  Card(..attack("Core lance", [Beam, Energy], 12, 18), traits: [
+    card.LifeCost(hp: 9),
+  ])
+}
+
 /// The reactor flares up: 10 damage to your own robot. Cheap, so clearing
 /// the slot is quick; leaving it there costs a card slot.
 pub fn meltdown() -> Card {

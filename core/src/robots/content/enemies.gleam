@@ -175,31 +175,25 @@ pub fn levels() -> List(Level) {
     ),
     Level(
       level: 4,
-      // The Reactor and heavy military (for now), and robots from before
-      // the levels had themes.
+      // The Reactor: beams, arcs, plasma and reactors.
       enemies: [
         beam_knight(),
-        hailstorm(),
-        pincushion(),
-        rattler(),
-        iron_grinder(),
         twin_beam(),
-        gunship(),
-        flare(),
-        railgunner(),
         hot_core(),
         sequencer(),
-        phantom(),
+        railgunner(),
+        flare(),
+        coolant_carrier(),
+        arc_smith(),
       ],
-      strong: [
-        bulwark(),
-        hornet(),
-        bastion(),
-        mirror_knight(),
-        copycat(),
-        warhead(),
-        wrecker(),
-      ],
+      strong: [phantom(), mirror_knight(), bulwark()],
+      boss: meltdown_core(),
+    ),
+    Level(
+      level: 5,
+      // The Arsenal: heavy military.
+      enemies: [hailstorm(), pincushion(), rattler(), iron_grinder(), gunship()],
+      strong: [hornet(), bastion(), copycat(), warhead(), wrecker()],
       boss: siege_tank(),
     ),
   ]
@@ -881,6 +875,48 @@ pub fn phantom() -> Enemy {
   )
 }
 
+/// Drones charged by plasma behind energy shields.
+pub fn coolant_carrier() -> Enemy {
+  Enemy(
+    "Coolant carrier",
+    "Carries the reactor's coolant drones: plasma-charged, behind deflectors.",
+    c.carrier(),
+    [c.drone_bay(), c.deflector(), c.deflector(), c.plasma_cell(), c.plating()],
+  )
+}
+
+/// Welding arcs, charged up by plasma cells.
+pub fn arc_smith() -> Enemy {
+  Enemy(
+    "Arc smith",
+    "Two arc welders fed by a plasma cell: close-range energy, fast.",
+    c.scout(),
+    [
+      c.arc_welder(),
+      c.arc_welder(),
+      c.plasma_cell(),
+      c.deflector(),
+      c.plating(),
+    ],
+  )
+}
+
+/// The Reactor's boss: a failing reactor on a Juggernaut. Its beams hit
+/// very hard but burn its own HP, so it has a lot of HP to burn.
+pub fn meltdown_core() -> Enemy {
+  Enemy(
+    "Meltdown core",
+    "A failing reactor on a huge frame. Its beams hit very hard and burn its own HP: outlast them.",
+    c.juggernaut(),
+    [
+      c.reactor_core(),
+      c.heavy_plating(),
+      c.battery(),
+      c.plating(),
+    ],
+  )
+}
+
 /// Turns your beams back on you.
 pub fn mirror_knight() -> Enemy {
   Enemy(
@@ -1009,7 +1045,7 @@ pub fn wrecker() -> Enemy {
   )
 }
 
-/// Level 3 boss.
+/// The Arsenal's boss (level 5).
 pub fn siege_tank() -> Enemy {
   Enemy(
     "Siege tank",

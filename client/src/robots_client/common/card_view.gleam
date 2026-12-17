@@ -373,7 +373,12 @@ pub fn synergy_text(s: Scale, c: Card) -> List(String) {
     }
     Error(Nil) -> []
   }
-  list.flatten([pack, per, chain])
+  // Core lance: "also costs 9 HP".
+  let life = case card.life_cost(c) {
+    0 -> []
+    hp -> ["also costs " <> int.to_string(scale.value(s, hp)) <> " HP"]
+  }
+  list.flatten([life, pack, per, chain])
 }
 
 /// "one foe melee attack", "all own attacks", "one foe drone".

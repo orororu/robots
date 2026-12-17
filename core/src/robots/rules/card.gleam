@@ -11,6 +11,7 @@
 
 import gleam/list
 import gleam/option.{type Option}
+import gleam/result
 import gleam/string
 
 pub type Tag {
@@ -127,6 +128,9 @@ pub type Trait {
   /// owner's table that is the next step (`step + 1`) of the same `chain`,
   /// by `bonus`.
   Chain(chain: String, step: Int, bonus: Int)
+  /// Playing it also costs its owner this much HP (a reactor burning its
+  /// own frame). It can't be played if that would destroy the robot.
+  LifeCost(hp: Int)
 }
 
 /// A drone's growth, if the card has any.
@@ -167,6 +171,17 @@ pub fn chain(card: Card) -> Result(#(String, Int, Int), Nil) {
       _ -> Error(Nil)
     }
   })
+}
+
+/// The HP it costs to play, besides its energy (0 for most cards).
+pub fn life_cost(card: Card) -> Int {
+  list.find_map(card.traits, fn(t) {
+    case t {
+      LifeCost(hp:) -> Ok(hp)
+      _ -> Error(Nil)
+    }
+  })
+  |> result.unwrap(0)
 }
 
 pub fn has_trait(card: Card, trait: Trait) -> Bool {

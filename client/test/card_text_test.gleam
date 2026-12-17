@@ -46,3 +46,8 @@ pub fn capacitor_says_it_gives_energy_test() {
   assert string.contains(page, "⚡4")
   assert string.contains(page, "⚡4 × own capacitors")
 }
+
+pub fn a_core_lance_says_it_costs_hp_test() {
+  assert card_view.synergy_text(scale.default(), cards.core_lance())
+    == ["also costs 9 HP"]
+}

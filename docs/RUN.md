@@ -73,7 +73,12 @@ undecided ones under "Open questions".
   - Level 2: specialists (Laser more often, Flamethrower, Missile rack,
     Smoke, Point defence, Heavy plating, Big battery, the new batteries
     with buffs and the defensive buffs).
-  - Level 3: heavy weapons (Cannon, Drone bay) and more heavy armor.
+  - Each chart leans to its level's theme: the Dump to fists, saws, machine
+    guns and bucklers; Toxic waste to flamethrowers, napalm, acid, smoke
+    and missiles; the Drone factory to drone bays, hive bays and point
+    defence; the Reactor (4) to lasers, arc welders, pulse sequencers,
+    phase cloaks, mirror plating, deflectors and plasma; the Arsenal (5) to
+    cannons, missiles, railguns, gatlings, drones and heavy plating.
   - Levels past the last chart use the last one.
 - **Plating drops often on every level,** since looted armor is the only
   healing between nodes.
@@ -217,7 +222,8 @@ enemies for each level.
 | 1 (Dump) | Rusty brawler, Scrap gunner, Rust bucket, Grinder, Junk fly, Bottle fly, Welder, Junk hound, Scrap boxer | Hubcap knight, Incinerator, Foreman, Scrap slinger | Compactor |
 | 2 (Toxic waste) | Sludge tank, Firebug, Fume belcher, Mutant mosquito, Sludge crawler, Acid spitter, Fume crawler | Barrel lobber, Acid knight, Burner | Acid hydra |
 | 3 (Drone factory) | Spark fly, Gun drone, Hive keeper, Drone tender, Inspector | Assembly carrier, Swarm mother, Gunship | Foundry queen |
-| 4 (Reactor, military) | Beam knight, Hailstorm, Pincushion, Rattler, Iron grinder, Twin beam, Gunship, Flare, Railgunner, Hot core, Sequencer, Phantom | Bulwark, Hornet, Bastion, Mirror knight, Copycat, Warhead, Wrecker | Siege tank |
+| 4 (Reactor) | Beam knight, Twin beam, Hot core, Sequencer, Railgunner, Flare, Coolant carrier, Arc smith | Phantom, Mirror knight, Bulwark | Meltdown core |
+| 5 (Arsenal) | Hailstorm, Pincushion, Rattler, Iron grinder, Gunship | Hornet, Bastion, Copycat, Warhead, Wrecker | Siege tank |
 
 - **Synergy and signature parts have their own enemies,** by level theme:
   the Dump's scrap fighters (Junk hound: Wolf claws; Scrap boxer: Combat
@@ -225,13 +231,13 @@ enemies for each level.
   and copies (Sludge crawler: Napalm tank; Rattler: Gatling array; strong
   Copycat: Mimic arm), the Reactor's energy robots (Hot core: Unstable
   reactor; Sequencer: Pulse sequencer; Phantom: Phase cloak; strong
-  Mirror knight: Mirror plating, now on level 4) and a Juggernaut (strong
-  Wrecker: Wrecking ball, level 4). As met, the Tinker wins 98-100% on levels 1-2 against them; on
+  Mirror knight: Mirror plating, level 4) and a Juggernaut (strong
+  Wrecker: Wrecking ball, level 5). As met, the Tinker wins 98-100% on levels 1-2 against them; on
   level 3, 93-100%, and 45% against the Wrecker.
 - **Drones live on level 3, the Drone factory** (see docs/LEVELS.md),
   never on level 1: shields and parries can't touch drones, so the
   starters lose to them almost every time. Point defence, or an edge from
-  meta progress, is the answer. Level 4 holds what was level 3.
+  meta progress, is the answer.
 - **Reinforcements** (`map.reinforcement_percent`): some battles bring a
   second enemy, one of the level's ordinary ones, that comes in as soon as
   the first is destroyed. The player's robots fight on with the HP they

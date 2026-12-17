@@ -1,8 +1,8 @@
 # Levels: themes, robots and bosses
 
-Status: **ideas**, except the Dump (level 1) and the Drone factory (level
-3), which are built
-(`core/src/robots/content/enemies.gleam`). Each level of a run has a theme:
+Status: levels 1-5 are **built** (`core/src/robots/content/enemies.gleam`):
+the Dump, Toxic waste, the Drone factory, the Reactor and the Arsenal.
+Runs past level 5 keep meeting the Arsenal. Each level of a run has a theme:
 its robots look and fight alike, and its boss has a weapon of its own. Themes
 follow the loot charts (`run/loot.gleam`), which already drop simple parts on
 level 1, specialists on level 2 and heavy weapons on level 3, so what a level
@@ -80,7 +80,7 @@ Measured, as met: the Tinker beats every regular enemy (losing 10-34% of
 its HP), the strong ones 88-100% (39-77% HP), and the Acid hydra 50%.
 
 The old level 2 robots that didn't fit (Beam knight, Hailstorm,
-Pincushion, Rattler, Copycat) moved to level 4.
+Pincushion, Rattler, Copycat) moved to levels 4 and 5.
 
 ## 3. Drone factory (built)
 
@@ -110,31 +110,50 @@ flyers and the Inspector, 52% against the Hive keeper, 32% against the
 Drone tender, 22-32% against the strong ones and 30% against the boss.
 Two bays on a Carrier (which launches drones of its own) won every time.
 
-## 4. Reactor (idea; level 4 for now)
+## 4. Reactor (built)
 
-Level 4 is built from what was level 3: the Reactor's energy robots (Hot
-core, Sequencer, Phantom, Mirror knight) and heavy military (Iron grinder,
-Twin beam, Gunship, Flare, Railgunner; strong Bulwark, Hornet, Bastion,
-Wrecker; boss Siege tank). Runs past it keep meeting level 4.
+Energy weapons. Loot leans on lasers, arc welders, pulse sequencers, phase
+cloaks, mirror plating, deflectors, plasma cells and reactors.
 
+| Robot | Build |
+|---|---|
+| Beam knight | Brute: laser, kinetic shield, two deflectors |
+| Twin beam | Frame: two lasers, shields |
+| Hot core | Frame: laser, arc welder, unstable reactor |
+| Sequencer | Frame: pulse sequencer and laser |
+| Railgunner | Frame: railgun behind shields |
+| Flare | Frame: laser, flamethrower, smoke, point defence |
+| Coolant carrier | Carrier: drone bay, two deflectors, plasma cell |
+| Arc smith | Scout: two arc welders, plasma cell |
+| **strong** Phantom | Frame: laser behind a phase cloak |
+| **strong** Mirror knight | Brute: mirror plating fires your beams back |
+| **strong** Bulwark | laser, deflector, two smoke launchers |
+| **BOSS Meltdown core** | Juggernaut: Reactor core, heavy plating, plating, battery (105 HP) |
 
-Energy weapons. Loot: lasers, plasma cells, deflectors, drones.
+**The Meltdown core's Reactor core** (weapon, weight 6, boss only): 2
+**Core flare** (11 damage for ⚡8 and 5 of its own HP) and 2 **Core
+lance** (18 for ⚡12 and 9 HP). Beams that hit hard for their energy but
+burn the robot's own HP (a new rule, **life cost**: see RULES.md), so it
+sits on the toughest chassis with a lot of HP to burn. Outlast it, dodge
+it, or out-hit it.
 
-- Beam knight and Twin beam as now.
-- **Arc welder:** laser and plasma cells.
-- **Coolant carrier:** drone bay and deflectors.
-- **Spark moth:** a Mosquito with a laser (level monster).
-- **BOSS Meltdown core**, with **Critical mass**: its energy income rises
-  during the match, so it must be killed fast. Needs a **new rule**: energy
-  rate changing over time (energy is computed from timestamps, so a rate
-  that depends on match time fits).
+Measured at full strength, against level 4 and 5 robots: a Phantom
+(dodging behind its cloak) wins 70%, an Iron grinder (heavy melee) 100%,
+beam and gun builds 0%. In those fights it burns 24-28 of its own HP. The
+Tinker wins 0%. (An earlier idea, an energy income that rises during the
+match, was dropped: not obvious, not fun, and too like the Compactor's
+growing Compress.)
 
-## 5. Arsenal (idea)
+## 5. Arsenal (built)
 
-Heavy military. Loot: cannons, missile racks, drone bays, heavy plating.
+Heavy military. Loot leans on cannons, missile racks, railguns, gatling
+arrays, drone bays and heavy plating.
 
-- Bastion, Bulwark, Gunship and Hornet as now.
-- **BOSS Siege tank** as now, or a **Carrier** with two drone bays.
+| Robot | Build |
+|---|---|
+| Hailstorm, Pincushion, Rattler, Iron grinder, Gunship | guns, missiles, a tank's saw |
+| **strong** Hornet, Bastion, Copycat, Warhead, Wrecker | |
+| **BOSS Siege tank** | Tank: cannon, targeting computer, point defence |
 
 ## More theme ideas
 
@@ -142,13 +161,10 @@ Heavy military. Loot: cannons, missile racks, drone bays, heavy plating.
 - **Foundry:** molten fire and heavy plating.
 - **Docks:** cranes, and anchors that hit very hard.
 
-## Open questions
+## Decisions
 
-1. **Order:** Dump, Toxic waste, Reactor, Arsenal follows the loot charts.
-   Should later runs shuffle the middle levels?
-2. **Boss weapons as loot:** should a beaten boss sometimes drop its unique
-   weapon (the Crusher plate), or should those stay boss-only?
-3. **Themed loot:** should each level's loot chart lean further toward its
-   theme (more armor in the Dump, more fire in Toxic waste)?
-4. **Level 2 and 3 rosters** still mix themes (Firebug and Rocket turtle are
-   on level 2, Twin beam on level 3) until those levels get their themes.
+1. **Order:** levels stay in this order. Later, the map will have
+   shortcuts to later levels.
+2. **Boss weapons stay boss-only** for now (no Crusher plate drops).
+3. **Themed loot:** yes, each level's loot chart leans toward its theme
+   (`run/loot.gleam`).
