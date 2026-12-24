@@ -401,7 +401,7 @@ plate on a battered robot would also count as battered.
 
 ### Run state (`run/state.gleam`)
 
-- A run starts from the hangar (docs/META.md): the fabricator's robots, a
+- A run starts from the hangar (docs/META.md): the fabricated robots, a
   truck for 2 robots (`state.TruckFull` beyond that), and the blueprints the
   player has. When it's over it pays out `state.data`.
 - **Saved in the browser** (`run/save`) after every step: map moves, shops,

@@ -304,8 +304,11 @@ fn effect_score(
         Ok(i) ->
           case list.drop(others, i) {
             [loaded, ..] -> {
+              // A buff or another Scrap is counted at its value: scoring it
+              // would score this Scrap again (a buff is worth what it adds
+              // to it), and never end.
               let lost = case loaded.card.target {
-                card.Scrap -> int.to_float(loaded.value)
+                card.Scrap | card.Self(_) -> int.to_float(loaded.value)
                 _ -> score(state, side, loaded)
               }
               int.to_float(slot.value + loaded.card.cost) -. lost

@@ -6,9 +6,7 @@ import gleam/option.{type Option, None, Some}
 import gleam/result
 import robots/construction/builder
 import robots/construction/part.{type Component}
-import robots/meta/blueprint.{
-  type Blueprint, ChassisBlueprint, FabricatorBlueprint, PartBlueprint,
-}
+import robots/meta/blueprint.{type Blueprint, ChassisBlueprint, PartBlueprint}
 import robots/meta/profile.{type Profile}
 import robots/run/state.{type Bot}
 
@@ -67,7 +65,7 @@ pub type Msg {
 
 pub fn hangar_for(p: Profile) -> Hangar {
   Hangar(
-    designs: list.take(p.designs, p.fabricator),
+    designs: list.take(p.designs, p.truck),
     pick: NoHangarPick,
     screen: Overview,
   )
@@ -129,7 +127,7 @@ pub fn spare_parts(
     list.filter_map(p.researched, fn(b) {
       case b {
         PartBlueprint(c) -> Ok(c)
-        ChassisBlueprint(_) | FabricatorBlueprint -> Error(Nil)
+        ChassisBlueprint(_) -> Error(Nil)
       }
     })
   list.fold(list.flat_map(designs, fn(d) { d.parts }), made, remove_first)
@@ -144,7 +142,7 @@ pub fn spare_chassis(
     list.filter_map(p.researched, fn(b) {
       case b {
         ChassisBlueprint(name) -> Ok(name)
-        PartBlueprint(_) | FabricatorBlueprint -> Error(Nil)
+        PartBlueprint(_) -> Error(Nil)
       }
     })
   list.fold(list.map(designs, fn(d) { d.chassis }), made, remove_first)
@@ -173,6 +171,5 @@ pub fn blueprint_component(b: Blueprint) -> Option(Component) {
     PartBlueprint(p) -> Some(p)
     ChassisBlueprint(name) ->
       blueprint.chassis(name) |> result.map(builder.body) |> option.from_result
-    FabricatorBlueprint -> None
   }
 }

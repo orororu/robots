@@ -1,5 +1,5 @@
 //// What carries over between runs (see docs/META.md): Data, blueprints,
-//// the truck and the fabricator, and the robot designs a run starts with.
+//// the truck, and the robot designs a run starts with.
 ////
 //// - Between runs, Data `research`es found blueprints. Each researched
 ////   blueprint becomes **one** component in the hangar's garage (the
@@ -7,15 +7,15 @@
 ////   a second Laser needs a second Laser blueprint, found in a run. A
 ////   design can only use the copies there are, and so can all the
 ////   fabricated designs together.
-//// - The fabricator builds the first `fabricator` designs into the run's
-////   starting robots (`start`), each part as its blueprint has it.
+//// - The fabricator builds every design (one per robot the truck carries)
+////   into the run's starting robots (`start`), each part as its blueprint
+////   has it. A second robot needs its own chassis and parts.
 //// - When a run is over, `finish` pays out its Data and adds the
 ////   blueprints it found.
 ////
 //// Saved as text (`encode`, `decode`), so the client can keep it in the
 //// browser.
 
-import gleam/bool
 import gleam/int
 import gleam/list
 import gleam/result
@@ -23,9 +23,7 @@ import gleam/string
 import robots/construction/builder.{type BuildError}
 import robots/construction/part.{type Component}
 import robots/content/starters
-import robots/meta/blueprint.{
-  type Blueprint, ChassisBlueprint, FabricatorBlueprint, PartBlueprint,
-}
+import robots/meta/blueprint.{type Blueprint, ChassisBlueprint, PartBlueprint}
 import robots/run/state.{type Bot, type Run, Bot}
 
 pub type Profile {
@@ -36,12 +34,10 @@ pub type Profile {
     researched: List(Blueprint),
     /// Found in runs, waiting for research (duplicates too).
     found: List(Blueprint),
-    /// How many robots the truck carries in a run.
+    /// How many robots the truck carries in a run: as many designs as that
+    /// can be kept, and the fabricator builds them all.
     truck: Int,
-    /// How many designs the fabricator builds for a run.
-    fabricator: Int,
-    /// The robots a run starts with, in order: the fabricator builds the
-    /// first `fabricator` of them.
+    /// The robots a run starts with, in order.
     designs: List(Design),
     /// The highest level whose boss was beaten (0: none yet).
     best_level: Int,
@@ -66,15 +62,15 @@ pub type Error {
   InUse(Blueprint)
   CantBuild(design: String, errors: List(BuildError))
   NoSuchDesign
-  /// The fabricator builds `blueprint.max_fabricator` robots already.
-  FabricatorFull
+  /// There's a design for every robot the truck carries already.
+  TruckFull
 }
 
 /// Data for each level whose boss is beaten for the first time.
 pub const first_boss_bonus = 25
 
-/// A new player: the Tinker's blueprints and design, a truck for two
-/// robots and a fabricator for one.
+/// A new player: the Tinker's blueprints and design, and a truck for two
+/// robots.
 pub fn new() -> Profile {
   let tinker = Design("Tinker", "Frame", starters.tinker_parts())
   Profile(
@@ -86,7 +82,6 @@ pub fn new() -> Profile {
     ],
     found: [],
     truck: state.default_truck,
-    fabricator: 1,
     designs: [tinker],
     best_level: 0,
     runs: 0,
@@ -100,21 +95,7 @@ pub fn new() -> Profile {
 pub fn research(profile: Profile, b: Blueprint) -> Result(Profile, Error) {
   use <- guard(!list.contains(profile.found, b), NotFound(b))
   let cost = blueprint.research_cost(b)
-  use <- guard(
-    b == FabricatorBlueprint && profile.fabricator >= blueprint.max_fabricator,
-    FabricatorFull,
-  )
   use profile <- result.try(pay(profile, cost))
-  use <- bool.guard(
-    b == FabricatorBlueprint,
-    Ok(
-      Profile(
-        ..profile,
-        fabricator: profile.fabricator + 1,
-        found: remove_one(profile.found, b),
-      ),
-    ),
-  )
   Ok(
     Profile(
       ..profile,
@@ -248,16 +229,15 @@ fn build_design(design: Design) -> Result(Bot, Error) {
   }
 }
 
-/// Replace design `index` (or add it, one past the end), if it can be
-/// fabricated.
+/// Replace design `index` (or add it, one past the end), if the designs
+/// can all be fabricated together.
 pub fn set_design(
   profile: Profile,
   index: Int,
   design: Design,
 ) -> Result(Profile, Error) {
   use <- guard(index < 0 || index > list.length(profile.designs), NoSuchDesign)
-  use _ <- result.try(fabricate(profile, design))
-  let designs = case index == list.length(profile.designs) {
+  case index == list.length(profile.designs) {
     True -> list.append(profile.designs, [design])
     False ->
       list.index_map(profile.designs, fn(d, i) {
@@ -267,6 +247,17 @@ pub fn set_design(
         }
       })
   }
+  |> set_designs(profile, _)
+}
+
+/// Replace every design, if there's one per robot the truck carries at
+/// most and they can all be fabricated together (each its own copies).
+pub fn set_designs(
+  profile: Profile,
+  designs: List(Design),
+) -> Result(Profile, Error) {
+  use <- guard(list.length(designs) > profile.truck, TruckFull)
+  use _ <- result.try(fabricate_all(profile, designs))
   Ok(Profile(..profile, designs:))
 }
 
@@ -274,9 +265,9 @@ pub fn set_design(
 pub fn start(profile: Profile, seed: Int) -> Result(Run, Error) {
   use robots <- result.try(fabricate_all(
     profile,
-    list.take(profile.designs, profile.fabricator),
+    list.take(profile.designs, profile.truck),
   ))
-  Ok(state.start(seed, robots, profile.truck, profile.fabricator))
+  Ok(state.start(seed, robots, profile.truck))
 }
 
 // AFTER A RUN -----------------------------------------------------------------
@@ -319,7 +310,6 @@ pub fn encode(profile: Profile) -> String {
     "researched:" <> blueprints(profile.researched),
     "found:" <> blueprints(profile.found),
     "truck:" <> int.to_string(profile.truck),
-    "fabricator:" <> int.to_string(profile.fabricator),
     "best_level:" <> int.to_string(profile.best_level),
     "runs:" <> int.to_string(profile.runs),
     "designs:"
@@ -366,7 +356,6 @@ pub fn decode(text: String) -> Result(Profile, Nil) {
       researched: blueprints("researched", []),
       found: blueprints("found", []),
       truck: number("truck", base.truck),
-      fabricator: number("fabricator", base.fabricator),
       designs: [],
       best_level: number("best_level", 0),
       runs: number("runs", 0),

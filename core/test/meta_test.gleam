@@ -4,9 +4,7 @@ import gleam/string
 import robots/construction/attribute
 import robots/construction/part
 import robots/content/components
-import robots/meta/blueprint.{
-  ChassisBlueprint, FabricatorBlueprint, PartBlueprint,
-}
+import robots/meta/blueprint.{ChassisBlueprint, PartBlueprint}
 import robots/meta/profile.{Design, Profile}
 import robots/rules/rng
 import robots/run/map
@@ -109,23 +107,20 @@ pub fn a_better_part_is_its_own_blueprint_test() {
     > blueprint.research_cost(bp(components.laser()))
 }
 
-pub fn the_fabricator_builds_only_as_many_robots_as_it_can_test() {
+pub fn the_fabricator_builds_every_design_it_has_copies_for_test() {
   let p = profile.new()
   let assert [tinker] = p.designs
-  let p = Profile(..p, designs: [tinker, Design(..tinker, name: "Second")])
-  let assert Ok(run) = profile.start(p, 1)
-  assert list.length(run.robots) == 1
+  let second = Design(..tinker, name: "Second")
   // Two robots need two copies of everything they're built from.
   let assert Error(profile.NotEnoughCopies(..)) =
-    profile.start(Profile(..p, fabricator: 2), 1)
-  let p =
-    Profile(
-      ..p,
-      fabricator: 2,
-      researched: list.append(p.researched, p.researched),
-    )
+    profile.set_design(p, 1, second)
+  let p = Profile(..p, researched: list.append(p.researched, p.researched))
+  let assert Ok(p) = profile.set_design(p, 1, second)
   let assert Ok(run) = profile.start(p, 1)
   assert list.map(run.robots, fn(b) { b.name }) == ["Tinker", "Second"]
+  // No more designs than the truck carries.
+  assert profile.set_design(p, 2, Design(..tinker, name: "Third"))
+    == Error(profile.TruckFull)
 }
 
 pub fn a_duplicate_blueprint_is_one_more_copy_test() {
@@ -167,7 +162,6 @@ pub fn a_profile_survives_saving_test() {
   let assert [tinker] = base.designs
   let p =
     Profile(
-      ..base,
       data: 37,
       researched: [bp(light_rapid), ..base.researched],
       found: [bp(components.railgun()), ChassisBlueprint("Scout")],
@@ -194,33 +188,26 @@ pub fn a_saved_profile_forgets_what_left_the_game_test() {
 pub fn bosses_always_drop_a_blueprint_test() {
   list.each([1, 2, 3, 4, 5], fn(seed) {
     let #(drop, _) =
-      blueprint.roll(1, map.Boss, 1, ambush: False, seed: rng.new(seed))
+      blueprint.roll(1, map.Boss, ambush: False, seed: rng.new(seed))
     let assert Some(b) = drop
     assert blueprint.exists(b)
   })
   let #(drop, _) =
-    blueprint.roll(1, map.Normal, 1, ambush: False, seed: rng.new(1))
+    blueprint.roll(1, map.Normal, ambush: False, seed: rng.new(1))
   assert drop == None
 }
 
 pub fn blueprints_come_in_different_qualities_test() {
   let #(_, drops) =
     list.map_fold(list.repeat(Nil, 200), rng.new(3), fn(seed, _) {
-      let #(drop, seed) =
-        blueprint.roll(
-          2,
-          map.Boss,
-          blueprint.max_fabricator,
-          ambush: False,
-          seed: seed,
-        )
+      let #(drop, seed) = blueprint.roll(2, map.Boss, ambush: False, seed: seed)
       #(seed, drop)
     })
   let parts =
     list.filter_map(option.values(drops), fn(b) {
       case b {
         PartBlueprint(p) -> Ok(p)
-        ChassisBlueprint(_) | FabricatorBlueprint -> Error(Nil)
+        ChassisBlueprint(_) -> Error(Nil)
       }
     })
   assert list.any(parts, fn(p) { p.attributes != [] })
@@ -233,7 +220,7 @@ pub fn strong_enemies_sometimes_drop_a_blueprint_test() {
   let #(_, drops) =
     list.map_fold(list.repeat(Nil, 400), rng.new(7), fn(seed, _) {
       let #(drop, seed) =
-        blueprint.roll(1, map.Strong, 1, ambush: False, seed: seed)
+        blueprint.roll(1, map.Strong, ambush: False, seed: seed)
       #(seed, drop)
     })
   let share = list.length(option.values(drops)) * 100 / 400
@@ -245,7 +232,7 @@ pub fn an_ambush_has_a_better_blueprint_chance_test() {
   let share = fn(tier) {
     let #(_, drops) =
       list.map_fold(list.repeat(Nil, 400), rng.new(7), fn(seed, _) {
-        let #(drop, seed) = blueprint.roll(1, tier, 1, ambush: True, seed:)
+        let #(drop, seed) = blueprint.roll(1, tier, ambush: True, seed:)
         #(seed, drop)
       })
     list.length(option.values(drops)) * 100 / 400
@@ -306,45 +293,14 @@ pub fn blueprints_sell_for_a_little_data_test() {
   let assert Error(profile.InUse(_)) = profile.sell_researched(uses, railgun)
 }
 
-pub fn bosses_sometimes_drop_the_fabricator_upgrade_test() {
-  let drops = fn(fabricator) {
-    let #(_, drops) =
-      list.map_fold(list.repeat(Nil, 400), rng.new(11), fn(seed, _) {
-        let #(drop, seed) =
-          blueprint.roll(1, map.Boss, fabricator, ambush: False, seed: seed)
-        #(seed, drop)
-      })
-    list.count(drops, fn(d) { d == Some(FabricatorBlueprint) }) * 100 / 400
-  }
-  let share = drops(1)
-  assert share >= blueprint.fabricator_percent - 6
-  assert share <= blueprint.fabricator_percent + 6
-  // Not once the fabricator is fully upgraded, and never from other enemies.
-  assert drops(blueprint.max_fabricator) == 0
-  let #(strong, _) =
-    blueprint.roll(1, map.Strong, 1, ambush: False, seed: rng.new(1))
-  assert strong != Some(FabricatorBlueprint)
-}
-
-pub fn researching_the_fabricator_upgrade_builds_a_second_robot_test() {
-  let p = Profile(..profile.new(), data: 200, found: [FabricatorBlueprint])
-  let assert Ok(after) = profile.research(p, FabricatorBlueprint)
-  assert after.fabricator == 2
-  assert after.data == 200 - blueprint.fabricator_research
-  assert after.found == []
-  // It isn't a component: nothing to fabricate from it.
-  assert profile.copies(after, FabricatorBlueprint) == 0
-  // A run started from it knows: no more upgrades drop.
-  let assert Ok(run) = profile.start(after, 1)
-  assert run.fabricator == 2
-  // A second one can only be sold.
-  let again = Profile(..after, data: 200, found: [FabricatorBlueprint])
-  let assert Error(profile.FabricatorFull) =
-    profile.research(again, FabricatorBlueprint)
-  let assert Ok(sold) = profile.sell_found(again, FabricatorBlueprint)
-  assert sold.data == 200 + profile.sell_price(FabricatorBlueprint)
-  // Saved and loaded like any blueprint.
-  assert profile.decode(profile.encode(p)) == Ok(p)
+pub fn a_profile_saved_with_the_old_fabricator_upgrade_loads_test() {
+  // The upgrade was removed: its blueprint and the fabricator's size are
+  // dropped, the rest loads.
+  let text =
+    profile.encode(Profile(..profile.new(), found: [bp(components.railgun())]))
+    <> "|f:upgrade\nfabricator:2"
+  let assert Ok(p) = profile.decode(text)
+  assert p.found == [bp(components.railgun())]
 }
 
 pub fn a_profile_saved_before_the_plasma_cell_rename_loads_test() {

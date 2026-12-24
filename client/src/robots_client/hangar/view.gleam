@@ -100,13 +100,7 @@ pub fn view_hangar_overview(v: HangarView) -> Element(Msg) {
       "",
       "HANGAR · the truck carries "
         <> int.to_string(p.truck)
-        <> " robots · the fabricator builds "
-        <> int.to_string(p.fabricator)
-        <> case p.fabricator {
-        1 -> " robot"
-        _ -> " robots"
-      }
-        <> " for each run from its components",
+        <> " robots · the fabricator builds each one for every run from its components",
     ),
     text("", "ROBOTS · click one to change it in its tab"),
     ..list.index_map(h.designs, fn(d, i) {
@@ -160,15 +154,7 @@ pub fn view_lab(v: HangarView) -> Element(Msg) {
     PickFound(b) ->
       case blueprint_component(b) {
         Some(c) -> preview_section(v.scale, "", c)
-        None ->
-          text(
-            "",
-            "FABRICATOR UPGRADE · the fabricator builds "
-              <> int.to_string(v.profile.fabricator + 1)
-              <> " robots for each run instead of "
-              <> int.to_string(v.profile.fabricator)
-              <> ". Each robot needs its own components: design it in the + New robot tab.",
-          )
+        None -> text("dim", "")
       }
     _ -> text("dim", "Pick a blueprint to see its cards.")
   }
@@ -396,7 +382,7 @@ fn room_hint(pick: model.HangarPick) -> String {
 }
 
 /// A new design from a spare chassis and spare components, while the
-/// fabricator has room for another robot.
+/// truck has room for another robot.
 pub fn new_design_room(v: HangarView) -> #(Element(Msg), String) {
   let h = v.hangar
   let p = v.profile
@@ -405,7 +391,7 @@ pub fn new_design_room(v: HangarView) -> #(Element(Msg), String) {
     PickDraft(c, parts) -> #(Some(c), parts)
     _ -> #(None, [])
   }
-  let room_left = list.length(h.designs) < p.fabricator
+  let room_left = list.length(h.designs) < p.truck
   let chassis_rows =
     fabricator_chassis_rows(v, fn(i) {
       choice(chassis == Some(i), HangarSpareChassis(i))
@@ -459,13 +445,9 @@ pub fn new_design_room(v: HangarView) -> #(Element(Msg), String) {
           "NEW ROBOT · "
             <> case room_left, chassis_rows, chassis {
             False, _, _ ->
-              "the fabricator builds "
-              <> int.to_string(p.fabricator)
-              <> case p.fabricator {
-                1 -> " robot"
-                _ -> " robots"
-              }
-              <> " a run: an upgrade will let it build more"
+              "the truck carries "
+              <> int.to_string(p.truck)
+              <> " robots: there's no room for another"
             True, [], _ -> "no spare chassis: research a chassis blueprint"
             True, _, None -> "pick a spare chassis to build on"
             True, _, Some(_) -> "pick components for it, then assemble"

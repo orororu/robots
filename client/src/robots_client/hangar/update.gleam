@@ -15,9 +15,7 @@ import gleam/result
 import gleam/string
 import robots/construction/builder
 import robots/construction/part
-import robots/meta/blueprint.{
-  type Blueprint, ChassisBlueprint, FabricatorBlueprint, PartBlueprint,
-}
+import robots/meta/blueprint.{type Blueprint, ChassisBlueprint, PartBlueprint}
 import robots/meta/profile.{type Profile}
 import robots/run/state.{type Run}
 import robots_client/common/wording.{describe_profile_error}
@@ -205,11 +203,11 @@ fn spend(
     Research, PickFound(b) -> {
       use p <- result.map(profile.research(p, b))
       let message = case b {
-        FabricatorBlueprint ->
-          "The fabricator now builds "
-          <> int.to_string(p.fabricator)
-          <> " robots a run: design the next one in the + New robot tab."
-        _ ->
+        ChassisBlueprint(_) ->
+          "Researched "
+          <> blueprint.describe(b)
+          <> ": build another robot on it in the + New robot tab."
+        PartBlueprint(_) ->
           "Researched " <> blueprint.describe(b) <> ": it's in the fabricator."
       }
       #(p, Hangar(..h, pick: NoHangarPick), message)
@@ -261,11 +259,7 @@ fn start(
   h: Hangar,
   seed: Int,
 ) -> Result(#(Profile, Run), profile.Error) {
-  use p <- result.try(
-    list.index_fold(h.designs, Ok(p), fn(acc, d, i) {
-      result.try(acc, profile.set_design(_, i, d))
-    }),
-  )
+  use p <- result.try(profile.set_designs(p, h.designs))
   use run <- result.map(profile.start(p, seed))
   #(p, run)
 }

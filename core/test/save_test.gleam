@@ -118,3 +118,17 @@ pub fn overclock_bays_and_fusion_presses_survive_saving_test() {
     == Ok(at(state.Fusing(3)))
   assert save.decode(save.encode(at(state.Done(3)))) == Ok(at(state.Done(3)))
 }
+
+pub fn a_run_saved_with_the_old_fabricator_loads_test() {
+  // Before the fabricator upgrade was removed, a save held the fabricator's
+  // size after the truck, and the upgrade could be among the blueprints
+  // found: both are dropped.
+  let run = state.new(1)
+  let text = save.encode(run)
+  let assert [tail, ..rest] = list.reverse(string.split(text, " () () "))
+  let old =
+    string.join(list.reverse(rest), " () () ")
+    <> " 1 () ((\"fabricator\")) "
+    <> tail
+  assert save.decode(old) == Ok(run)
+}

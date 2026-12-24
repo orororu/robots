@@ -22,7 +22,7 @@ pub fn view_menu(menu: Menu, p: Profile, s: Scale) -> Screen(Msg) {
           text(
             "",
             "Erase everything: Data, researched blueprints, designs, the "
-              <> "truck and fabricator upgrades, and the run in progress. "
+              <> "truck, and the run in progress. "
               <> "You start again as a new player.",
           ),
         ],

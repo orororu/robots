@@ -870,6 +870,13 @@ pub fn scrap_fires_clutter_first_and_adds_its_cost_test() {
     == ["Jump", "Laser", "Jump"]
 }
 
+pub fn ai_scores_a_scrap_shot_next_to_a_buff_for_it_test() {
+  // The Scrap would fire the Quick lock, which is worth what it adds to the
+  // Scrap: scoring one used to score the other again, forever.
+  let g = arena([cards.scrap_shot(), cards.quick_lock()], [laser()])
+  let assert Ok(_) = brain.choose(g, P1, 20_000)
+}
+
 fn with_deck(g: Game, deck: List(Card)) -> Game {
   Game(..g, p1: Combatant(..g.p1, deck:))
 }

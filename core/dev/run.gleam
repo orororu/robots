@@ -57,7 +57,7 @@ pub fn main() -> Nil {
   )
   let results =
     list.map(int.range(1, runs + 1, [], list.prepend), fn(seed) {
-      play(state.new(seed), rng.new(seed), 0, [], Team(gained: 0, most: 1))
+      autoplay(state.new(seed), seed, Style(buy_blueprints: False))
     })
   report(results)
 }
@@ -108,8 +108,10 @@ fn event_text(event: map.Event) -> String {
 
 // AUTOPILOT -------------------------------------------------------------------
 
-type Ending {
+pub type Ending {
   Ending(
+    /// The finished run, for `profile.finish`.
+    final: Run,
     level: Int,
     row: Int,
     won: Bool,
@@ -140,8 +142,21 @@ fn count(team: Team, before: Run, after: Run) -> Team {
   )
 }
 
-type Fight {
+pub type Fight {
   Fight(tier: map.Tier, won: Bool)
+}
+
+/// How the autopilot plays beyond the basics.
+pub type Style {
+  /// Spend money left after shopping on the shop's blueprints (a player
+  /// building up a profile would; the plain autopilot measures one run).
+  Style(buy_blueprints: Bool)
+}
+
+/// Play `run` to its end. Returns how it ended, its fights (latest first)
+/// and the finished run (for `profile.finish`).
+pub fn autoplay(run: Run, seed: Int, style: Style) -> #(Ending, List(Fight)) {
+  play(run, rng.new(seed), 0, [], Team(gained: 0, most: 1), style)
 }
 
 fn play(
@@ -150,6 +165,7 @@ fn play(
   battles: Int,
   fights: List(Fight),
   team: Team,
+  style: Style,
 ) -> #(Ending, List(Fight)) {
   case run.phase {
     _ if run.level > last_level -> #(
@@ -169,7 +185,7 @@ fn play(
       let #(i, seed) = rng.int_below(seed, list.length(options))
       let assert [pick, ..] = list.drop(options, i)
       let assert Ok(run) = state.go(run, pick.id)
-      play(run, seed, battles, fights, team)
+      play(run, seed, battles, fights, team, style)
     }
     state.Repairing(_) -> {
       let run =
@@ -190,15 +206,19 @@ fn play(
           }
         })
       let shopped = run |> shop_for_robot |> shop_for_parts |> improve
+      let shopped = case style.buy_blueprints {
+        True -> buy_blueprints(shopped)
+        False -> shopped
+      }
       let team = count(team, run, shopped)
       let assert Ok(run) = state.leave(shopped)
-      play(run, seed, battles, fights, team)
+      play(run, seed, battles, fights, team, style)
     }
     // The autopilot doesn't gamble; it fuses when it can (into the first
     // copy: an installed part, or the earlier spare).
     state.Overclocking(_) -> {
       let assert Ok(run) = state.leave(run)
-      play(run, seed, battles, fights, team)
+      play(run, seed, battles, fights, team, style)
     }
     state.Fusing(_) -> {
       let run = case state.fusions(run) {
@@ -210,18 +230,18 @@ fn play(
         [] -> run
       }
       let assert Ok(run) = state.leave(run)
-      play(run, seed, battles, fights, team)
+      play(run, seed, battles, fights, team, style)
     }
     state.Done(_) -> {
       let assert Ok(run) = state.leave(run)
-      play(run, seed, battles, fights, team)
+      play(run, seed, battles, fights, team, style)
     }
     state.Salvaging(_) -> {
       // Fit what the wreck held, like after a battle.
       let salvaged = improve(run)
       let team = count(team, run, salvaged)
       let assert Ok(run) = state.leave(salvaged)
-      play(run, seed, battles, fights, team)
+      play(run, seed, battles, fights, team, style)
     }
     state.Upgrading(_) -> {
       let run = case best_upgrade(run) {
@@ -233,7 +253,7 @@ fn play(
         Error(Nil) -> run
       }
       let assert Ok(run) = state.leave(run)
-      play(run, seed, battles, fights, team)
+      play(run, seed, battles, fights, team, style)
     }
     state.Fighting(_) -> {
       let assert Ok(#(tier, _)) = state.battle(run)
@@ -258,6 +278,7 @@ fn play(
         battles + 1,
         [Fight(tier, outcome.won), ..fights],
         count(team, run, improved),
+        style,
       )
     }
   }
@@ -331,6 +352,14 @@ fn sell_until(run: Run, target: Int) -> Run {
   }
 }
 
+/// Buy every blueprint on sale that the money left covers.
+fn buy_blueprints(run: Run) -> Run {
+  case state.buy_blueprint(run, 0) {
+    Ok(bought) -> buy_blueprints(bought)
+    Error(_) -> run
+  }
+}
+
 /// Buy each shop part that one of the robots can install right away.
 fn shop_for_parts(run: Run) -> Run {
   list.fold(list.reverse(run.shop.parts), run, fn(run, p) {
@@ -353,7 +382,7 @@ fn shop_for_parts(run: Run) -> Run {
 }
 
 /// Legal, with no dead or unaffordable cards.
-fn fits(bot: state.Bot) -> Bool {
+pub fn fits(bot: state.Bot) -> Bool {
   case state.build(bot) {
     Ok(robot) ->
       list.all(builder.warnings(robot), fn(w) {
@@ -369,7 +398,7 @@ fn fits(bot: state.Bot) -> Bool {
 /// Worth installing `p` on `bot`: armor always (more HP); other parts only
 /// while the deck is short of `builder.minimum_deck` (extra cards dilute a
 /// full deck: a second Buckler made the Tinker much weaker).
-fn worth(bot: state.Bot, p: part.Component) -> Bool {
+pub fn worth(bot: state.Bot, p: part.Component) -> Bool {
   let short = builder.deck_size(bot.chassis, bot.parts) < builder.minimum_deck
   { p.kind == part.Armor || short }
   && !wear.is_broken(p)
@@ -491,6 +520,7 @@ fn ending(
     _ -> 0
   }
   Ending(
+    final: run,
     level: run.level,
     row:,
     won:,

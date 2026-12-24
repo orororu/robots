@@ -26,17 +26,12 @@ a little stronger or with more options for the next one.
   part exactly as its blueprint has it. Chassis blueprints are plain.
   (A blueprint copier was tried and removed: another copy has to be
   found.)
-- **The fabricator** builds a run's starting robots from researched
-  blueprints. At first it builds **one robot**. The **fabricator upgrade
-  blueprint** raises that to 2 (`blueprint.max_fabricator`; maybe 3
-  later): a boss's blueprint drop is the upgrade **25%** of the time
-  while the fabricator can still be upgraded (`fabricator_percent`; the
-  run knows its size, `Run.fabricator`). Researching it costs **120
-  Data** (`fabricator_research`, about five runs). It isn't a component:
-  research raises `Profile.fabricator`, and the hangar's + New robot tab
-  then designs the second robot, which needs its own components. A spare
-  one can only be sold (24 Data; researching it is refused,
-  `FabricatorFull`).
+- **The fabricator** builds every design into a run's starting robots,
+  one per robot the truck carries at most (`profile.TruckFull`). A second
+  robot needs its own copies: a researched chassis and parts. The chassis
+  blueprint is what unlocks it. (A fabricator upgrade, a boss blueprint
+  that let it build one more robot, was removed: it only mattered with a
+  second chassis, which already says the same. Old saves drop it.)
 - Meta progression changes what a run starts with and what's possible, never
   card rules or enemy numbers (enemies stay symmetric).
 
@@ -81,11 +76,12 @@ The autopilot earns about **14 Data per run** and finds 0.5 blueprints (it buys 
 
 ## The profile (`robots/meta/profile`)
 
-- `Profile`: Data, researched and found blueprints, truck and fabricator
-  sizes, designs, the best level cleared, runs played.
+- `Profile`: Data, researched and found blueprints, the truck's size,
+  designs, the best level cleared, runs played.
 - `research`, `copies`, `sell_found`, `sell_researched`, `fabricate` and
   `fabricate_all` (designs into robots, if there's a copy of every
-  blueprint for each use and each build is legal), `set_design`, `start`
+  blueprint for each use and each build is legal), `set_design` and
+  `set_designs` (all the designs fabricated together), `start`
   (a run with the fabricated robots and the truck), `earnings` and
   `finish`.
 - Saved as text (`encode`, `decode`); a part blueprint is its name and
@@ -99,8 +95,8 @@ The autopilot earns about **14 Data per run** and finds 0.5 blueprints (it buys 
   browser, if any) or New run (abandoning a saved run pays it out like a
   lost one), then the hangar.
 - **The hangar** opens before every run, with tabs at the top, as in a
-  run's garage: **Hangar** (open by default: the truck, the fabricator,
-  every robot it builds and whether it can be fabricated, Start a run),
+  run's garage: **Hangar** (open by default: the truck, every robot the
+  fabricator builds and whether it can be fabricated, Start a run),
   **Research lab** (with the count of found blueprints: research or sell
   them), **a tab per robot**, and **+ New robot**.
   - A robot's tab is laid out like a run's: the robot (chassis, installed
@@ -110,8 +106,7 @@ The autopilot earns about **14 Data per run** and finds 0.5 blueprints (it buys 
     robot on a spare chassis (`builder.fit`: the parts that fit stay, the
     rest go back to the spares; refused if it couldn't fight).
   - **+ New robot** builds another design from a spare chassis and
-    components, while the fabricator has room (`fabricator` robots a
-    run; with one, it says an upgrade will let it build more).
+    components, while the truck has room for it.
   - Designs are saved when a run starts.
 - **The run's end** shows the Data earned and blueprints found; "To the
   hangar" pays it out.
@@ -120,10 +115,14 @@ The autopilot earns about **14 Data per run** and finds 0.5 blueprints (it buys 
 
 ## Next
 
-- Upgrades for Data: the truck (3rd robot, then 4th), the fabricator's
-  3rd robot.
-- An autopilot campaign: runs that earn, research and upgrade, to tune how
-  fast progress comes.
+- Upgrades for Data: the truck (3rd robot, then 4th).
+- Tune progress with the **autopilot campaign** (`gleam run -m campaign`:
+  players keep a profile for 30 runs, research, redesign and buy shop
+  blueprints; compared with players who keep the Tinker). Keeping the
+  Tinker stays at ~15% of runs reaching level 2; researching and
+  redesigning gives 18% / 30% / 33% over runs 1-10 / 11-20 / 21-30. The
+  second robot comes with the second chassis blueprint: 21% of players
+  field two robots by run 10, 65% by run 20, 87% by run 30.
 - Maybe: a starting kit (scrap or a spare).
 
 ## Open questions

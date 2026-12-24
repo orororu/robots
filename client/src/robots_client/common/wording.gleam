@@ -20,10 +20,7 @@ import robots/run/state.{type Bot, type Run}
 
 pub fn describe_profile_error(e: profile.Error) -> String {
   case e {
-    profile.FabricatorFull ->
-      "The fabricator builds "
-      <> int.to_string(blueprint.max_fabricator)
-      <> " robots already: sell this one."
+    profile.TruckFull -> "The truck carries no more robots."
     profile.NotFound(b) -> blueprint.describe(b) <> ": no blueprint."
     profile.InUse(b) ->
       "Every "
