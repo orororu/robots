@@ -251,6 +251,30 @@ pub fn spare_chassis_sell_for_half_their_price_at_a_shop_test() {
     == Error(state.WrongPhase)
 }
 
+pub fn an_extra_robot_sells_with_its_parts_but_not_the_last_test() {
+  let assert [tinker] = state.new(1).robots
+  let unfinished =
+    state.Bot("Spare", tinker.chassis, [components.plating()])
+  let run =
+    Run(..at(state.new(1), fn(e) { e == map.RepairShop }), money: 5, robots: [
+      tinker,
+      unfinished,
+    ])
+  // Chassis and parts, each at its spare price.
+  assert state.robot_sell_price(tinker)
+    == price.sell_chassis(tinker.chassis)
+    + list.fold(tinker.parts, 0, fn(sum, p) { sum + price.sell(p) })
+  let assert Ok(sold) = state.sell_robot(run, 1)
+  assert sold.robots == [tinker]
+  assert sold.money == 5 + state.robot_sell_price(unfinished)
+  // Not the only robot that can fight, nor the last one.
+  assert state.sell_robot(run, 0) == Error(state.NoFighter)
+  assert state.sell_robot(sold, 0) == Error(state.NoFighter)
+  assert state.sell_robot(run, 2) == Error(state.NoSuchRobot)
+  assert state.sell_robot(Run(..run, phase: state.Choosing), 1)
+    == Error(state.WrongPhase)
+}
+
 pub fn garage_changes_must_leave_a_legal_build_test() {
   let run =
     Run(..state.new(1), parts: [

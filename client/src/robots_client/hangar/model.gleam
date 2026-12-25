@@ -65,7 +65,7 @@ pub type Msg {
 
 pub fn hangar_for(p: Profile) -> Hangar {
   Hangar(
-    designs: list.take(p.designs, p.truck),
+    designs: profile.fitted(list.take(p.designs, p.truck)),
     pick: NoHangarPick,
     screen: Overview,
   )
@@ -163,6 +163,37 @@ pub fn design_bot(d: profile.Design) -> Option(Bot) {
     Ok(chassis) -> Some(state.Bot(name: d.name, chassis:, parts: d.parts))
     Error(Nil) -> None
   }
+}
+
+/// The open room's design with its parts at `off` taken off and the
+/// fabricator's spares at `on` put on, as `profile.change_parts` allows.
+pub fn change_room(
+  p: Profile,
+  h: Hangar,
+  off: List(Int),
+  on: List(Int),
+) -> Result(List(profile.Design), profile.Error) {
+  let spares = spare_parts(p, h.designs)
+  use added <- result.try(
+    list.try_map(on, fn(j) {
+      at(spares, j) |> option.to_result(profile.NoSuchPart)
+    }),
+  )
+  profile.change_parts(p, h.designs, room_index(h), off, added)
+}
+
+/// The open room's design rebuilt on spare chassis `c`, as
+/// `profile.rebuild` allows: the designs and the parts that go back to the
+/// spares.
+pub fn rebuild_room(
+  p: Profile,
+  h: Hangar,
+  c: Int,
+) -> Result(#(List(profile.Design), List(Component)), profile.Error) {
+  use name <- result.try(
+    at(spare_chassis(p, h.designs), c) |> option.to_result(profile.NoSuchDesign),
+  )
+  profile.rebuild(p, h.designs, room_index(h), name)
 }
 
 /// What a blueprint makes, as a component (a chassis as its body).

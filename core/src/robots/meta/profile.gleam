@@ -62,6 +62,7 @@ pub type Error {
   InUse(Blueprint)
   CantBuild(design: String, errors: List(BuildError))
   NoSuchDesign
+  NoSuchPart
   /// There's a design for every robot the truck carries already.
   TruckFull
   /// No design has a weapon and a battery: nothing could fight.
@@ -263,6 +264,118 @@ pub fn set_designs(
   use <- guard(list.length(designs) > profile.truck, TruckFull)
   use _ <- result.try(fabricate_all(profile, designs))
   Ok(Profile(..profile, designs:))
+}
+
+// EDITING DESIGNS -----------------------------------------------------------------
+// The same changes as the garage's in a run (`state.change_parts`,
+// `state.rebuild_bot`), on the designs being edited: each must leave
+// designs that can all be fabricated together, and keep one that can fight
+// if one could.
+
+/// Design `index` of `designs` with its parts at `off` taken off and `on`
+/// (from the fabricator's spares) put on.
+pub fn change_parts(
+  profile: Profile,
+  designs: List(Design),
+  index: Int,
+  off: List(Int),
+  on: List(Component),
+) -> Result(List(Design), Error) {
+  use #(d, bot) <- result.try(design_at(designs, index))
+  use #(bot, _) <- result.try(
+    state.change_parts(bot, off, on) |> result.map_error(from_state),
+  )
+  edited(profile, designs, index, Design(..d, parts: bot.parts))
+}
+
+/// Design `index` of `designs` rebuilt on chassis `chassis`: it keeps
+/// every part that fits. Returns the designs and the parts that went back
+/// to the spares.
+pub fn rebuild(
+  profile: Profile,
+  designs: List(Design),
+  index: Int,
+  chassis: String,
+) -> Result(#(List(Design), List(Component)), Error) {
+  use #(d, bot) <- result.try(design_at(designs, index))
+  let bp = ChassisBlueprint(chassis)
+  use frame <- result.try(
+    blueprint.chassis(chassis) |> result.replace_error(NotFound(bp)),
+  )
+  use #(bot, dropped) <- result.try(
+    state.rebuild_bot(bot, frame) |> result.map_error(from_state),
+  )
+  use designs <- result.try(edited(
+    profile,
+    designs,
+    index,
+    Design(..d, chassis:, parts: bot.parts),
+  ))
+  Ok(#(designs, dropped))
+}
+
+/// Each design with the parts that don't fit its chassis left out (they
+/// go back to the spares), for designs saved before the fabricator checked.
+pub fn fitted(designs: List(Design)) -> List(Design) {
+  list.index_map(designs, fn(d, i) {
+    case design_at(designs, i) {
+      Ok(#(_, bot)) ->
+        case state.rebuild_bot(bot, bot.chassis) {
+          Ok(#(_, [])) -> d
+          Ok(#(rebuilt, _)) -> Design(..d, parts: rebuilt.parts)
+          Error(_) -> d
+        }
+      Error(_) -> d
+    }
+  })
+}
+
+fn design_at(designs: List(Design), index: Int) -> Result(#(Design, Bot), Error) {
+  use d <- result.try(case index >= 0 {
+    True ->
+      list.drop(designs, index)
+      |> list.first
+      |> result.replace_error(NoSuchDesign)
+    False -> Error(NoSuchDesign)
+  })
+  use chassis <- result.try(
+    blueprint.chassis(d.chassis)
+    |> result.replace_error(NotFound(ChassisBlueprint(d.chassis))),
+  )
+  Ok(#(d, Bot(name: d.name, chassis:, parts: d.parts)))
+}
+
+/// `designs` with design `index` replaced, if they can all be fabricated
+/// together and one can still fight (when one could).
+fn edited(
+  profile: Profile,
+  designs: List(Design),
+  index: Int,
+  design: Design,
+) -> Result(List(Design), Error) {
+  let after =
+    list.index_map(designs, fn(d, i) {
+      case i == index {
+        True -> design
+        False -> d
+      }
+    })
+  use bots <- result.try(fabricate_all(profile, after))
+  let could_fight = case fabricate_all(profile, designs) {
+    Ok(before) -> list.any(before, state.can_fight)
+    Error(_) -> False
+  }
+  use <- guard(could_fight && !list.any(bots, state.can_fight), NoFighter)
+  Ok(after)
+}
+
+fn from_state(e: state.Error) -> Error {
+  case e {
+    state.CantBuild(name, errors) -> CantBuild(name, errors)
+    state.NoFighter -> NoFighter
+    state.NoSuchPart -> NoSuchPart
+    _ -> CantBuild("", [])
+  }
 }
 
 /// A new run with the fabricated robots and the truck.

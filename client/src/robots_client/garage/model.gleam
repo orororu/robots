@@ -41,7 +41,7 @@ pub type Tab {
   FrontTab
   /// At a shop: what it sells.
   BuyTab
-  /// At a shop: sell spare parts and chassis.
+  /// At a shop: sell spare parts and chassis, and extra robots.
   SellTab
   RobotTab(robot: Int)
   NewRobotTab

@@ -443,7 +443,10 @@ plate on a battered robot would also count as battered.
   broken plate comes back with plain cards (any attribute it had before
   breaking is gone).
 - **Selling:** at a repair shop, spare parts sell for half their price
-  (`price.sell`; wear already lowers a plate's price).
+  (`price.sell`; wear already lowers a plate's price), and so do spare
+  chassis. An extra robot sells whole, chassis and installed parts at
+  their spare prices (`state.sell_robot`), as long as a robot that can
+  fight stays.
 - **The garage** (install, uninstall, swap, assemble a new robot from a
   spare chassis) works at any time except after the run is over. Every
   change must leave a robot that fits its chassis (`state.fits`: weight,

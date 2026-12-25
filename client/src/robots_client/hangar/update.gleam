@@ -10,10 +10,9 @@
 
 import gleam/int
 import gleam/list
-import gleam/option.{type Option, None, Some}
+import gleam/option.{None, Some}
 import gleam/result
 import gleam/string
-import robots/construction/builder
 import robots/construction/part
 import robots/meta/blueprint.{type Blueprint, ChassisBlueprint, PartBlueprint}
 import robots/meta/profile.{type Profile}
@@ -24,7 +23,8 @@ import robots_client/hangar/model.{
   HangarInstalled, HangarOwnChassis, HangarSelect, HangarSpare,
   HangarSpareChassis, NewRoom, NoHangarPick, PickDesignChassis, PickDraft,
   PickFound, PickGarage, PickSpareChassis, RemovePart, Research, Room,
-  SellBlueprint, StartRun, SwapPart, ToMenu, UseChassis, at, room, set_room,
+  SellBlueprint, StartRun, SwapPart, ToMenu, UseChassis, at, change_room,
+  rebuild_room, room,
   spare_chassis, spare_parts, tidy, toggle,
 }
 
@@ -114,64 +114,36 @@ fn select(h: Hangar, msg: Msg) -> Hangar {
 /// Changes to the designs, from the fabricator's spares. `Ok` carries a
 /// message to show ("" for none); `Error` why it can't be done.
 fn edit(p: Profile, h: Hangar, msg: Msg) -> Result(#(Hangar, String), String) {
-  let d = room(h)
   let spares = spare_parts(p, h.designs)
   let quiet = fn(h) { Ok(#(h, "")) }
   case msg, h.pick {
-    AddPart, PickGarage(None, Some(j)) ->
-      case at(spares, j) {
-        Some(c) ->
-          quiet(set_room(
-            h,
-            profile.Design(..d, parts: list.append(d.parts, [c])),
-          ))
-        None -> quiet(h)
-      }
-    RemovePart, PickGarage(Some(i), None) ->
-      quiet(set_room(h, profile.Design(..d, parts: without(d.parts, i))))
-    SwapPart, PickGarage(Some(i), Some(j)) ->
-      case at(spares, j) {
-        Some(c) ->
-          quiet(set_room(h, profile.Design(..d, parts: replace(d.parts, i, c))))
-        None -> quiet(h)
-      }
+    AddPart, PickGarage(None, Some(j)) -> changed(p, h, [], [j])
+    RemovePart, PickGarage(Some(i), None) -> changed(p, h, [i], [])
+    SwapPart, PickGarage(Some(i), Some(j)) -> changed(p, h, [i], [j])
     // Rebuild the design on a spare chassis: the parts that fit stay, the
     // rest go back to the fabricator's spares.
-    UseChassis, PickSpareChassis(i) ->
-      case chassis_at(p, h, i) {
-        Some(c) -> {
-          let #(kept, dropped) = builder.fit(c, d.parts)
-          use _ <- result.try(case builder.build(d.name, c, kept) {
-            Ok(_) -> Ok(Nil)
-            Error(errors) ->
-              case builder.only_missing(errors) {
-                // It can be finished in a run.
-                True -> Ok(Nil)
-                False ->
-                  Error(string.join(
-                    list.map(errors, builder.describe_error),
-                    "; ",
-                  ))
-              }
-          })
-          Ok(#(
-            set_room(h, profile.Design(..d, chassis: c.name, parts: kept)),
-            "Rebuilt "
-              <> d.name
-              <> " on the "
-              <> c.name
-              <> "."
-              <> case dropped {
-              [] -> ""
-              _ ->
-                " Back to the spares: "
-                <> string.join(list.map(dropped, part.display_name), ", ")
-                <> "."
-            },
-          ))
-        }
-        None -> quiet(h)
-      }
+    UseChassis, PickSpareChassis(c) -> {
+      use #(designs, dropped) <- result.try(
+        rebuild_room(p, h, c) |> result.map_error(describe_profile_error),
+      )
+      let after = Hangar(..h, designs:, pick: NoHangarPick)
+      let rebuilt = room(after)
+      Ok(#(
+        after,
+        "Rebuilt "
+          <> rebuilt.name
+          <> " on the "
+          <> rebuilt.chassis
+          <> "."
+          <> case dropped {
+          [] -> ""
+          _ ->
+            " Back to the spares: "
+            <> string.join(list.map(dropped, part.display_name), ", ")
+            <> "."
+        },
+      ))
+    }
     AssembleDesign, PickDraft(c, parts) ->
       case at(spare_chassis(p, h.designs), c) {
         Some(chassis) -> {
@@ -196,6 +168,19 @@ fn edit(p: Profile, h: Hangar, msg: Msg) -> Result(#(Hangar, String), String) {
         None -> quiet(h)
       }
     _, _ -> quiet(h)
+  }
+}
+
+/// A part change to the open room's design (`change_room`).
+fn changed(
+  p: Profile,
+  h: Hangar,
+  off: List(Int),
+  on: List(Int),
+) -> Result(#(Hangar, String), String) {
+  case change_room(p, h, off, on) {
+    Ok(designs) -> Ok(#(Hangar(..h, designs:, pick: NoHangarPick), ""))
+    Error(e) -> Error(describe_profile_error(e))
   }
 }
 
@@ -269,18 +254,4 @@ fn start(
   use p <- result.try(profile.set_designs(p, h.designs))
   use run <- result.map(profile.start(p, seed))
   #(p, run)
-}
-
-fn chassis_at(p: Profile, h: Hangar, i: Int) -> Option(builder.Chassis) {
-  option.then(at(spare_chassis(p, h.designs), i), fn(name) {
-    option.from_result(blueprint.chassis(name))
-  })
-}
-
-fn without(items: List(a), i: Int) -> List(a) {
-  list.append(list.take(items, i), list.drop(items, i + 1))
-}
-
-fn replace(items: List(a), i: Int, item: a) -> List(a) {
-  list.flatten([list.take(items, i), [item], list.drop(items, i + 1)])
 }

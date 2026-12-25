@@ -50,6 +50,7 @@ pub fn describe_profile_error(e: profile.Error) -> String {
       <> ": "
       <> string.join(list.map(errors, builder.describe_error), "; ")
     profile.NoSuchDesign -> "No such design."
+    profile.NoSuchPart -> "No such part."
   }
 }
 

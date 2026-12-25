@@ -30,7 +30,7 @@ import robots_client/hangar/model.{
   HangarSpareChassis, Lab, NewRoom, Overview, PickDesignChassis, PickDraft,
   PickFound, PickGarage, PickSpareChassis, RemovePart, Research, Room,
   SellBlueprint, StartRun, SwapPart, ToMenu, UseChassis, at, blueprint_component,
-  design_bot, room, spare_chassis, spare_parts,
+  change_room, design_bot, rebuild_room, room, spare_chassis, spare_parts,
 }
 
 /// What the hangar's views need: the profile, the hangar being edited, and
@@ -259,16 +259,26 @@ pub fn design_room(v: HangarView) -> Element(Msg) {
     PickGarage(installed, spare) -> #(installed, spare)
     _ -> #(None, None)
   }
-  let installed_actions = case spare {
-    Some(_) -> [act("Swap them", SwapPart)]
-    None -> [act("Remove part", RemovePart)]
+  // A change the rules refuse (`change_room`) shows why instead of its
+  // button.
+  let try_change = fn(off, on, label, msg) {
+    case change_room(v.profile, h, off, on) {
+      Ok(_) -> act(label, msg)
+      Error(e) -> note("foe", "✗ " <> describe_profile_error(e))
+    }
+  }
+  let installed_actions = fn(i) {
+    case spare {
+      Some(j) -> [try_change([i], [j], "Swap them", SwapPart)]
+      None -> [try_change([i], [], "Remove part", RemovePart)]
+    }
   }
   let spare_actions = fn(j) {
     case installed {
-      Some(_) -> [act("Swap them", SwapPart)]
+      Some(i) -> [try_change([i], [j], "Swap them", SwapPart)]
       None ->
         list.flatten([
-          [act("Install on " <> d.name, AddPart)],
+          [try_change([], [j], "Install on " <> d.name, AddPart)],
           case at(spares, j) {
             Some(c) -> [sell_button(PartBlueprint(c))]
             None -> []
@@ -285,7 +295,11 @@ pub fn design_room(v: HangarView) -> Element(Msg) {
           bot,
           choice(h.pick == PickDesignChassis, HangarOwnChassis),
           fn(i) {
-            Choice(installed == Some(i), HangarInstalled(i), installed_actions)
+            Choice(
+              installed == Some(i),
+              HangarInstalled(i),
+              installed_actions(i),
+            )
           },
         ),
         design_status(v.profile, d),
@@ -298,7 +312,6 @@ pub fn design_room(v: HangarView) -> Element(Msg) {
         h.pick == PickSpareChassis(i),
         HangarSpareChassis(i),
         list.flatten([
-          [act("Rebuild " <> d.name <> " on it", UseChassis)],
           rebuild_check(v, d, i),
           case at(spare_chassis(v.profile, h.designs), i) {
             Some(name) -> [sell_button(ChassisBlueprint(name))]
@@ -363,46 +376,41 @@ pub fn design_room(v: HangarView) -> Element(Msg) {
   ])
 }
 
-/// What rebuilding design `d` on spare chassis `i` would do.
+/// What rebuilding design `d` on spare chassis `i` would do
+/// (`rebuild_room`): its button and what happens, or why it can't.
 fn rebuild_check(
   v: HangarView,
   d: profile.Design,
   i: Int,
 ) -> List(Element(Msg)) {
-  case spare_chassis_at(v, i) {
-    Some(c) -> {
-      let #(kept, dropped) = builder.fit(c, d.parts)
+  case rebuild_room(v.profile, v.hangar, i) {
+    Ok(#(designs, dropped)) -> {
       let back = case dropped {
         [] -> ""
         _ ->
           " · back to the spares: "
           <> string.join(list.map(dropped, part.display_name), ", ")
       }
-      case builder.build(d.name, c, kept) {
-        Ok(_) -> [
-          note("ally", case dropped {
-            [] -> "✓ every part fits"
-            _ -> "✓ it works" <> back
-          }),
-        ]
-        Error(errors) -> [
-          case builder.only_missing(errors) {
-            True ->
-              note(
-                "dim",
-                "✓ it fits, but sits battles out: " <> needs(errors) <> back,
-              )
-            False ->
-              note(
-                "foe",
-                "✗ "
-                  <> string.join(list.map(errors, builder.describe_error), "; "),
-              )
-          },
-        ]
-      }
+      let rebuilt =
+        option.then(at(designs, model.room_index(v.hangar)), design_bot)
+        |> option.map(state.build)
+      [
+        act("Rebuild " <> d.name <> " on it", UseChassis),
+        case rebuilt {
+          Some(Error(state.CantBuild(errors:, ..))) ->
+            note(
+              "dim",
+              "✓ it fits, but sits battles out: " <> needs(errors) <> back,
+            )
+          _ ->
+            note("ally", case dropped {
+              [] -> "✓ every part fits"
+              _ -> "✓ it works" <> back
+            })
+        },
+      ]
     }
-    None -> []
+    Error(e) -> [note("foe", "✗ " <> describe_profile_error(e))]
   }
 }
 

@@ -20,10 +20,10 @@ import robots_client/common/kinds.{chassis_table, part_table, robot_table}
 import robots_client/common/ui.{
   type Screen, Choice, act, act_bad, choice, choice_item, note, screen, text,
 }
-import robots_client/common/wording.{part_stat, robot_title}
+import robots_client/common/wording.{describe_error, part_stat, robot_title}
 import robots_client/garage/model.{
-  type Msg, Buy, BuyTab, ClickChassis, ClickForSale, ClickSpare, ForSale,
-  FrontTab, GoTab, Leave, Picked, RepairAll, RepairOne, SellPicked, SellTab,
+  type Msg, Buy, BuyTab, ClickChassis, ClickForSale, ClickOwnChassis,
+  ClickSpare, ForSale, FrontTab, GoTab, Leave, OwnChassis, Picked, RepairAll, RepairOne, SellPicked, SellTab,
   SpareChassis, StockBlueprint, StockPart, StockRobot,
 }
 import robots_client/garage/view.{
@@ -241,8 +241,10 @@ pub fn view_buy(g: GarageView) -> Element(Msg) {
   ])
 }
 
-/// Sell spare parts and chassis for half their price. Pick one to see its
-/// cards; its Sell button opens under it.
+/// Sell spare parts and chassis for half their price, and robots beyond
+/// the first (chassis and parts at their spare prices) as long as one that
+/// can fight stays. Pick one to see its cards; its Sell button opens under
+/// it.
 pub fn view_sell(g: GarageView) -> Element(Msg) {
   let run = g.run
   let sell = fn(paid) {
@@ -286,10 +288,33 @@ pub fn view_sell(g: GarageView) -> Element(Msg) {
       ),
     ]
   }
+  let robots = case run.robots {
+    [] | [_] -> []
+    bots -> [
+      text("", "ROBOTS · with everything installed"),
+      ..list.index_map(bots, fn(bot, r) {
+        let paid = state.robot_sell_price(bot)
+        let selected = g.pick == OwnChassis(r)
+        let select = choice(selected, ClickOwnChassis(r))
+        let actions = case state.sell_robot(run, r) {
+          Ok(_) -> sell(paid)
+          Error(e) -> [note("foe", "✗ " <> describe_error(e))]
+        }
+        html.div([attribute.class("robot")], [
+          choice_item(
+            robot_title(g.scale, bot) <> " · sells for " <> scrap(paid),
+            "ally",
+            Choice(selected, ClickOwnChassis(r), actions),
+          ),
+          robot_table(g.scale, bot, select, fn(_) { select }),
+        ])
+      })
+    ]
+  }
   html.div([attribute.class("garage")], [
-    html.div([], case parts, chassis {
-      [], [] -> [text("dim", "  nothing spare to sell")]
-      _, _ -> list.append(parts, chassis)
+    html.div([], case list.flatten([parts, chassis, robots]) {
+      [] -> [text("dim", "  nothing spare to sell")]
+      all -> all
     }),
     view_selected(g),
   ])

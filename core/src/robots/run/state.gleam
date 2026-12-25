@@ -684,6 +684,24 @@ pub fn sell_chassis(run: Run, chassis: Int) -> Result(Run, Error) {
   )
 }
 
+/// What robot `bot` sells for: its chassis and every installed part, each
+/// at what it would sell for as a spare.
+pub fn robot_sell_price(bot: Bot) -> Int {
+  list.fold(bot.parts, price.sell_chassis(bot.chassis), fn(sum, p) {
+    sum + price.sell(p)
+  })
+}
+
+/// Sell robot `robot`, chassis, parts and all, for `robot_sell_price`.
+/// Refused when no robot that can fight would be left.
+pub fn sell_robot(run: Run, robot: Int) -> Result(Run, Error) {
+  use <- require(at_shop(run), WrongPhase)
+  use bot <- result.try(robot_at(run, robot))
+  let robots = remove_at(run.robots, robot)
+  use <- require(list.any(robots, can_fight), NoFighter)
+  Ok(Run(..run, money: run.money + robot_sell_price(bot), robots:))
+}
+
 fn at_shop(run: Run) -> Bool {
   case run.phase {
     Repairing(_) -> True
@@ -1000,9 +1018,7 @@ pub fn rebuild(
     |> list.first
     |> result.replace_error(NoSuchChassis),
   )
-  let #(kept, dropped) = builder.fit(frame, bot.parts)
-  let rebuilt = Bot(..bot, chassis: frame, parts: kept)
-  use _ <- result.try(fits(rebuilt))
+  use #(rebuilt, dropped) <- result.try(rebuild_bot(bot, frame))
   let robots = replace(run.robots, robot, rebuilt)
   use <- require(list.any(robots, can_fight), NoFighter)
   Ok(#(
@@ -1016,6 +1032,37 @@ pub fn rebuild(
   ))
 }
 
+// ONE ROBOT ---------------------------------------------------------------------
+// The changes to a single robot, shared by the garage (above) and the
+// hangar's designs (`meta/profile`): each must leave a robot that fits.
+
+/// Robot `bot` with its parts at `off` taken off and `on` put on. Returns
+/// the changed robot and the parts that came off. Refused when it wouldn't
+/// fit its chassis (`fits`).
+pub fn change_parts(
+  bot: Bot,
+  off: List(Int),
+  on: List(Component),
+) -> Result(#(Bot, List(Component)), Error) {
+  use #(removed, kept) <- result.try(take(bot.parts, off))
+  let changed = Bot(..bot, parts: list.append(kept, on))
+  use _ <- result.try(fits(changed))
+  Ok(#(changed, removed))
+}
+
+/// Robot `bot` moved onto chassis `frame`: it keeps every part that fits
+/// (weapons first, then batteries, then the rest, each in its order).
+/// Returns the rebuilt robot and the parts that don't fit.
+pub fn rebuild_bot(
+  bot: Bot,
+  frame: Chassis,
+) -> Result(#(Bot, List(Component)), Error) {
+  let #(kept, dropped) = builder.fit(frame, bot.parts)
+  let rebuilt = Bot(..bot, chassis: frame, parts: kept)
+  use _ <- result.try(fits(rebuilt))
+  Ok(#(rebuilt, dropped))
+}
+
 fn swap_parts(
   run: Run,
   robot: Int,
@@ -1024,10 +1071,8 @@ fn swap_parts(
 ) -> Result(Run, Error) {
   use <- require(run.phase != Over, WrongPhase)
   use bot <- result.try(robot_at(run, robot))
-  use #(removed, kept) <- result.try(take(bot.parts, off))
   use #(added, spares) <- result.try(take(run.parts, on))
-  let bot = Bot(..bot, parts: list.append(kept, added))
-  use _ <- result.try(fits(bot))
+  use #(bot, removed) <- result.try(change_parts(bot, off, added))
   use <- require(
     list.any(replace(run.robots, robot, bot), can_fight),
     NoFighter,

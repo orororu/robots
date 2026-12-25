@@ -128,6 +128,7 @@ fn act(
     RepairAll, _ -> plain(state.repair_all(run))
     SellPicked, Picked(None, Some(spare)) -> plain(state.sell(run, spare))
     SellPicked, SpareChassis(c) -> plain(state.sell_chassis(run, c))
+    SellPicked, OwnChassis(r) -> plain(state.sell_robot(run, r))
     Buy, ForSale(StockPart, i) -> plain(state.buy_part(run, i))
     Buy, ForSale(StockRobot, i) -> plain(state.buy_robot(run, i))
     Buy, ForSale(StockBlueprint, i) -> plain(state.buy_blueprint(run, i))

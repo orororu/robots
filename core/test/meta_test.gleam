@@ -339,3 +339,79 @@ pub fn a_profile_saved_before_the_plasma_cell_rename_loads_test() {
   assert old != profile.encode(fresh)
   assert profile.decode(old) == Ok(fresh)
 }
+
+// EDITING DESIGNS: the garage's rules, on designs ----------------------------
+
+pub fn a_design_edit_must_fit_its_chassis_test() {
+  let p =
+    Profile(..profile.new(), researched: [
+      PartBlueprint(components.cannon()),
+      PartBlueprint(components.plating()),
+      ..profile.new().researched
+    ])
+  // A Cannon is too heavy for the Frame's mounts.
+  let assert Error(profile.CantBuild(..)) =
+    profile.change_parts(p, p.designs, 0, [], [components.cannon()])
+  // A Plating fits; taking it back off does too.
+  let assert Ok([tinker]) =
+    profile.change_parts(p, p.designs, 0, [], [components.plating()])
+  assert list.length(tinker.parts) == 5
+  let assert Ok(_) = profile.change_parts(p, [tinker], 0, [4], [])
+  // Too heavy with a second Plating.
+  let assert Error(profile.CantBuild(..)) =
+    profile.change_parts(p, [tinker], 0, [], [components.plating()])
+  // Only what the fabricator has.
+  let assert Error(profile.NotResearched(..)) =
+    profile.change_parts(p, p.designs, 0, [], [components.cell()])
+  assert profile.change_parts(p, p.designs, 1, [], [])
+    == Error(profile.NoSuchDesign)
+}
+
+pub fn a_design_edit_keeps_a_robot_that_can_fight_test() {
+  let p = profile.new()
+  let assert [tinker] = p.designs
+  // The Tinker's Laser is its only weapon.
+  let assert Ok(#(laser, _)) =
+    list.index_map(tinker.parts, fn(c, i) { #(i, c) })
+    |> list.find(fn(x) { { x.1 }.kind == part.Weapon })
+  assert profile.change_parts(p, p.designs, 0, [laser], [])
+    == Error(profile.NoFighter)
+}
+
+pub fn rebuilding_a_design_sends_what_doesnt_fit_to_the_spares_test() {
+  let p =
+    Profile(..profile.new(), researched: [
+      ChassisBlueprint("Scout"),
+      PartBlueprint(components.machine_gun()),
+      ..profile.new().researched
+    ])
+  // The Scout's small mounts can't take the Laser: without another weapon
+  // nothing could fight.
+  assert profile.rebuild(p, p.designs, 0, "Scout")
+    == Error(profile.NoFighter)
+  let assert Ok([gunner]) =
+    profile.change_parts(p, p.designs, 0, [], [components.machine_gun()])
+  let assert Ok(#([scout], dropped)) = profile.rebuild(p, [gunner], 0, "Scout")
+  assert scout.chassis == "Scout"
+  assert list.map(dropped, fn(c) { c.name }) == ["Laser"]
+  assert list.contains(scout.parts, components.machine_gun())
+  // Not a chassis the fabricator has.
+  let assert Error(_) = profile.rebuild(p, [gunner], 0, "Tank")
+}
+
+pub fn designs_saved_overweight_lose_what_doesnt_fit_test() {
+  let heavy =
+    Design("Tinker", "Frame", [components.cannon(), ..starters_parts()])
+  let assert [fixed] = profile.fitted([heavy])
+  assert !list.contains(fixed.parts, components.cannon())
+  // The rest stays (weapons first, as a rebuild orders them).
+  assert list.sort(list.map(fixed.parts, fn(c) { c.name }), string.compare)
+    == list.sort(list.map(starters_parts(), fn(c) { c.name }), string.compare)
+  // A design that fits is left as it is.
+  assert profile.fitted(profile.new().designs) == profile.new().designs
+}
+
+fn starters_parts() -> List(part.Component) {
+  let assert [tinker] = profile.new().designs
+  tinker.parts
+}
