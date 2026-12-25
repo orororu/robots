@@ -317,6 +317,12 @@ fn can_ever_affect(c: Card, deck: List(Card)) -> Bool {
 
 // TEXT ------------------------------------------------------------------------
 
+/// Whether a build is only missing what it needs to fight (a weapon, a
+/// battery): it fits its chassis and can be finished later.
+pub fn only_missing(errors: List(BuildError)) -> Bool {
+  list.all(errors, fn(e) { e == NoWeapon || e == NoBattery })
+}
+
 pub fn describe_error(error: BuildError) -> String {
   case error {
     Overweight(total:, capacity:) ->

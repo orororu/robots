@@ -260,8 +260,8 @@ pub fn garage_changes_must_leave_a_legal_build_test() {
     ])
   // A Cannon is too heavy for the Tinker.
   let assert Error(state.CantBuild("Tinker", _)) = state.install(run, 0, 0)
-  // Its only weapon can't just be taken off...
-  let assert Error(state.CantBuild("Tinker", _)) = state.uninstall(run, 0, 0)
+  // Its only weapon can't just be taken off: nothing could fight...
+  let assert Error(state.NoFighter) = state.uninstall(run, 0, 0)
   // ...but it can be swapped for another.
   let assert Ok(swapped) = state.swap(run, 0, 0, 2)
   let assert [tinker] = swapped.robots
@@ -401,7 +401,28 @@ pub fn rebuilding_on_another_chassis_keeps_what_fits_test() {
     Run(..run, robots: [
       Bot(..bot, parts: [components.laser(), components.cell()]),
     ])
-  let assert Error(state.CantBuild(..)) = state.rebuild(laser_only, 0, 0)
+  let assert Error(state.NoFighter) = state.rebuild(laser_only, 0, 0)
+}
+
+pub fn a_robot_without_a_battery_sits_battles_out_test() {
+  let tinker = Bot("Tinker", components.frame(), starters.tinker_parts())
+  let later = Bot("Later", components.frame(), [components.machine_gun()])
+  let run =
+    Run(..state.new(1), robots: [tinker, later], parts: [components.cell()])
+  // It rides in the truck, taking a slot.
+  assert state.fighters(run) == [0]
+  assert state.assemble(Run(..run, chassis: [components.frame()]), "X", 0, [])
+    == Error(state.TruckFull(2))
+  // Battles are fought by the ones that can fight.
+  assert state.team(run, [0, 1]) == Error(state.BadOrder)
+  let assert Ok([_]) = state.team(run, [0])
+  // A battery finishes it.
+  let assert Ok(run) = state.install(run, 1, 0)
+  assert state.fighters(run) == [0, 1]
+  // Either one can be stripped again, as long as the other can fight.
+  let assert Ok(stripped) = state.uninstall(run, 0, 0)
+  assert state.fighters(stripped) == [1]
+  assert state.uninstall(stripped, 1, 0) == Error(state.NoFighter)
 }
 
 /// A run one step before a crash site: standing on a node that links to

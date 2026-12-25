@@ -64,6 +64,8 @@ pub type Error {
   NoSuchDesign
   /// There's a design for every robot the truck carries already.
   TruckFull
+  /// No design has a weapon and a battery: nothing could fight.
+  NoFighter
 }
 
 /// Data for each level whose boss is beaten for the first time.
@@ -202,7 +204,7 @@ pub fn fabricate_all(
 }
 
 /// A design built into a robot, if there are copies of its blueprints and
-/// the build is legal.
+/// it fits its chassis (it may still lack a weapon or battery).
 pub fn fabricate(profile: Profile, design: Design) -> Result(Bot, Error) {
   use bots <- result.try(fabricate_all(profile, [design]))
   let assert [bot] = bots
@@ -222,7 +224,9 @@ fn build_design(design: Design) -> Result(Bot, Error) {
     }),
   )
   let bot = Bot(name: design.name, chassis:, parts: design.parts)
-  case state.build(bot) {
+  // It may still lack a weapon or battery: it rides in the truck until
+  // the run finds them.
+  case state.fits(bot) {
     Ok(_) -> Ok(bot)
     Error(state.CantBuild(errors:, ..)) -> Error(CantBuild(design.name, errors))
     Error(_) -> Error(CantBuild(design.name, []))
@@ -267,6 +271,7 @@ pub fn start(profile: Profile, seed: Int) -> Result(Run, Error) {
     profile,
     list.take(profile.designs, profile.truck),
   ))
+  use <- guard(!list.any(robots, state.can_fight), NoFighter)
   Ok(state.start(seed, robots, profile.truck))
 }
 

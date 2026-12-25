@@ -94,7 +94,7 @@ pub fn the_only_weapon_cannot_be_removed_test() {
   let page =
     workshop_page(fixtures.at(map.Workshop), Picked(Some(#(0, 0)), None))
   assert !string.contains(page, "Remove part")
-  assert string.contains(page, "✗ Tinker: At least one weapon is required")
+  assert string.contains(page, "✗ Then no robot could fight")
   assert string.contains(page, "Upgrade")
 }
 

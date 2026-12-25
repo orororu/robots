@@ -127,7 +127,8 @@ pub fn at_place(run: Run) -> Bool {
 
 /// The open tab, made valid: Battle only before a battle, the place's
 /// own tab only at a place, Buy and Sell only at a shop, a robot that's
-/// still there (else the first, or New robot when there's none). The front
+/// still there (else the first, or New robot when there's none), New robot
+/// only when one can be assembled (`can_assemble`). The front
 /// tabs (Battle, the place's) stand for each other, so a new node opens on
 /// its front tab.
 pub fn current_tab(run: Run, tab: Tab) -> Tab {
@@ -150,6 +151,16 @@ pub fn current_tab(run: Run, tab: Tab) -> Tab {
       }
     RobotTab(r) if r >= 0 && r < robots -> tab
     RobotTab(_) -> first
-    NewRobotTab -> NewRobotTab
+    NewRobotTab ->
+      case can_assemble(run) {
+        True -> NewRobotTab
+        False -> first
+      }
   }
+}
+
+/// Whether a new robot could be assembled: a spare chassis, and room in
+/// the truck.
+pub fn can_assemble(run: Run) -> Bool {
+  run.chassis != [] && state.room_in_truck(run)
 }

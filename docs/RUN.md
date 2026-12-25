@@ -416,8 +416,11 @@ plate on a battered robot would also count as battered.
 - A run holds the level, its map, the current node, the player's robots
   (each a chassis and its parts, with their wear), spare parts and chassis,
   and money.
-- **Battle order names every robot.** A robot sits out only by being taken
-  apart in the garage.
+- **Battle order names every robot that can fight** (`state.fighters`).
+  A robot with no weapon or no battery yet (an **unfinished** one, from
+  the hangar or taken apart in the garage) rides in the truck, taking its
+  slot, and **sits battles out** until the run finds what it needs. The
+  battle tab lists it under SITTING IT OUT.
 - **After a battle,** each robot's damage goes on its parts (`wear.assign`),
   destroyed robots are removed with their parts, and a win pays money, 1-3
   parts, and a chassis for a boss. **Beating the boss** generates the next
@@ -442,12 +445,14 @@ plate on a battered robot would also count as battered.
 - **Selling:** at a repair shop, spare parts sell for half their price
   (`price.sell`; wear already lowers a plate's price).
 - **The garage** (install, uninstall, swap, assemble a new robot from a
-  spare chassis) works at any time except after the run is over; every
-  change must leave a legal build.
+  spare chassis) works at any time except after the run is over. Every
+  change must leave a robot that fits its chassis (`state.fits`: weight,
+  mounts; a missing weapon or battery is allowed), and at least one robot
+  that can fight (`NoFighter`).
 - **Rebuilding** (`state.rebuild`): a robot moves onto a spare chassis.
   It keeps every part that fits (weapons first, then batteries, then the
-  rest); the others and the old chassis become spares. Refused when what's
-  left can't fight (no weapon or battery fits).
+  rest); the others and the old chassis become spares. Refused when it
+  would leave no robot that can fight.
 - **In the client, the garage has a tab per robot** and a **+ New robot**
   tab, in one row; at a repair shop a **Shop** tab comes first and opens
   on arrival. A robot's tab shows that robot, the shared spare parts and

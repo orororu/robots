@@ -141,12 +141,19 @@ fn edit(p: Profile, h: Hangar, msg: Msg) -> Result(#(Hangar, String), String) {
       case chassis_at(p, h, i) {
         Some(c) -> {
           let #(kept, dropped) = builder.fit(c, d.parts)
-          use _ <- result.try(
-            builder.build(d.name, c, kept)
-            |> result.map_error(fn(errors) {
-              string.join(list.map(errors, builder.describe_error), "; ")
-            }),
-          )
+          use _ <- result.try(case builder.build(d.name, c, kept) {
+            Ok(_) -> Ok(Nil)
+            Error(errors) ->
+              case builder.only_missing(errors) {
+                // It can be finished in a run.
+                True -> Ok(Nil)
+                False ->
+                  Error(string.join(
+                    list.map(errors, builder.describe_error),
+                    "; ",
+                  ))
+              }
+          })
           Ok(#(
             set_room(h, profile.Design(..d, chassis: c.name, parts: kept)),
             "Rebuilt "

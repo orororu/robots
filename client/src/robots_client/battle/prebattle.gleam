@@ -21,7 +21,7 @@ import robots_client/common/kinds.{robot_summary}
 import robots_client/common/ui.{
   type Screen, Dock, Screen, button, map_screen, screen, text,
 }
-import robots_client/common/wording.{robot_title}
+import robots_client/common/wording.{bot_line, robot_title}
 import robots_client/garage/model.{BattleTab} as _
 import robots_client/garage/view.{
   type GarageView, garage_buttons, garage_note, garage_tabs, view_garage,
@@ -98,7 +98,24 @@ fn view_ambush(g: GarageView, order: List(Int)) -> Element(Msg) {
         ])
       }),
     ),
+    view_bench(g, order),
   ])
+}
+
+/// The robots sitting the battle out (no weapon or battery yet).
+fn view_bench(g: GarageView, order: List(Int)) -> Element(Msg) {
+  let benched =
+    g.run.robots
+    |> list.index_map(fn(bot, i) { #(i, bot) })
+    |> list.filter(fn(t) { !list.contains(order, t.0) })
+  case benched {
+    [] -> element.none()
+    _ ->
+      html.div([attribute.class("table")], [
+        text("", "SITTING IT OUT"),
+        ..list.map(benched, fn(t) { text("dim", bot_line(g.scale, t.1)) })
+      ])
+  }
 }
 
 /// The enemy in brief, and its reinforcements.
@@ -147,6 +164,7 @@ fn view_battle_tab(g: GarageView, order: List(Int)) -> Element(Msg) {
             ])
           }),
         ),
+        view_bench(g, order),
       ])
     }
   }

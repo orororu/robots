@@ -143,7 +143,8 @@ fn count(team: Team, before: Run, after: Run) -> Team {
 }
 
 pub type Fight {
-  Fight(tier: map.Tier, won: Bool)
+  /// `fighters`: the player's robots in it.
+  Fight(tier: map.Tier, won: Bool, fighters: Int)
 }
 
 /// How the autopilot plays beyond the basics.
@@ -276,7 +277,7 @@ fn play(
         improved,
         seed,
         battles + 1,
-        [Fight(tier, outcome.won), ..fights],
+        [Fight(tier, outcome.won, list.length(order)), ..fights],
         count(team, run, improved),
         style,
       )
@@ -284,15 +285,15 @@ fn play(
   }
 }
 
-/// Healthiest robot first.
+/// Healthiest robot first, of the ones that can fight.
 fn battle_order(run: Run) -> List(Int) {
-  run.robots
-  |> list.index_map(fn(bot, i) {
-    let hp = case state.build(bot) {
-      Ok(r) -> r.hp
-      Error(_) -> 0
+  state.fighters(run)
+  |> list.filter_map(fn(i) {
+    let assert [bot, ..] = list.drop(run.robots, i)
+    case state.build(bot) {
+      Ok(r) -> Ok(#(i, r.hp))
+      Error(_) -> Error(Nil)
     }
-    #(i, hp)
   })
   |> list.sort(fn(a, b) { int.compare(b.1, a.1) })
   |> list.map(fn(pair) { pair.0 })
@@ -400,9 +401,23 @@ pub fn fits(bot: state.Bot) -> Bool {
 /// full deck: a second Buckler made the Tinker much weaker).
 pub fn worth(bot: state.Bot, p: part.Component) -> Bool {
   let short = builder.deck_size(bot.chassis, bot.parts) < builder.minimum_deck
-  { p.kind == part.Armor || short }
-  && !wear.is_broken(p)
-  && fits(state.Bot(..bot, parts: [p, ..bot.parts]))
+  let with = state.Bot(..bot, parts: [p, ..bot.parts])
+  case state.can_fight(bot) {
+    True ->
+      { p.kind == part.Armor || short } && !wear.is_broken(p) && fits(with)
+    // Unfinished: the weapon or battery it lacks, if it fits the chassis.
+    False -> missing(bot, p) && state.fits(with) == Ok(Nil)
+  }
+}
+
+/// Whether `p` is a kind the unfinished robot still lacks.
+fn missing(bot: state.Bot, p: part.Component) -> Bool {
+  let has = fn(kind) { list.any(bot.parts, fn(q) { q.kind == kind }) }
+  case p.kind {
+    part.Weapon -> !has(part.Weapon)
+    part.Battery -> !has(part.Battery)
+    _ -> False
+  }
 }
 
 /// Install every spare worth it (see `worth`), build robots from spare chassis,

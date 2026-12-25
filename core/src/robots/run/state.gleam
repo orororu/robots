@@ -26,7 +26,10 @@
 //// fails with `TruckFull`. Spare parts and chassis are unlimited.
 ////
 //// The garage (`install`, `uninstall`, `swap`, `assemble`) works at any time
-//// except during an `Over` run; every change must leave a legal build.
+//// except during an `Over` run. Every change must leave a robot that fits
+//// its chassis (`fits`); one with no weapon or battery yet rides in the
+//// truck, taking its slot, but sits battles out (`fighters`). At least one
+//// robot must be able to fight (`NoFighter`).
 
 import gleam/int
 import gleam/list
@@ -156,6 +159,8 @@ pub type Error {
   CantUpgrade
   /// Only two copies of the same part fuse.
   CantFuse
+  /// The change would leave no robot that can fight.
+  NoFighter
 }
 
 /// A component to upgrade: installed on a robot, or a spare.
@@ -319,12 +324,31 @@ pub fn foes(run: Run) -> Result(List(Enemy), Error) {
 
 // BATTLES ---------------------------------------------------------------------
 
+/// The robots that can fight (a weapon and a battery, a legal build), by
+/// index in `run.robots`. The others sit battles out.
+pub fn fighters(run: Run) -> List(Int) {
+  run.robots
+  |> list.index_map(fn(bot, i) { #(i, can_fight(bot)) })
+  |> list.filter_map(fn(t) {
+    case t.1 {
+      True -> Ok(t.0)
+      False -> Error(Nil)
+    }
+  })
+}
+
+pub fn can_fight(bot: Bot) -> Bool {
+  result.is_ok(build(bot))
+}
+
 /// The player's robots built for battle, in `order` (indexes into
-/// `run.robots`; every robot exactly once).
+/// `run.robots`: every robot that can fight exactly once, `fighters`).
 pub fn team(run: Run, order: List(Int)) -> Result(List(Robot), Error) {
   use <- require(run.phase != Over, WrongPhase)
-  let all = int.range(0, list.length(run.robots), [], list.prepend)
-  use <- require(list.sort(order, int.compare) == list.reverse(all), BadOrder)
+  use <- require(
+    list.sort(order, int.compare) == fighters(run) && order != [],
+    BadOrder,
+  )
   list.try_map(order, fn(i) {
     let assert [bot, ..] = list.drop(run.robots, i)
     build(bot)
@@ -948,7 +972,7 @@ pub fn assemble(
   )
   use #(taken, spares) <- result.try(take(run.parts, parts))
   let bot = Bot(name:, chassis: frame, parts: taken)
-  use _ <- result.try(build(bot))
+  use _ <- result.try(fits(bot))
   Ok(
     Run(
       ..run,
@@ -962,8 +986,8 @@ pub fn assemble(
 /// Move robot `robot` onto spare chassis `chassis`. It keeps every part
 /// that fits (weapons first, then batteries, then the rest, each in its
 /// order); the others become spares, and so does the old chassis. Refused
-/// when what's left can't fight (no weapon or battery fits). Returns the
-/// parts that came off.
+/// when it would leave no robot that can fight. Returns the parts that
+/// came off.
 pub fn rebuild(
   run: Run,
   robot: Int,
@@ -978,14 +1002,9 @@ pub fn rebuild(
   )
   let #(kept, dropped) = builder.fit(frame, bot.parts)
   let rebuilt = Bot(..bot, chassis: frame, parts: kept)
-  use _ <- result.try(build(rebuilt))
-  let robots =
-    list.index_map(run.robots, fn(b, i) {
-      case i == robot {
-        True -> rebuilt
-        False -> b
-      }
-    })
+  use _ <- result.try(fits(rebuilt))
+  let robots = replace(run.robots, robot, rebuilt)
+  use <- require(list.any(robots, can_fight), NoFighter)
   Ok(#(
     Run(
       ..run,
@@ -1008,7 +1027,11 @@ fn swap_parts(
   use #(removed, kept) <- result.try(take(bot.parts, off))
   use #(added, spares) <- result.try(take(run.parts, on))
   let bot = Bot(..bot, parts: list.append(kept, added))
-  use _ <- result.try(build(bot))
+  use _ <- result.try(fits(bot))
+  use <- require(
+    list.any(replace(run.robots, robot, bot), can_fight),
+    NoFighter,
+  )
   Ok(
     Run(
       ..run,
@@ -1023,6 +1046,19 @@ fn swap_parts(
 pub fn build(bot: Bot) -> Result(Robot, Error) {
   builder.build(bot.name, bot.chassis, bot.parts)
   |> result.map_error(CantBuild(bot.name, _))
+}
+
+/// Whether the robot fits its chassis (weight, mounts), even if it has no
+/// weapon or battery yet: it can ride in the truck and be finished later.
+pub fn fits(bot: Bot) -> Result(Nil, Error) {
+  case builder.build(bot.name, bot.chassis, bot.parts) {
+    Ok(_) -> Ok(Nil)
+    Error(errors) ->
+      case builder.only_missing(errors) {
+        True -> Ok(Nil)
+        False -> Error(CantBuild(bot.name, errors))
+      }
+  }
 }
 
 fn robot_at(run: Run, i: Int) -> Result(Bot, Error) {

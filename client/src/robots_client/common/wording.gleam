@@ -21,6 +21,8 @@ import robots/run/state.{type Bot, type Run}
 pub fn describe_profile_error(e: profile.Error) -> String {
   case e {
     profile.TruckFull -> "The truck carries no more robots."
+    profile.NoFighter ->
+      "No robot has a weapon and a battery: one has to be able to fight."
     profile.NotFound(b) -> blueprint.describe(b) <> ": no blueprint."
     profile.InUse(b) ->
       "Every "
@@ -82,6 +84,8 @@ pub fn describe_error(error: state.Error) -> String {
       <> int.to_string(money)
     state.CantUpgrade -> "Every card of it is at its best already."
     state.CantFuse -> "Only two copies of the same part can be pressed."
+    state.NoFighter ->
+      "Then no robot could fight: one has to keep a weapon and a battery."
     state.TruckFull(robots:) ->
       "The truck carries "
       <> int.to_string(robots)
@@ -162,7 +166,28 @@ pub fn bot_line(s: Scale, bot: Bot) -> String {
       <> int.to_string(scale.value(s, r.hp))
       <> "/"
       <> int.to_string(scale.value(s, r.max_hp))
+    Error(state.CantBuild(errors:, ..)) ->
+      bot.name
+      <> " ("
+      <> bot.chassis.name
+      <> ") "
+      <> case builder.only_missing(errors) {
+        True -> "sits battles out: " <> needs(errors)
+        False -> "can't fight as built"
+      }
     Error(_) -> bot.name <> " (" <> bot.chassis.name <> ") can't fight as built"
+  }
+}
+
+/// What an unfinished robot still needs to fight: "needs a battery".
+pub fn needs(errors: List(builder.BuildError)) -> String {
+  let weapon = list.contains(errors, builder.NoWeapon)
+  let battery = list.contains(errors, builder.NoBattery)
+  case weapon, battery {
+    True, True -> "needs a weapon and a battery"
+    True, False -> "needs a weapon"
+    False, True -> "needs a battery"
+    False, False -> "ready"
   }
 }
 

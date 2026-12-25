@@ -104,7 +104,12 @@ The autopilot earns about **14 Data per run** and finds 0.5 blueprints (it buys 
     no stacking, grouped by kind; what any design uses is off the list)
     and spare chassis. Install, remove, swap, sell a spare, or rebuild the
     robot on a spare chassis (`builder.fit`: the parts that fit stay, the
-    rest go back to the spares; refused if it couldn't fight).
+    rest go back to the spares).
+  - A design can be **unfinished**: a chassis with what fits on it, no
+    weapon or no battery yet. It's fabricated, rides in the truck (taking
+    a slot) and sits battles out until the run finds the missing part
+    (`state.fits`). At least one design must be able to fight
+    (`profile.NoFighter`).
   - **+ New robot** builds another design from a spare chassis and
     components, while the truck has room for it.
   - Designs are saved when a run starts.

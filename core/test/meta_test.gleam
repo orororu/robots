@@ -65,9 +65,37 @@ pub fn a_design_needs_researched_blueprints_and_a_legal_build_test() {
   let assert Ok(run) = profile.start(p, 1)
   let assert [bot] = run.robots
   assert bot.name == "Gunner"
-  // No battery: not a legal build.
-  let assert Error(profile.CantBuild(..)) =
+  // No battery: it can be fabricated, to be finished in a run, but a run
+  // needs one robot that can fight.
+  let assert Ok(unfinished) =
     profile.set_design(p, 0, Design("Bad", "Frame", [components.machine_gun()]))
+  assert profile.start(unfinished, 1) == Error(profile.NoFighter)
+  // Too heavy for its chassis: not a build at all.
+  let assert Error(profile.CantBuild(..)) =
+    profile.set_design(
+      Profile(..p, researched: [bp(components.cannon()), ..p.researched]),
+      0,
+      Design("Bad", "Frame", [components.cannon(), components.cell()]),
+    )
+}
+
+pub fn an_unfinished_design_rides_along_test() {
+  let p = profile.new()
+  let p =
+    Profile(..p, researched: [
+      ChassisBlueprint("Frame"),
+      bp(components.machine_gun()),
+      ..p.researched
+    ])
+  let assert Ok(p) =
+    profile.set_design(
+      p,
+      1,
+      Design("Later", "Frame", [components.machine_gun()]),
+    )
+  let assert Ok(run) = profile.start(p, 1)
+  assert list.map(run.robots, fn(b) { b.name }) == ["Tinker", "Later"]
+  assert state.fighters(run) == [0]
 }
 
 pub fn one_blueprint_makes_one_part_test() {

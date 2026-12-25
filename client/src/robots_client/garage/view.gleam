@@ -29,8 +29,8 @@ import robots_client/garage/model.{
   ClickChassis, ClickInstalled, ClickOwnChassis, ClickSpare, Draft, ForSale,
   FrontTab, GoTab, Install, Leave, NewRobotTab, OverclockPicked, OwnChassis,
   Picked, Rebuild, Remove, RobotTab, SellTab, SpareChassis, StockBlueprint,
-  StockPart, StockRobot, Swap, UpgradePicked, at_battle, at_shop, current_tab,
-  upgrade_target,
+  StockPart, StockRobot, Swap, UpgradePicked, at_battle, at_shop, can_assemble,
+  current_tab, upgrade_target,
 }
 
 /// What the garage shows: the run, what's selected, the open tab (made
@@ -73,7 +73,7 @@ pub fn done_lines(g: GarageView) -> List(Element(Msg)) {
 }
 
 /// Battle (before a battle) | Buy | Sell (at a shop) | a tab per robot |
-/// + New robot.
+/// + New robot (with a spare chassis and room in the truck).
 pub fn garage_tabs(g: GarageView) -> Element(Msg) {
   let open = g.tab
   tabs(
@@ -93,7 +93,10 @@ pub fn garage_tabs(g: GarageView) -> Element(Msg) {
       list.index_map(g.run.robots, fn(bot, r) {
         #(bot.name, open == RobotTab(r), GoTab(RobotTab(r)))
       }),
-      [#("+ New robot", open == NewRobotTab, GoTab(NewRobotTab))],
+      case can_assemble(g.run) {
+        True -> [#("+ New robot", open == NewRobotTab, GoTab(NewRobotTab))]
+        False -> []
+      },
     ]),
   )
 }

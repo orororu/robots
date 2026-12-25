@@ -1,8 +1,6 @@
 //// Battles: the order, the battle being fought, its report, and their
 //// messages.
 
-import gleam/int
-import gleam/list
 import gleam/option.{type Option, None}
 import robots/ai/brain
 import robots/construction/robot.{type Robot}
@@ -66,6 +64,7 @@ pub type Msg {
   Continue
 }
 
+/// The robots that can fight, in truck order (unfinished ones sit out).
 pub fn default_order(run: Run) -> List(Int) {
-  int.range(0, list.length(run.robots), [], list.prepend) |> list.reverse
+  state.fighters(run)
 }

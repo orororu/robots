@@ -219,6 +219,21 @@ pub fn the_battle_tab_shows_the_robots_test() {
   assert string.contains(page, "Big plasma cell")
 }
 
+pub fn an_unfinished_robot_sits_the_battle_out_test() {
+  use layout <- list.each(fixtures.layouts)
+  let run = fixtures.at_battle()
+  let later = state.Bot("Later", components.frame(), [components.laser()])
+  let run = Run(..run, robots: list.append(run.robots, [later]))
+  let model = fixtures.model_in(run, layout)
+  assert model.combat.order == [0]
+  let page = element.to_string(element.fragment(screens.current(model).body))
+  assert string.contains(page, "SITTING IT OUT")
+  assert string.contains(
+    page,
+    "Later (Frame) sits battles out: needs a battery",
+  )
+}
+
 /// The screen after walking from the map into a "?" that is `event`.
 fn into_mystery(event: map.Event, layout: layout.Layout) -> String {
   element.to_string(element.fragment(mystery_screen(event, layout).body))

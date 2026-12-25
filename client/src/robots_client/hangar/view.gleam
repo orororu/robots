@@ -16,20 +16,21 @@ import robots/meta/profile.{type Profile}
 import robots/rules/scale.{type Scale}
 
 import robots/run/price
+import robots/run/state
 import robots_client/common/kinds.{chassis_table, robot_table, spare_table}
 import robots_client/common/preview.{preview_section}
 import robots_client/common/ui.{
   type Choice, type Screen, Choice, act, act_bad, button_class, choice,
   choice_item, note, screen, tabs, text,
 }
-import robots_client/common/wording.{describe_profile_error, robot_title}
+import robots_client/common/wording.{describe_profile_error, needs, robot_title}
 import robots_client/hangar/model.{
-  type Hangar, type Msg, AddPart, AssembleDesign, HangarGo, HangarInstalled,
-  HangarOwnChassis, HangarSelect, HangarSpare, HangarSpareChassis, Lab, NewRoom,
-  Overview, PickDesignChassis, PickDraft, PickFound, PickGarage,
-  PickSpareChassis, RemovePart, Research, Room, SellBlueprint, StartRun,
-  SwapPart, ToMenu, UseChassis, at, blueprint_component, design_bot, room,
-  spare_chassis, spare_parts,
+  type Hangar, type Msg, AddPart, AssembleDesign, Hangar, HangarGo,
+  HangarInstalled, HangarOwnChassis, HangarSelect, HangarSpare,
+  HangarSpareChassis, Lab, NewRoom, Overview, PickDesignChassis, PickDraft,
+  PickFound, PickGarage, PickSpareChassis, RemovePart, Research, Room,
+  SellBlueprint, StartRun, SwapPart, ToMenu, UseChassis, at, blueprint_component,
+  design_bot, room, spare_chassis, spare_parts,
 }
 
 /// What the hangar's views need: the profile, the hangar being edited, and
@@ -40,6 +41,11 @@ pub type HangarView {
 
 pub fn view_hangar(v: HangarView) -> Screen(Msg) {
   let h = v.hangar
+  let h = case h.screen == NewRoom && !can_design(v) {
+    True -> Hangar(..h, screen: Overview)
+    False -> h
+  }
+  let v = HangarView(..v, hangar: h)
   let #(body, note) = case h.screen {
     Overview -> #(
       view_hangar_overview(v),
@@ -64,9 +70,26 @@ pub fn view_hangar(v: HangarView) -> Screen(Msg) {
 /// Whether the design can be fabricated, or why not.
 pub fn design_status(p: Profile, d: profile.Design) -> Element(Msg) {
   case profile.fabricate(p, d) {
-    Ok(_) -> text("ally", "✓ ready to fabricate")
+    Ok(bot) ->
+      case state.build(bot) {
+        Ok(_) -> text("ally", "✓ ready to fabricate")
+        Error(state.CantBuild(errors:, ..)) ->
+          text(
+            "dim",
+            "✓ ready to fabricate · sits battles out: " <> needs(errors),
+          )
+        Error(_) -> text("ally", "✓ ready to fabricate")
+      }
     Error(e) -> text("foe", "✗ " <> describe_profile_error(e))
   }
+}
+
+/// Whether another robot could be designed: a spare chassis, and room in
+/// the truck.
+pub fn can_design(v: HangarView) -> Bool {
+  let h = v.hangar
+  spare_chassis(v.profile, h.designs) != []
+  && list.length(h.designs) < v.profile.truck
 }
 
 pub fn hangar_tabs(v: HangarView) -> Element(Msg) {
@@ -87,7 +110,10 @@ pub fn hangar_tabs(v: HangarView) -> Element(Msg) {
       list.index_map(h.designs, fn(d, i) {
         #(d.name, h.screen == Room(i), HangarGo(Room(i)))
       }),
-      [#("+ New robot", h.screen == NewRoom, HangarGo(NewRoom))],
+      case can_design(v) {
+        True -> [#("+ New robot", h.screen == NewRoom, HangarGo(NewRoom))]
+        False -> []
+      },
     )
   ])
 }
@@ -346,20 +372,33 @@ fn rebuild_check(
   case spare_chassis_at(v, i) {
     Some(c) -> {
       let #(kept, dropped) = builder.fit(c, d.parts)
+      let back = case dropped {
+        [] -> ""
+        _ ->
+          " · back to the spares: "
+          <> string.join(list.map(dropped, part.display_name), ", ")
+      }
       case builder.build(d.name, c, kept) {
         Ok(_) -> [
           note("ally", case dropped {
             [] -> "✓ every part fits"
-            _ ->
-              "✓ it works · back to the spares: "
-              <> string.join(list.map(dropped, part.display_name), ", ")
+            _ -> "✓ it works" <> back
           }),
         ]
         Error(errors) -> [
-          note(
-            "foe",
-            "✗ " <> string.join(list.map(errors, builder.describe_error), "; "),
-          ),
+          case builder.only_missing(errors) {
+            True ->
+              note(
+                "dim",
+                "✓ it fits, but sits battles out: " <> needs(errors) <> back,
+              )
+            False ->
+              note(
+                "foe",
+                "✗ "
+                  <> string.join(list.map(errors, builder.describe_error), "; "),
+              )
+          },
         ]
       }
     }
@@ -411,7 +450,15 @@ pub fn new_design_room(v: HangarView) -> #(Element(Msg), String) {
       case attempt {
         Some(Ok(_)) -> "✓ it can be built: assemble it"
         Some(Error(errors)) ->
-          "✗ " <> string.join(list.map(errors, builder.describe_error), "; ")
+          case builder.only_missing(errors) {
+            True ->
+              "✓ it can be built, and finished in a run (it sits battles out: "
+              <> needs(errors)
+              <> "): assemble it"
+            False ->
+              "✗ "
+              <> string.join(list.map(errors, builder.describe_error), "; ")
+          }
         None -> ""
       }
     }

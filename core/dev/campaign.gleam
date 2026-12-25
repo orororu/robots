@@ -22,6 +22,7 @@ import gleam/int
 import gleam/io
 import gleam/list
 import gleam/order
+import gleam/result
 import gleam/string
 import robots/construction/builder
 import robots/construction/part.{type Component}
@@ -52,6 +53,10 @@ type Entry {
     data: Int,
     found: Int,
     robots: Int,
+    /// Robots at the start that can fight (the rest are unfinished).
+    fighting: Int,
+    /// 1 when the run started with an unfinished robot and finished it.
+    finished: Int,
     researched: Int,
     profile_data: Int,
   )
@@ -96,7 +101,7 @@ fn campaign(player: Int, policy: Policy) -> List(Entry) {
           Redesign -> redesign(p)
         }
         let assert Ok(start) = profile.start(p, player * 1000 + r)
-        let #(ending, _) =
+        let #(ending, fights) =
           run.autoplay(
             start,
             player * 1000 + r,
@@ -108,6 +113,19 @@ fn campaign(player: Int, policy: Policy) -> List(Entry) {
             data: ending.data,
             found: ending.blueprints,
             robots: list.length(start.robots),
+            fighting: list.length(state.fighters(start)),
+            // A battle with more robots than could fight at the start: an
+            // unfinished one was finished (or one was built or bought).
+            finished: case
+              list.length(state.fighters(start)) < list.length(start.robots)
+            {
+              True ->
+                list.count(fights, fn(f) {
+                  f.fighters > list.length(state.fighters(start))
+                })
+                |> int.min(1)
+              False -> 0
+            },
             researched: list.length(p.researched),
             profile_data: p.data,
           )
@@ -156,10 +174,16 @@ fn is_chassis(b: Blueprint) -> Bool {
 fn redesign(p: Profile) -> Profile {
   let #(_, designs) =
     list.map_fold(
-      int.range(1, p.truck + 1, [], list.prepend),
+      list.reverse(int.range(1, p.truck + 1, [], list.prepend)),
       p.researched,
       fn(pool, i) {
-        case best_design(pool) {
+        // The first robot must fight; the others may be unfinished.
+        let design = case best_design(pool), i > 1 {
+          Ok(design), _ -> Ok(design)
+          Error(Nil), True -> unfinished_design(pool)
+          Error(Nil), False -> Error(Nil)
+        }
+        case design {
           Ok(#(chassis, parts)) -> {
             let used = [
               ChassisBlueprint(chassis),
@@ -224,6 +248,58 @@ fn best_design(
   }
 }
 
+/// When no complete robot can be built: the priciest chassis with the
+/// priciest weapon or battery that fits it, and the armor that fits, to be
+/// finished in a run.
+fn unfinished_design(
+  pool: List(Blueprint),
+) -> Result(#(String, List(Component)), Nil) {
+  let parts =
+    list.filter_map(pool, fn(b) {
+      case b {
+        PartBlueprint(c) -> Ok(c)
+        _ -> Error(Nil)
+      }
+    })
+    |> list.sort(fn(a, b) { int.compare(price.of(b), price.of(a)) })
+  let chassis =
+    list.filter_map(pool, fn(b) {
+      case b {
+        ChassisBlueprint(name) -> blueprint.chassis(name)
+        _ -> Error(Nil)
+      }
+    })
+    |> list.unique
+  let add = fn(bot: state.Bot, p: Component) {
+    let with = state.Bot(..bot, parts: list.append(bot.parts, [p]))
+    case state.fits(with) {
+      Ok(Nil) -> with
+      Error(_) -> bot
+    }
+  }
+  list.map(chassis, fn(c) {
+    let bare = state.Bot("", c, [])
+    let essential =
+      list.find(parts, fn(p) {
+        { p.kind == part.Weapon || p.kind == part.Battery }
+        && state.fits(state.Bot(..bare, parts: [p])) == Ok(Nil)
+      })
+    let bot = case essential {
+      Ok(p) -> state.Bot(..bare, parts: [p])
+      Error(Nil) -> bare
+    }
+    let armor =
+      list.filter(remove_all(parts, bot.parts), fn(p: Component) {
+        p.kind == part.Armor
+      })
+    let bot = list.fold(armor, bot, add)
+    #(score(bot), #(c.name, bot.parts))
+  })
+  |> list.sort(fn(a, b) { int.compare(b.0, a.0) })
+  |> list.first
+  |> result.map(fn(best) { best.1 })
+}
+
 /// Add the spares worth it, armor first, then the priciest.
 fn fill(bot: state.Bot, spares: List(Component)) -> state.Bot {
   let ordered =
@@ -262,7 +338,7 @@ fn remove_one(items: List(a), item: a) -> List(a) {
 
 fn report(campaigns: List(List(Entry))) -> Nil {
   io.println(
-    "  run   reach L2  reach L3  robots  2 robots  researched  data/run  found/run  data banked",
+    "  run   reach L2  reach L3  robots  fighting  unfinished  finished  researched  data/run  found/run  data banked",
   )
   list.each(checkpoints, fn(n) {
     let at =
@@ -282,7 +358,13 @@ fn report(campaigns: List(List(Entry))) -> Nil {
       <> string.pad_start(share(fn(e: Entry) { e.level >= 2 }), 11, " ")
       <> string.pad_start(share(fn(e: Entry) { e.level >= 3 }), 10, " ")
       <> string.pad_start(avg(fn(e: Entry) { e.robots }), 8, " ")
-      <> string.pad_start(share(fn(e: Entry) { e.robots >= 2 }), 10, " ")
+      <> string.pad_start(avg(fn(e: Entry) { e.fighting }), 10, " ")
+      <> string.pad_start(
+        share(fn(e: Entry) { e.robots > e.fighting }),
+        12,
+        " ",
+      )
+      <> string.pad_start(share(fn(e: Entry) { e.finished > 0 }), 10, " ")
       <> string.pad_start(avg(fn(e: Entry) { e.researched }), 12, " ")
       <> string.pad_start(avg(fn(e: Entry) { e.data }), 10, " ")
       <> string.pad_start(avg(fn(e: Entry) { e.found }), 11, " ")
