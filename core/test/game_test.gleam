@@ -682,12 +682,12 @@ pub fn smoke_does_not_block_beams_test() {
   assert burst_slot.value == 0
 }
 
-pub fn a_machine_gun_sweep_destroys_a_fresh_drone_test() {
+pub fn a_machine_gun_sweep_destroys_a_grown_drone_test() {
   let assert Ok(sweep) =
     list.find(components.machine_gun().cards, fn(c) { c.name == "Sweep" })
   let g =
     arena([], [sweep])
-    |> with_tables([drone_at(15), slot(laser())], [slot(sweep)])
+    |> with_tables([drone_at(30), slot(laser())], [slot(sweep)])
   let assert Ok(g) = game.update(g, PlayCard(P2, 0, 0))
   assert list.map(g.p1.table, fn(s) { s.card.name }) == ["Laser"]
 }

@@ -17,10 +17,12 @@
 ////
 //// Run with `gleam run -m campaign`.
 
+import gleam/dict
 import gleam/float
 import gleam/int
 import gleam/io
 import gleam/list
+import gleam/option
 import gleam/order
 import gleam/result
 import gleam/string
@@ -59,6 +61,8 @@ type Entry {
     finished: Int,
     researched: Int,
     profile_data: Int,
+    /// Who ended the run ("" if it beat the last level).
+    killer: String,
   )
 }
 
@@ -127,6 +131,7 @@ fn campaign(player: Int, policy: Policy) -> List(Entry) {
               False -> 0
             },
             researched: list.length(p.researched),
+            killer: ending.killer,
             profile_data: p.data,
           )
         #(profile.finish(p, ending.final), entry)
@@ -338,7 +343,7 @@ fn remove_one(items: List(a), item: a) -> List(a) {
 
 fn report(campaigns: List(List(Entry))) -> Nil {
   io.println(
-    "  run   reach L2  reach L3  robots  fighting  unfinished  finished  researched  data/run  found/run  data banked",
+    "  run   reach L2  reach L3  reach L4  reach L5  beat L5  robots  fighting  unfinished  finished  researched  data/run  found/run  data banked",
   )
   list.each(checkpoints, fn(n) {
     let at =
@@ -357,6 +362,13 @@ fn report(campaigns: List(List(Entry))) -> Nil {
       <> string.pad_start(int.to_string(n), 3, " ")
       <> string.pad_start(share(fn(e: Entry) { e.level >= 2 }), 11, " ")
       <> string.pad_start(share(fn(e: Entry) { e.level >= 3 }), 10, " ")
+      <> string.pad_start(share(fn(e: Entry) { e.level >= 4 }), 10, " ")
+      <> string.pad_start(share(fn(e: Entry) { e.level >= 5 }), 10, " ")
+      <> string.pad_start(
+        share(fn(e: Entry) { e.level > run.last_level }),
+        9,
+        " ",
+      )
       <> string.pad_start(avg(fn(e: Entry) { e.robots }), 8, " ")
       <> string.pad_start(avg(fn(e: Entry) { e.fighting }), 10, " ")
       <> string.pad_start(
@@ -371,9 +383,37 @@ fn report(campaigns: List(List(Entry))) -> Nil {
       <> string.pad_start(avg(fn(e: Entry) { e.profile_data }), 13, " "),
     )
   })
+  // What ends the runs on each level, over the whole campaign.
+  let all = list.flatten(campaigns)
+  list.each([1, 2, 3], fn(level) {
+    let ended = list.filter(all, fn(e: Entry) { e.level == level })
+    let counts =
+      list.fold(ended, dict.new(), fn(d, e: Entry) {
+        dict.upsert(d, e.killer, fn(n) { option.unwrap(n, 0) + 1 })
+      })
+      |> dict.to_list
+      |> list.sort(fn(a, b) { int.compare(b.1, a.1) })
+      |> list.take(5)
+    io.println(
+      "\n  ended on level "
+      <> int.to_string(level)
+      <> " ("
+      <> int.to_string(list.length(ended))
+      <> " runs): "
+      <> string.join(
+        list.map(counts, fn(c) {
+          c.0
+          <> " "
+          <> int.to_string(c.1 * 100 / int.max(1, list.length(ended)))
+          <> "%"
+        }),
+        ", ",
+      ),
+    )
+  })
   // Across each third of the campaign, so luck evens out.
   let thirds = [#(1, 10), #(11, 20), #(21, 30)]
-  io.println("\n  runs    reach L2  reach L3")
+  io.println("\n  runs    reach L2  reach L3  reach L4  reach L5  beat L5")
   list.each(thirds, fn(t) {
     let #(from, to) = t
     let entries =
@@ -387,7 +427,14 @@ fn report(campaigns: List(List(Entry))) -> Nil {
       "  "
       <> string.pad_end(int.to_string(from) <> "-" <> int.to_string(to), 7, " ")
       <> string.pad_start(share(fn(e: Entry) { e.level >= 2 }), 9, " ")
-      <> string.pad_start(share(fn(e: Entry) { e.level >= 3 }), 10, " "),
+      <> string.pad_start(share(fn(e: Entry) { e.level >= 3 }), 10, " ")
+      <> string.pad_start(share(fn(e: Entry) { e.level >= 4 }), 10, " ")
+      <> string.pad_start(share(fn(e: Entry) { e.level >= 5 }), 10, " ")
+      <> string.pad_start(
+        share(fn(e: Entry) { e.level > run.last_level }),
+        9,
+        " ",
+      ),
     )
   })
 }

@@ -9,9 +9,10 @@
 //// battle and shop it installs spares worth it (armor; other parts only on
 //// a robot short of cards, never a dead card), swaps broken plates for
 //// looted armor, and builds a robot
-//// from a spare chassis when it has a weapon and a battery for it. It never
-//// trades weapons, so it's still a floor for what a player can do. At a
+//// from a spare chassis when it has a weapon and a battery for it. At a
 //// workshop it upgrades its priciest installed component.
+//// Before every battle it sees coming (not an ambush) it refits its robots
+//// for that enemy: see `prepare`.
 ////
 //// Run with `gleam run -m run`.
 
@@ -31,6 +32,7 @@ import robots/construction/wear
 import robots/content/enemies
 import robots/rules/game
 import robots/rules/rng.{type Seed}
+import prepare
 import robots/run/map.{type Map}
 import robots/run/price
 import robots/run/shop
@@ -42,8 +44,8 @@ const runs = 100
 /// Enough money to make a detour to a repair shop worth it.
 const shop_money = 20
 
-/// Stop after beating this level's boss.
-const last_level = 3
+/// Stop after beating this level's boss: the last level built.
+pub const last_level = 5
 
 pub fn main() -> Nil {
   list.each([1, 2, 3], fn(level) {
@@ -256,9 +258,14 @@ fn play(
       let assert Ok(run) = state.leave(run)
       play(run, seed, battles, fights, team, style)
     }
-    state.Fighting(_) -> {
+    state.Fighting(id) -> {
       let assert Ok(#(tier, _)) = state.battle(run)
       let assert Ok(foes) = state.foes(run)
+      // Refit for the enemy it sees coming; an ambush gives no time.
+      let run = case map.node(run.map, id) {
+        Ok(map.Node(hidden: False, ..)) -> prepare.refit(run, foes, fits)
+        _ -> run
+      }
       let order = battle_order(run)
       let assert Ok(squad) = state.team(run, order)
       let #(battle_seed, seed) = rng.next(seed)
@@ -396,15 +403,22 @@ pub fn fits(bot: state.Bot) -> Bool {
   }
 }
 
-/// Worth installing `p` on `bot`: armor always (more HP); other parts only
+/// Worth installing `p` on `bot`: armor always (more HP); a weapon while a
+/// weapon mount is empty (a Tinker with a Machine gun beside its Laser beat
+/// the level 3 drone robots that the plain Tinker lost to); other parts only
 /// while the deck is short of `builder.minimum_deck` (extra cards dilute a
 /// full deck: a second Buckler made the Tinker much weaker).
 pub fn worth(bot: state.Bot, p: part.Component) -> Bool {
   let short = builder.deck_size(bot.chassis, bot.parts) < builder.minimum_deck
   let with = state.Bot(..bot, parts: [p, ..bot.parts])
+  let weapons = list.count(bot.parts, fn(q) { q.kind == part.Weapon })
+  let free_mount =
+    p.kind == part.Weapon && weapons < list.length(bot.chassis.weapon_mounts)
   case state.can_fight(bot) {
     True ->
-      { p.kind == part.Armor || short } && !wear.is_broken(p) && fits(with)
+      { p.kind == part.Armor || free_mount || short }
+      && !wear.is_broken(p)
+      && fits(with)
     // Unfinished: the weapon or battery it lacks, if it fits the chassis.
     False -> missing(bot, p) && state.fits(with) == Ok(Nil)
   }

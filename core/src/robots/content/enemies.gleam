@@ -963,7 +963,8 @@ pub fn hive_keeper() -> Enemy {
     "Hive keeper",
     "A hive bay and a laser: a drone swarm that strikes harder together.",
     c.frame(),
-    [c.hive_bay(), c.laser(), c.deflector(), c.cell(), c.plating()],
+    // No plating: with it, no starter robot beat it.
+    [c.hive_bay(), c.laser(), c.deflector(), c.cell()],
   )
 }
 
@@ -973,7 +974,8 @@ pub fn drone_tender() -> Enemy {
     "Drone tender",
     "A drone bay and point defence: its drones fly, yours fall.",
     c.brute(),
-    [c.drone_bay(), c.point_defence(), c.cell(), c.plating()],
+    // No plating: with it, no starter robot beat it.
+    [c.drone_bay(), c.point_defence(), c.cell()],
   )
 }
 

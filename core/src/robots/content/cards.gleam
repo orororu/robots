@@ -267,10 +267,11 @@ pub fn long_burst() -> Card {
   attack("Long burst", [Range, Kinetic], 8, 7)
 }
 
-/// Sprays the air: destroys a freshly launched drone, or halves a grown one.
-/// Outside the band (a counter).
+/// Sprays the air: destroys a drone, even fully grown, like a Shoot down
+/// but costlier. Outside the band (a counter). It used to only halve a
+/// grown drone (15).
 pub fn sweep() -> Card {
-  defence("Sweep", [Range, Kinetic], 5, 15, One([Drone]))
+  defence("Sweep", [Range, Kinetic], 5, 30, One([Drone]))
 }
 
 /// Playable once per match and much stronger than a normal attack. At 15/30
