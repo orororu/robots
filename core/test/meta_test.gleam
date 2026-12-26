@@ -387,8 +387,7 @@ pub fn rebuilding_a_design_sends_what_doesnt_fit_to_the_spares_test() {
     ])
   // The Scout's small mounts can't take the Laser: without another weapon
   // nothing could fight.
-  assert profile.rebuild(p, p.designs, 0, "Scout")
-    == Error(profile.NoFighter)
+  assert profile.rebuild(p, p.designs, 0, "Scout") == Error(profile.NoFighter)
   let assert Ok([gunner]) =
     profile.change_parts(p, p.designs, 0, [], [components.machine_gun()])
   let assert Ok(#([scout], dropped)) = profile.rebuild(p, [gunner], 0, "Scout")
@@ -414,4 +413,42 @@ pub fn designs_saved_overweight_lose_what_doesnt_fit_test() {
 fn starters_parts() -> List(part.Component) {
   let assert [tinker] = profile.new().designs
   tinker.parts
+}
+
+// NAMES ------------------------------------------------------------------------
+
+pub fn new_robots_are_named_after_their_chassis_test() {
+  assert state.name_for("Scout", ["Tinker"]) == "Scout"
+  assert state.name_for("Scout", ["Scout", "Scout 2"]) == "Scout 3"
+  assert state.named_for("Scout 2", "Scout")
+  assert !state.named_for("Scouter", "Scout")
+  assert !state.named_for("Tinker", "Frame")
+}
+
+pub fn a_rebuilt_design_named_after_its_chassis_takes_the_new_name_test() {
+  let p =
+    Profile(..profile.new(), researched: [
+      ChassisBlueprint("Scout"),
+      PartBlueprint(components.machine_gun()),
+      ..profile.new().researched
+    ])
+  let assert Ok([gunner]) =
+    profile.change_parts(p, p.designs, 0, [], [components.machine_gun()])
+  // The Tinker keeps its own name; a robot called "Frame" becomes "Scout".
+  let assert Ok(#([kept], _)) = profile.rebuild(p, [gunner], 0, "Scout")
+  assert kept.name == "Tinker"
+  let assert Ok(#([renamed], _)) =
+    profile.rebuild(p, [Design(..gunner, name: "Frame")], 0, "Scout")
+  assert renamed.name == "Scout"
+}
+
+pub fn old_default_design_names_take_their_chassis_name_test() {
+  let assert [tinker] = profile.new().designs
+  let assert [a, b] =
+    profile.fitted([
+      Design(..tinker, name: "Robot 1"),
+      Design(..tinker, name: "Robot 2"),
+    ])
+  assert a.name == "Frame"
+  assert b.name == "Frame 2"
 }

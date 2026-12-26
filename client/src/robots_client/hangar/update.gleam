@@ -8,7 +8,6 @@
 //// They're pure; the root saves the profile and the run, and shows the
 //// messages.
 
-import gleam/int
 import gleam/list
 import gleam/option.{None, Some}
 import gleam/result
@@ -24,8 +23,7 @@ import robots_client/hangar/model.{
   HangarSpareChassis, NewRoom, NoHangarPick, PickDesignChassis, PickDraft,
   PickFound, PickGarage, PickSpareChassis, RemovePart, Research, Room,
   SellBlueprint, StartRun, SwapPart, ToMenu, UseChassis, at, change_room,
-  rebuild_room, room,
-  spare_chassis, spare_parts, tidy, toggle,
+  rebuild_room, room, spare_chassis, spare_parts, tidy, toggle,
 }
 
 /// What a hangar message did.
@@ -149,7 +147,10 @@ fn edit(p: Profile, h: Hangar, msg: Msg) -> Result(#(Hangar, String), String) {
         Some(chassis) -> {
           let new =
             profile.Design(
-              name: "Robot " <> int.to_string(list.length(h.designs) + 1),
+              name: state.name_for(
+                chassis,
+                list.map(h.designs, fn(d) { d.name }),
+              ),
               chassis:,
               parts: list.filter_map(parts, fn(j) {
                 at(spares, j) |> option.to_result(Nil)

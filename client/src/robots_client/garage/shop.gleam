@@ -22,9 +22,9 @@ import robots_client/common/ui.{
 }
 import robots_client/common/wording.{describe_error, part_stat, robot_title}
 import robots_client/garage/model.{
-  type Msg, Buy, BuyTab, ClickChassis, ClickForSale, ClickOwnChassis,
-  ClickSpare, ForSale, FrontTab, GoTab, Leave, OwnChassis, Picked, RepairAll, RepairOne, SellPicked, SellTab,
-  SpareChassis, StockBlueprint, StockPart, StockRobot,
+  type Msg, Buy, BuyTab, ClickChassis, ClickForSale, ClickOwnChassis, ClickSpare,
+  ForSale, FrontTab, GoTab, Leave, OwnChassis, Picked, RepairAll, RepairOne,
+  SellPicked, SellTab, SpareChassis, StockBlueprint, StockPart, StockRobot,
 }
 import robots_client/garage/view.{
   type GarageView, front, garage_buttons, garage_note, garage_tabs, view_garage,

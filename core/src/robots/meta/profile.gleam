@@ -305,18 +305,42 @@ pub fn rebuild(
   use #(bot, dropped) <- result.try(
     state.rebuild_bot(bot, frame) |> result.map_error(from_state),
   )
+  let others =
+    list.index_map(designs, fn(o, i) { #(i, o.name) })
+    |> list.filter_map(fn(x) {
+      case x.0 == index {
+        True -> Error(Nil)
+        False -> Ok(x.1)
+      }
+    })
+  let name = state.renamed(bot, d.chassis, others)
   use designs <- result.try(edited(
     profile,
     designs,
     index,
-    Design(..d, chassis:, parts: bot.parts),
+    Design(name:, chassis:, parts: bot.parts),
   ))
   Ok(#(designs, dropped))
 }
 
 /// Each design with the parts that don't fit its chassis left out (they
-/// go back to the spares), for designs saved before the fabricator checked.
+/// go back to the spares), for designs saved before the fabricator checked;
+/// and one still called "Robot 2" (the old default) named after its
+/// chassis.
 pub fn fitted(designs: List(Design)) -> List(Design) {
+  let designs =
+    list.index_fold(designs, [], fn(done, d, i) {
+      let others =
+        list.append(
+          list.map(done, fn(o: Design) { o.name }),
+          list.drop(designs, i + 1) |> list.map(fn(o) { o.name }),
+        )
+      let d = case state.named_for(d.name, "Robot") {
+        True -> Design(..d, name: state.name_for(d.chassis, others))
+        False -> d
+      }
+      list.append(done, [d])
+    })
   list.index_map(designs, fn(d, i) {
     case design_at(designs, i) {
       Ok(#(_, bot)) ->
@@ -330,7 +354,10 @@ pub fn fitted(designs: List(Design)) -> List(Design) {
   })
 }
 
-fn design_at(designs: List(Design), index: Int) -> Result(#(Design, Bot), Error) {
+fn design_at(
+  designs: List(Design),
+  index: Int,
+) -> Result(#(Design, Bot), Error) {
   use d <- result.try(case index >= 0 {
     True ->
       list.drop(designs, index)

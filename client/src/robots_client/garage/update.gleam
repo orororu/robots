@@ -2,7 +2,6 @@
 //// actions change the run. Pure: the root saves the run and shows the
 //// messages.
 
-import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
@@ -139,7 +138,11 @@ fn act(
     Remove, Picked(Some(#(robot, p)), _) ->
       plain(state.uninstall(run, robot, p))
     Assemble, Draft(chassis, parts, _) -> {
-      let name = "Robot " <> int.to_string(list.length(run.robots) + 1)
+      let name = case list.drop(run.chassis, chassis) {
+        [frame, ..] ->
+          state.name_for(frame.name, list.map(run.robots, fn(b) { b.name }))
+        [] -> "Robot"
+      }
       let result = state.assemble(run, name, chassis, parts)
       // Open the new robot's room.
       let open = fn(g) { Garage(..g, tab: RobotTab(list.length(run.robots))) }

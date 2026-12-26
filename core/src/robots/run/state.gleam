@@ -35,6 +35,7 @@ import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
+import gleam/string
 import robots/construction/builder.{type BuildError, type Chassis}
 import robots/construction/part.{type Component}
 import robots/construction/robot.{type Robot}
@@ -1019,6 +1020,8 @@ pub fn rebuild(
     |> result.replace_error(NoSuchChassis),
   )
   use #(rebuilt, dropped) <- result.try(rebuild_bot(bot, frame))
+  let others = list.map(remove_at(run.robots, robot), fn(b) { b.name })
+  let rebuilt = Bot(..rebuilt, name: renamed(rebuilt, bot.chassis.name, others))
   let robots = replace(run.robots, robot, rebuilt)
   use <- require(list.any(robots, can_fight), NoFighter)
   Ok(#(
@@ -1030,6 +1033,44 @@ pub fn rebuild(
     ),
     dropped,
   ))
+}
+
+// NAMES -------------------------------------------------------------------------
+
+/// A name for a new robot on chassis `chassis`: the chassis' name, numbered
+/// when another robot has it already ("Scout", "Scout 2").
+pub fn name_for(chassis: String, taken: List(String)) -> String {
+  next_free(chassis, 1, taken)
+}
+
+fn next_free(chassis: String, n: Int, taken: List(String)) -> String {
+  let name = case n {
+    1 -> chassis
+    _ -> chassis <> " " <> int.to_string(n)
+  }
+  case list.contains(taken, name) {
+    True -> next_free(chassis, n + 1, taken)
+    False -> name
+  }
+}
+
+/// Whether `name` is one `name_for` gives a robot on `chassis`.
+pub fn named_for(name: String, chassis: String) -> Bool {
+  name == chassis
+  || case string.split_once(name, chassis <> " ") {
+    Ok(#("", n)) -> int.parse(n) |> result.is_ok
+    _ -> False
+  }
+}
+
+/// The name of robot `bot` after it moves from chassis `old` to another:
+/// named after its old chassis, it takes the new one's name; a name of its
+/// own stays.
+pub fn renamed(bot: Bot, old: String, others: List(String)) -> String {
+  case named_for(bot.name, old) {
+    True -> name_for(bot.chassis.name, others)
+    False -> bot.name
+  }
 }
 
 // ONE ROBOT ---------------------------------------------------------------------
