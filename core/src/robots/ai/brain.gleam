@@ -319,14 +319,17 @@ fn effect_score(
       }
     card.OpponentHp ->
       case still_growing(slot), foe_drones {
-        // A growing card waits until fully grown, unless it would win the
-        // match, or the opponent can knock it back down: then it's fired
-        // once it's worth its cost.
+        // A growing card waits until fully grown: growth is what it's for
+        // (a bigger strike, and a drone soaks more meanwhile). It's fired
+        // early when it would win the match, or once it's worth its cost
+        // when the opponent has a card on the table that would knock it
+        // down (a Sweep, a Shoot down). One only somewhere in their deck
+        // isn't a reason: firing at once gave up half of every drone.
         True, [] if slot.value >= foe.robot.hp -> finishing_blow
         True, _ ->
           case
             slot.value >= slot.card.cost
-            && can_lower(game.other(side), state, slot.card)
+            && can_lower(foe.table, slot.card)
           {
             True -> int.to_float(slot.value)
             False -> 0.0
@@ -425,11 +428,10 @@ fn hopeless(state: Game, side: Side, c: card.Card) -> Bool {
   }
 }
 
-/// Whether `side`'s robot has a card that can lower `target` on the table.
-fn can_lower(side: Side, state: Game, target: card.Card) -> Bool {
-  robot.deck(game.combatant_of(state, side).robot)
-  |> list.any(fn(c) {
-    case c.target {
+/// Whether a card on `table` could lower `target`.
+fn can_lower(table: List(Slot), target: card.Card) -> Bool {
+  list.any(table, fn(s) {
+    case s.card.target {
       card.Opponent(All(tags))
       | card.Opponent(One(tags))
       | card.Both(All(tags))

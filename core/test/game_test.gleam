@@ -428,18 +428,50 @@ pub fn ai_lets_a_compress_grow_instead_of_clearing_it_test() {
 }
 
 pub fn ai_fires_a_compress_the_opponent_can_knock_down_test() {
-  // The opponent carries a Parry: waiting for the full 50 risks being
+  // A Parry on the opponent's table: waiting for the full 50 risks being
   // knocked back down, so once the Compress is worth its cost (20), it's
   // fired.
   let g =
     arena([], [laser()])
-    |> with_tables([table.placed(cards.compress(), 0)], [slot(laser())])
-  let g =
-    Game(..g, p2: Combatant(..g.p2, robot: bot("Beta", [laser(), parry()])))
+    |> with_tables([table.placed(cards.compress(), 0)], [
+      slot(laser()),
+      slot(parry()),
+    ])
   // 5 s: about 11, less than it costs.
   assert brain.choose(g, P1, 5000) == Error(Nil)
   // 20 s: about 27.
   assert brain.choose(g, P1, 20_000) == Ok(0)
+  // A Parry only in the opponent's deck isn't a reason: it keeps growing.
+  let in_deck =
+    arena([], [laser()])
+    |> with_tables([table.placed(cards.compress(), 0)], [slot(laser())])
+  let in_deck =
+    Game(
+      ..in_deck,
+      p2: Combatant(..in_deck.p2, robot: bot("Beta", [laser(), parry()])),
+    )
+  assert brain.choose(in_deck, P1, 20_000) == Error(Nil)
+}
+
+pub fn ai_lets_a_drone_grow_unless_a_sweep_is_on_the_table_test() {
+  let assert Ok(sweep) =
+    list.find(components.machine_gun().cards, fn(c) { c.name == "Sweep" })
+  // A machine gun in the opponent's deck, no Sweep drawn: the drone grows.
+  let g =
+    arena([], [laser()])
+    |> with_tables([table.placed(cards.drone(), 0)], [slot(laser())])
+  let g = Game(..g, p2: Combatant(..g.p2, robot: bot("Beta", [laser(), sweep])))
+  assert brain.choose(g, P1, 5000) == Error(Nil)
+  // Fully grown (30 after 15 s): strike.
+  assert brain.choose(g, P1, 16_000) == Ok(0)
+  // A Sweep on their table: fire it before it's swept away.
+  let swept =
+    arena([], [laser()])
+    |> with_tables([table.placed(cards.drone(), 0)], [
+      slot(laser()),
+      slot(sweep),
+    ])
+  assert brain.choose(swept, P1, 5000) == Ok(0)
 }
 
 // ENERGY AND ERRORS -----------------------------------------------------------
