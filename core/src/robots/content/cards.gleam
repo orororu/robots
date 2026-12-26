@@ -267,8 +267,8 @@ pub fn long_burst() -> Card {
   attack("Long burst", [Range, Kinetic], 8, 7)
 }
 
-/// Sprays the air: destroys a drone, even fully grown, like a Shoot down
-/// but costlier. Outside the band (a counter). It used to only halve a
+/// Sprays the air: destroys a drone, even fully grown (a Shoot down only
+/// knocks one down by 15). Outside the band (a counter). It used to only halve a
 /// grown drone (15).
 pub fn sweep() -> Card {
   defence("Sweep", [Range, Kinetic], 5, 30, One([Drone]))
@@ -317,6 +317,9 @@ pub fn launch_drone() -> Card {
 }
 
 // ASSEMBLY LINE (the Foundry queen's weapon, boss only) --------------------------
+// Unlike a Drone bay's launches, the line's orders aren't Once: they go to
+// the discard pile and come back, so the factory keeps producing all match.
+// With Once launches, shooting down her 6 drones left the queen harmless.
 
 /// A heavy factory drone: slow to build up, then it hits very hard (20 to
 /// 45 over about 20 s).
@@ -338,7 +341,7 @@ pub fn assemble_drone() -> Card {
     cost: 18,
     value: 0,
     target: card.Launch(factory_drone()),
-    traits: [card.Once],
+    traits: [],
   )
 }
 
@@ -361,7 +364,7 @@ pub fn rush_order() -> Card {
     cost: 8,
     value: 0,
     target: card.Launch(rush_drone()),
-    traits: [card.Once],
+    traits: [],
   )
 }
 
@@ -739,10 +742,11 @@ pub fn smoke() -> Card {
   )
 }
 
-/// Destroys a drone, even fully grown. Cheap (cost 3) so a dead card is
-/// cheap to clear.
+/// Knocks a drone down by 15: a fresh drone falls, a grown one only
+/// shrinks. Cheap (cost 3) so a dead card is cheap to clear. At 30 it
+/// destroyed any drone and decided every drone fight.
 pub fn shoot_down() -> Card {
-  defence("Shoot down", [Range], 3, 30, One([Drone]))
+  defence("Shoot down", [Range], 3, 15, One([Drone]))
 }
 
 // WEAKEN (opponent's table) ---------------------------------------------------

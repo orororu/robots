@@ -779,11 +779,10 @@ pub fn gunship() -> Enemy {
 pub fn flare() -> Enemy {
   Enemy(
     "Flare",
-    "Laser and flamethrower, smoke against projectiles, guns against drones.",
+    "Laser and flamethrower, smoke against projectiles.",
     c.frame(),
     [
       c.laser(),
-      c.point_defence(),
       c.smoke_launcher(),
       c.flamethrower(),
       c.cell(),
@@ -983,11 +982,10 @@ pub fn drone_tender() -> Enemy {
 pub fn inspector() -> Enemy {
   Enemy(
     "Inspector",
-    "Quality control: point defence for drones, a laser and a machine gun for the rest.",
+    "Quality control: point defence for drones, a laser for the rest.",
     c.frame(),
     [
       c.laser(),
-      c.machine_gun(),
       c.point_defence(),
       c.deflector(),
       c.battery(),
@@ -1051,12 +1049,11 @@ pub fn wrecker() -> Enemy {
 pub fn siege_tank() -> Enemy {
   Enemy(
     "Siege tank",
-    "One huge cannon, aimed by a targeting computer. Shoots down drones.",
+    "One huge cannon, aimed by a targeting computer.",
     c.tank(),
     [
       c.targeting_computer(),
       c.cannon(),
-      c.point_defence(),
       c.battery(),
       c.heavy_plating(),
     ],

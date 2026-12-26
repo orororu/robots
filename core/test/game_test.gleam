@@ -354,13 +354,18 @@ pub fn shields_do_not_affect_drones_test() {
   assert list.map(g.p1.table, fn(s) { s.value }) == [20]
 }
 
-pub fn shoot_down_destroys_a_full_drone_test() {
+pub fn shoot_down_destroys_a_fresh_drone_but_only_dents_a_grown_one_test() {
   let assert [shoot_down, ..] = components.point_defence().cards
-  let g =
+  let fresh =
+    arena([], [shoot_down])
+    |> with_tables([drone_at(15), slot(laser())], [slot(shoot_down)])
+  let assert Ok(fresh) = game.update(fresh, PlayCard(P2, 0, 0))
+  assert list.map(fresh.p1.table, fn(s) { s.card.name }) == ["Laser"]
+  let grown =
     arena([], [shoot_down])
     |> with_tables([drone_at(30), slot(laser())], [slot(shoot_down)])
-  let assert Ok(g) = game.update(g, PlayCard(P2, 0, 0))
-  assert list.map(g.p1.table, fn(s) { s.card.name }) == ["Laser"]
+  let assert Ok(grown) = game.update(grown, PlayCard(P2, 0, 0))
+  assert list.map(grown.p1.table, fn(s) { s.value }) |> list.first == Ok(15)
 }
 
 pub fn ai_lets_a_drone_grow_before_striking_test() {

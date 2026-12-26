@@ -342,17 +342,14 @@ pub fn smoke_launcher() -> Component {
   part.new("Smoke launcher", part.Defence, 2.0, [smoke, smoke, smoke, smoke])
 }
 
-/// Anti-drone, as a defence part: it takes weight, not a weapon mount. A
-/// specialist part: dead cards against builds without drones, the right pick
-/// against builds that rely on them. Checked with `gleam run -m
-/// counter_check`; costlier versions, or two Intercepts (against Missiles,
-/// which are fired before they can be intercepted), were no better than a
-/// Kinetic shield even against drones.
-/// (It used to be a Flak gun weapon: no one gave up a weapon mount for it,
-/// and against drones it was no better than a Laser.)
+/// Anti-drone, as a weapon: it takes a weapon mount, so a robot gives up
+/// a second gun for it. A specialist part: dead cards against builds
+/// without drones, the right pick against builds that rely on them.
+/// (As a defence part with Shoot downs at 30 it was free to add and
+/// decided every drone fight: the Foundry queen was 0% without it.)
 pub fn point_defence() -> Component {
   let shoot_down = cards.shoot_down()
-  part.new("Point defence", part.Defence, 2.0, [
+  part.new("Point defence", part.Weapon, 2.0, [
     shoot_down,
     shoot_down,
     shoot_down,
