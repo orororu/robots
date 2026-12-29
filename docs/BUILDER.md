@@ -22,7 +22,13 @@ new parts (Cannon, Machine gun, Tank, Scout) are placeholders, not yet balanced.
   chassis limits **how many weapons, and how heavy each one can be.** That
   allows a **tank with one big cannon** and a **small robot with four machine guns**.
 - **Duplicates are allowed** (e.g. two Laser arms).
-- **A battery is required.** A build without one is invalid.
+- **A battery is required.** A build without one is invalid, and a robot has
+  **one battery socket** (`TooManyBatteries`).
+- **Module sockets:** Defence and Utility parts take one socket each: 3 on
+  most chassis, 4 on the Tank and Juggernaut (`TooManyModules`). Armor takes
+  none (it's plating on the hull). Every enemy build fits; the limit stops
+  stacking four or more shields, and gives each installed part a visible spot
+  on the robot's sprite (see docs/ART.md).
 - **No charge-rate upgrades (for now).** A higher charge rate is a pure win with
   no downside, so every build would take it and it adds no variety. It would
   also break pacing: the 4 s move target and the card efficiency bands assume
@@ -144,7 +150,7 @@ pub type Modifier {
 
 Chosen to get started; each can change:
 
-- No limits besides weight, capacity and weapon mounts.
+- Limits: weight, weapon mounts, module sockets and one battery.
 - Batteries add no cards. Everything else does (see below).
 - **At least one weapon** is required (`NoWeapon`). Chassis attacks (Kick,
   Ram) alone made weaponless builds that caused 75% of tournament stalls.
@@ -230,8 +236,8 @@ so over a match your energy is spent roughly in proportion to your deck.
 
 ## Open questions
 
-1. **Limits on other parts:** besides weapon mounts, should anything else be
-   limited, e.g. only one jump engine, or one battery?
+1. **Limits on other parts:** decided: one battery, and module sockets for
+   Defence and Utility parts (see Agreed).
 2. **Parts without cards:** can armor and batteries add zero cards, or should
    every part add at least one (e.g. armor adds "Brace")?
 3. **Deck size:** the minimum is 4 (the table size). Is there a maximum? With no

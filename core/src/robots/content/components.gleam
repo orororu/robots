@@ -607,6 +607,7 @@ pub fn frame() -> Chassis {
     capacity: 12.0,
     weapon_mounts: [4.0, 4.0],
     cards: [cards.sidestep(), cards.kick()],
+    module_sockets: 3,
     wear: 0,
     mounts_take: AnyWeapon,
   )
@@ -620,6 +621,7 @@ pub fn brute() -> Chassis {
     capacity: 12.0,
     weapon_mounts: [4.0, 2.0],
     cards: [cards.ram(), cards.ram()],
+    module_sockets: 3,
     wear: 0,
     mounts_take: AnyWeapon,
   )
@@ -633,6 +635,7 @@ pub fn tank() -> Chassis {
     capacity: 16.0,
     weapon_mounts: [8.0],
     cards: [cards.brace()],
+    module_sockets: 4,
     wear: 0,
     mounts_take: AnyWeapon,
   )
@@ -646,6 +649,7 @@ pub fn scout() -> Chassis {
     capacity: 12.0,
     weapon_mounts: [2.0, 2.0, 2.0, 2.0],
     cards: [cards.jump(), cards.jump(), cards.dodge(), cards.dodge()],
+    module_sockets: 3,
     wear: 0,
     mounts_take: AnyWeapon,
   )
@@ -668,6 +672,7 @@ pub fn mosquito() -> Chassis {
       cards.dodge(),
       cards.dodge(),
     ],
+    module_sockets: 3,
     wear: 0,
     mounts_take: AnyWeapon,
   )
@@ -683,6 +688,7 @@ pub fn juggernaut() -> Chassis {
     capacity: 20.0,
     weapon_mounts: [10.0],
     cards: [cards.dead_weight(), cards.dead_weight(), cards.stagger()],
+    module_sockets: 4,
     wear: 0,
     mounts_take: AnyWeapon,
   )
@@ -697,6 +703,7 @@ pub fn carrier() -> Chassis {
     capacity: 12.0,
     weapon_mounts: [3.0, 3.0],
     cards: [cards.launch_drone(), cards.launch_drone(), cards.brace()],
+    module_sockets: 3,
     wear: 0,
     mounts_take: DroneBaysOnly,
   )

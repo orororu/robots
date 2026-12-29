@@ -362,7 +362,7 @@ pub fn a_design_edit_must_fit_its_chassis_test() {
     profile.change_parts(p, [tinker], 0, [], [components.plating()])
   // Only what the fabricator has.
   let assert Error(profile.NotResearched(..)) =
-    profile.change_parts(p, p.designs, 0, [], [components.cell()])
+    profile.change_parts(p, p.designs, 0, [], [components.deflector()])
   assert profile.change_parts(p, p.designs, 1, [], [])
     == Error(profile.NoSuchDesign)
 }

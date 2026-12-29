@@ -90,10 +90,20 @@ fn robot_rows(
       ],
       chassis,
     ),
-    ..list.append(
+    ..list.flatten([
       weapon_rows(s, bot, select),
       part_rows(s, bot.parts, price.of, select, fn(kind) { kind != Weapon }),
-    )
+      [
+        table_note([
+          "module sockets",
+          int.to_string(builder.module_count(bot.parts))
+            <> "/"
+            <> int.to_string(frame.module_sockets),
+          "shields, utilities",
+          "",
+        ]),
+      ],
+    ])
   ])
 }
 
@@ -237,7 +247,7 @@ pub fn chassis_table(
   select: fn(Int) -> Choice(msg),
 ) -> Element(msg) {
   table(
-    ["Chassis", "HP", "Max weight", "Weapon mounts", price_header],
+    ["Chassis", "HP", "Max weight", "Mounts", price_header],
     list.map(chassis, fn(pair) {
       let #(i, c) = pair
       pick_row(
@@ -249,7 +259,10 @@ pub fn chassis_table(
             <> string.join(
             list.map(builder.mounts(c, []), fn(m) { num(m.0) }),
             ", ",
-          ),
+          )
+            <> " · "
+            <> int.to_string(c.module_sockets)
+            <> " modules",
           scrap(price(c)),
         ],
         select(i),

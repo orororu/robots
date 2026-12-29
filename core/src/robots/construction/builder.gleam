@@ -10,7 +10,9 @@ import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/order
 import gleam/result
-import robots/construction/part.{type Component, Battery, Body, Weapon}
+import robots/construction/part.{
+  type Component, Battery, Body, Defence, Utility, Weapon,
+}
 import robots/construction/robot.{type Robot}
 import robots/rules/amount
 import robots/rules/card.{
@@ -35,6 +37,10 @@ pub type Chassis {
     /// mobility and identity. They also keep one-weapon builds from having
     /// decks made only of attacks.
     cards: List(Card),
+    /// Sockets for Defence and Utility parts (shields, hydraulics,
+    /// computers): one part each. Armor takes no socket (it's plating on
+    /// the hull) and the battery has its own single socket.
+    module_sockets: Int,
     /// Damage the chassis has taken and kept during a run (0 when new).
     wear: Int,
     /// What its weapon mounts take.
@@ -76,6 +82,10 @@ pub type BuildError {
   /// Chassis cards alone (Kick, Ram) can't win a match in reasonable time.
   NoWeapon
   NoBattery
+  /// More Defence and Utility parts than the chassis has module sockets.
+  TooManyModules(count: Int, sockets: Int)
+  /// More than one battery: a robot has one battery socket.
+  TooManyBatteries(count: Int)
 }
 
 pub type Warning {
@@ -98,6 +108,7 @@ pub fn build(
     list.flatten([
       check_weight(chassis, parts),
       check_weapons(chassis, parts),
+      check_sockets(chassis, parts),
       check_battery(parts),
     ])
   case errors {
@@ -106,7 +117,7 @@ pub fn build(
   }
 }
 
-/// The parts that fit `chassis` (weight and weapon mounts), and those that
+/// The parts that fit `chassis` (weight, weapon mounts and sockets), and those that
 /// don't: weapons are tried first, then batteries, then the rest, each in
 /// its order. A missing weapon or battery isn't checked here.
 pub fn fit(
@@ -131,7 +142,11 @@ pub fn fit(
     let #(kept, dropped) = acc
     let trial = list.append(kept, [t.2])
     let fits =
-      list.flatten([check_weight(chassis, trial), check_weapons(chassis, trial)])
+      list.flatten([
+        check_weight(chassis, trial),
+        check_weapons(chassis, trial),
+        check_sockets(chassis, trial),
+      ])
       |> list.all(fn(e) { e == NoWeapon })
     case fits {
       True -> #(trial, dropped)
@@ -251,6 +266,26 @@ fn check_weapons(chassis: Chassis, parts: List(Component)) -> List(BuildError) {
   list.flatten([none, too_many, too_heavy, wrong_kind])
 }
 
+/// One part per module socket (Defence and Utility), one battery.
+fn check_sockets(chassis: Chassis, parts: List(Component)) -> List(BuildError) {
+  let modules = module_count(parts)
+  let batteries = list.count(parts, fn(p) { p.kind == Battery })
+  let modules = case modules > chassis.module_sockets {
+    True -> [TooManyModules(count: modules, sockets: chassis.module_sockets)]
+    False -> []
+  }
+  let batteries = case batteries > 1 {
+    True -> [TooManyBatteries(count: batteries)]
+    False -> []
+  }
+  list.append(modules, batteries)
+}
+
+/// How many of `parts` take a module socket.
+pub fn module_count(parts: List(Component)) -> Int {
+  list.count(parts, fn(p) { p.kind == Defence || p.kind == Utility })
+}
+
 fn check_battery(parts: List(Component)) -> List(BuildError) {
   case list.any(parts, fn(p) { p.kind == Battery }) {
     True -> []
@@ -342,6 +377,13 @@ pub fn describe_error(error: BuildError) -> String {
       weapon <> " doesn't fit: this chassis' mounts only take drone bays"
     NoWeapon -> "At least one weapon is required"
     NoBattery -> "A battery is required"
+    TooManyModules(count:, sockets:) ->
+      int.to_string(count)
+      <> " shields and utilities, but the chassis has "
+      <> int.to_string(sockets)
+      <> " module sockets"
+    TooManyBatteries(count:) ->
+      int.to_string(count) <> " batteries, but a robot has one battery socket"
   }
 }
 

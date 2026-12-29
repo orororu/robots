@@ -94,21 +94,64 @@ pub fn every_chassis_has_a_legal_signature_build_test() {
 
 // STATS -----------------------------------------------------------------------
 
-pub fn armor_adds_hp_and_batteries_stack_test() {
+pub fn armor_adds_hp_and_the_battery_its_energy_test() {
   let assert Ok(bot) =
     builder.build("B", padded(components.frame()), [
       components.laser(),
       components.fist(),
-      components.cell(),
       components.battery(),
       components.plating(),
     ])
   assert bot.max_hp == 30 + 20
   assert bot.hp == bot.max_hp
-  assert bot.energy_cap == 16 + 25
+  assert bot.energy_cap == 25
 }
 
 // ERRORS ----------------------------------------------------------------------
+
+pub fn modules_and_batteries_need_sockets_test() {
+  // A Frame has 3 module sockets for shields and utilities, and one
+  // battery socket. Armor takes none.
+  let assert Ok(_) =
+    builder.build("B", padded(components.frame()), [
+      components.machine_gun(),
+      components.deflector(),
+      components.deflector(),
+      components.buckler(),
+      components.cell(),
+      components.plating(),
+    ])
+  let assert Error(errors) =
+    builder.build("B", padded(components.frame()), [
+      components.machine_gun(),
+      components.deflector(),
+      components.deflector(),
+      components.deflector(),
+      components.buckler(),
+      components.cell(),
+      components.cell(),
+    ])
+  assert errors
+    == [
+      builder.TooManyModules(count: 4, sockets: 3),
+      builder.TooManyBatteries(2),
+    ]
+}
+
+pub fn fit_drops_parts_beyond_the_sockets_test() {
+  let #(kept, dropped) =
+    builder.fit(components.frame(), [
+      components.machine_gun(),
+      components.cell(),
+      components.cell(),
+      components.deflector(),
+      components.deflector(),
+      components.deflector(),
+      components.deflector(),
+    ])
+  assert list.length(kept) == 5
+  assert list.map(dropped, fn(p) { p.name }) == ["Cell", "Deflector"]
+}
 
 pub fn overweight_is_rejected_test() {
   // Frame carries 12: 3 + 1 + 2 + 4 + 4 = 14.
