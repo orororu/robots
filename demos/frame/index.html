@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turret or fixed guns demo</title>
+<meta name="claude:search" content="A playable top-down robot battle prototype comparing three ways to attach weapons to the same tracked Frame robot: a full rotating turret that fires on the move, guns that swivel 30 degrees either way, and guns fixed to the hull, where the robot stops and turns to face its target before firing. Both robots keep their front toward the enemy. Cards: Laser, Burst, Launch drone, Shoot down.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121416);--ink:light-dark(#17191b,#ece6da);--soft:light-dark(#5d6166,#a39d92);--line:light-dark(#e0ded9,#2a2d31);--acc:#f08a24}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:40px;max-width:1120px;margin:0 auto;padding:28px 16px 48px;align-items:start}
+@media(max-width:780px){main{grid-template-columns:minmax(0,1fr);gap:24px;padding-top:16px}}
+.housing{background:#1b1c1e;border-radius:26px;padding:10px;box-shadow:0 0 0 2px #34363a inset,0 18px 40px rgba(0,0,0,.4)}
+svg#stage{display:block;width:100%;height:auto;border-radius:18px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#fx *,#pCards *,#eCards *,#banner{transform-box:fill-box;transform-origin:center}
+.fill,.lag{transform-box:fill-box;transform-origin:left center}
+#stage text{font-family:"Saira Condensed",sans-serif}
+.card{cursor:pointer}
+.fill{transition:transform .25s}.lag{transition:transform .6s .35s}
+h1{font:800 44px/1.02 "Saira Condensed",sans-serif;margin:4px 0 12px}
+.lead{color:var(--soft);margin:0 0 22px;max-width:60ch}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.main{background:var(--acc);border-color:var(--acc);color:#17191b}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+h2{font:800 22px/1.2 "Saira Condensed",sans-serif;margin:28px 0 10px}
+.sheet{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:0 0 6px}
+.sheet figure{margin:0;background:#1b1c1e;border-radius:14px;padding:10px;display:grid;justify-items:center;gap:6px}
+.sheet img{display:block;height:96px;width:auto}
+.sheet figcaption{color:#a39d92;font-size:13px}
+ul.fx{list-style:none;padding:0;margin:0;display:grid}
+ul.fx li{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+ul.fx b{font-family:"Saira Condensed",sans-serif;font-size:18px}
+.note{color:var(--soft);font-size:14px;margin-top:18px}
+.pick{align-items:center}.pl{width:56px;font-weight:600;color:var(--soft)}
+#rm{display:none;background:color-mix(in srgb,var(--acc) 18%,transparent);border-radius:12px;padding:10px 14px;margin:0 0 14px}
+</style>
+</head>
+<body>
+<main>
+<div class="housing">
+<svg id="stage" viewBox="0 0 360 640" aria-label="Battle board">
+<defs>
+<pattern id="plates" width="60" height="60" patternUnits="userSpaceOnUse">
+<rect width="60" height="60" fill="#232427"/>
+<rect x="1" y="1" width="58" height="58" fill="#26282b" stroke="#1a1b1d" stroke-width="2"/>
+<circle cx="6" cy="6" r="1.6" fill="#3a3c40"/><circle cx="54" cy="6" r="1.6" fill="#3a3c40"/><circle cx="6" cy="54" r="1.6" fill="#3a3c40"/><circle cx="54" cy="54" r="1.6" fill="#3a3c40"/>
+</pattern>
+<pattern id="hz" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#c9721f"/><rect width="7" height="14" fill="#1b1c1e"/></pattern>
+<radialGradient id="vig" cx="50%" cy="50%" r="75%"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>
+<filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="22"/></filter>
+<filter id="blur2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2"/></filter>
+<filter id="glow-p" x="-300%" y="-300%" width="700%" height="700%" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 .18  0 0 0 0 .84  0 0 0 0 .79  0 0 0 1 0" result="c"/><feGaussianBlur in="c" stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="c"/></feMerge></filter>
+<filter id="glow-e" x="-300%" y="-300%" width="700%" height="700%" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 .94  0 0 0 0 .34  0 0 0 0 .34  0 0 0 1 0" result="c"/><feGaussianBlur in="c" stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="c"/></feMerge></filter>
+</defs>
+<g id="world">
+<rect width="360" height="640" fill="url(#plates)"/>
+<rect x="0" y="314" width="360" height="12" fill="url(#hz)" opacity=".55"/>
+<path d="M30 330 L30 520 M330 330 L330 520 M30 120 L30 310 M330 120 L330 310" stroke="#c9721f" stroke-opacity=".18" stroke-width="2" stroke-dasharray="10 10"/>
+<rect width="360" height="640" fill="url(#vig)"/>
+
+<g id="eCards"></g>
+<g transform="translate(105,108)">
+<rect width="150" height="7" rx="3.5" fill="#111214"/><rect class="lag" id="eLag" width="150" height="7" rx="3.5" fill="#ece6da"/><rect class="fill" id="eFill" width="150" height="7" rx="3.5" fill="#ef5656"/>
+<text id="eQueue" x="-8" y="7" text-anchor="end" fill="#f08a24" font-size="12" font-weight="600"></text>
+<text id="eGuard" x="158" y="7" fill="#9be0d0" font-size="12" font-weight="600"></text>
+<text id="eTxt" x="75" y="-4" text-anchor="middle" fill="#ece6da" font-size="12" font-weight="600">Enemy · 60</text>
+</g>
+<g id="bots"></g>
+<g id="drones"></g>
+<g transform="translate(105,528)">
+<rect width="150" height="7" rx="3.5" fill="#111214"/><rect class="lag" id="pLag" width="150" height="7" rx="3.5" fill="#ece6da"/><rect class="fill" id="pFill" width="150" height="7" rx="3.5" fill="#2ed6ca"/>
+<text id="pQueue" x="-8" y="7" text-anchor="end" fill="#f08a24" font-size="12" font-weight="600"></text>
+<text id="pGuard" x="158" y="7" fill="#9be0d0" font-size="12" font-weight="600"></text>
+<text id="pTxt" x="75" y="-4" text-anchor="middle" fill="#ece6da" font-size="12" font-weight="600">You · 60</text>
+</g>
+<g id="pCards"></g>
+<g id="fx"></g>
+<g id="banner" opacity="0" pointer-events="none">
+<rect x="40" y="288" width="280" height="64" rx="14" fill="#121416" stroke="#f08a24" stroke-width="2"/>
+<text id="bannerTxt" x="180" y="331" text-anchor="middle" fill="#f08a24" font-size="30" font-weight="800"></text>
+</g>
+</g>
+</svg>
+</div>
+
+<section>
+<h1>Turret, swivel or fixed guns</h1>
+<p class="lead">The same Frame robot with its guns attached three ways. Pick one for each side and tap your cards. Both robots keep their front toward the enemy. They stand still facing the enemy and only move when a card says so: Dodge and Zigzag dart aside, Ram drives in and back. A turret just aims; a swivel or fixed gun turns the whole robot to face its target. Cards take effect at once and their animations queue up: try “Spam 6 cards”.</p>
+<div id="rm">Your system asks for reduced motion, so animations are off. <button id="rmOn">Play animations anyway</button></div>
+<div class="row">
+<button id="auto" class="main">Auto battle</button>
+<button id="slow">Slow motion</button>
+<button id="spam">Spam 6 cards</button>
+<button id="reset">Reset</button>
+<button id="snd" class="on">Sound on</button>
+</div>
+<p class="note" id="qInfo" style="margin:0 0 10px">Queue: you 0 · enemy 0</p>
+<div class="row pick" data-side="p"><span class="pl">You</span></div>
+<div class="row pick" data-side="e"><span class="pl">Enemy</span></div>
+<h2>Sprites used</h2>
+<div class="sheet">
+<figure><img src="assets/textures/frame/pod.webp" alt="Track pod, used four times"><figcaption>Track pod ×4</figcaption></figure>
+<figure><img src="assets/textures/frame/body.webp" alt="Hull with turret bearing"><figcaption>Hull</figcaption></figure>
+<figure><img src="assets/textures/frame/turret.webp" alt="Turret yoke"><figcaption>Turret</figcaption></figure>
+<figure><img src="assets/textures/weapons/laser.webp" alt="Laser"><figcaption>Laser (w1)</figcaption></figure>
+<figure><img src="assets/textures/weapons/machine_gun.webp" alt="Machine gun"><figcaption>Machine gun (w2)</figcaption></figure>
+</div>
+<p class="note">The robot is built at load time from description files: <code>assets/chassis/frame.json</code> (layers, the turret joint and its pivot, weapon mounts, module sockets, one track pod placed four times), <code>assets/weapons/laser.json</code> and <code>machine_gun.json</code> (anchor, muzzle, recoil, how a shot looks), and <code>assets/textures.json</code>, which maps texture names to images. The enemy is the whole robot turned 180°, with its status light tinted red.</p>
+<h2>Cards and effects</h2>
+<ul class="fx" id="fxList"></ul>
+<p class="note">All motion and sound are code. The four track pods are one image, mirrored on the right. Each pod rolls: one tread link is repeated into a strip and slid under a clip by how far that side's track moves, so the pods roll forward and back while driving and in opposite directions while the robot turns on the spot. The pack has no drones, so the drones are simple stand-ins drawn in code.</p>
+</section>
+</main>
+
+<script>
+{
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+const world = $('world'), fx = $('fx');
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let motion = !RM;
+const S = { p: 60, e: 60, max: 60, auto: false, slow: false, over: false, ended: false, gen: 0, deck: { p: 0, e: 0 }, now: 0 };
+const other = s => s === 'p' ? 'e' : 'p';
+const rnd = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const mod = (a, n) => ((a % n) + n) % n;
+const n180 = a => mod(a + 180, 360) - 180;
+const RAD = Math.PI / 180;
+const angleOf = (dx, dy) => Math.atan2(dx, -dy) / RAD; // clockwise from up
+
+// ---------- robot descriptions, loaded from assets/ (see docs/SPRITES.md) ----------
+const SC = 0.25; // board px per canvas px
+const AREA = { p: { x: [80, 280], y: [392, 462] }, e: { x: [80, 280], y: [178, 248] } };
+// Three descriptions of the Frame: the real one with a full turret, and two
+// variants that differ only in how the guns are attached (variants/*.json).
+const VARIANT = {
+  turret: { file: 'assets/chassis/frame.json', label: 'Turret' },
+  swivel: { file: 'variants/frame_swivel.json', label: 'Swivel ±30°' },
+  fixed: { file: 'variants/frame_fixed.json', label: 'Fixed guns' }
+};
+const PICK = { p: 'turret', e: 'fixed' };
+const LOADOUT = { mounts: { w1: 'laser', w2: 'machine_gun' } }; // the same guns on every robot
+let TEX;
+const CHS = {}, WP = {}, STRIPS = {};
+
+const DEF = {
+  'Laser': { cost: 6, val: '10', col: '#ef6a4c', ink: '#2a0d06' },
+  'Burst': { cost: 4, val: '3×3', col: '#f2c94c', ink: '#2a2206' },
+  'Launch drone': { cost: 5, val: '6', col: '#a98af0', ink: '#160a2e' },
+  'Shoot down': { cost: 3, val: 'drone', col: '#5aa8e6', ink: '#06182a' },
+  'Ram': { cost: 5, val: '8', col: '#d08a52', ink: '#2a1406' },
+  'Dodge': { cost: 3, val: '−7', col: '#7fd18b', ink: '#06200b' },
+  'Zigzag': { cost: 4, val: '−4×', col: '#9be0d0', ink: '#062420' }
+};
+const DECK = ['Laser', 'Dodge', 'Burst', 'Ram', 'Launch drone', 'Zigzag', 'Laser', 'Shoot down', 'Burst', 'Dodge', 'Ram', 'Launch drone', 'Shoot down', 'Zigzag'];
+const FX = [
+  ['Turret', 'turns to the nearest enemy drone, or to the opponent; fires on the move, the hull keeps driving'],
+  ['Swivel ±30°', 'the guns turn up to 30° either way; if the target is further round, the robot stops and turns its hull the rest of the way'],
+  ['Fixed guns', 'the guns point where the hull points: the robot stops, turns to face, fires, then drives on. It turns faster (240°/s against 90°/s)'],
+  ['Laser', 'the laser recoils, a beam in your team colour, a burn on the enemy hull'],
+  ['Burst', 'three machine gun rounds with tracers'],
+  ['Launch drone', 'a drone leaves the rear bay, circles the enemy, then dives in for 6'],
+  ['Shoot down', 'the turret tracks a circling enemy drone and the machine gun brings it down; with no enemy drone up the card is refused'],
+  ['Dodge', 'the robot darts aside at once (turn, dash, turn back: tracks can\'t slide). The next attack on it loses 7'],
+  ['Zigzag', 'two quick legs left and right. Each hit of the next ranged attack loses 4, so a Burst does nothing'],
+  ['Ram', 'drives at full speed into the enemy, hits for 8 and shoves it, then reverses back to where it was'],
+  ['Standing', 'between cards the robots stand still and keep their front toward the enemy; big hits shove them back a little'],
+  ['Queue', 'a card takes effect the moment it is played: the coloured health bar and the defences change at once, and the slot refills. The pale bar behind shows damage still on its way. Each robot plays its animations in order, both robots at once; with a backlog they speed up (to 2.5×), from 3 waiting the driving is skipped, and anything more than 1.5 s old plays as an instant flash. The +N by a health bar is how many are waiting'],
+  ['Defeat', 'a big explosion, the wreck goes dark, a banner, then a reset']
+];
+$('fxList').innerHTML = FX.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('');
+
+const k = () => S.slow ? 3 : 1;
+const mk = (tag, a = {}, p = fx) => { const e = document.createElementNS(NS, tag); for (const n in a) e.setAttribute(n, a[n]); p.appendChild(e); return e; };
+const wait = ms => new Promise(r => setTimeout(r, motion ? ms * k() : 1));
+const anim = (e, f, o) => {
+  const d = typeof o === 'number' ? { duration: o } : { ...o };
+  d.duration = motion ? d.duration * k() : 1;
+  if (!d.fill) d.fill = 'forwards';
+  return e.animate(f, d).finished.catch(() => {});
+};
+const tr = (x, y, s = 1, r = 0) => `translate(${x}px,${y}px) scale(${s}) rotate(${r}deg)`;
+
+const defs = document.querySelector('#stage defs');
+
+// ---------- loading ----------
+async function loadAssets() {
+  const get = f => fetch('assets/' + f).then(r => { if (!r.ok) throw new Error(`${f}: ${r.status}`); return r.json(); });
+  const getAt = f => fetch(f).then(r => { if (!r.ok) throw new Error(`${f}: ${r.status}`); return r.json(); });
+  TEX = await get('textures.json');
+  for (const v in VARIANT) {
+    const C = await getAt(VARIANT[v].file);
+    C.JOINT = {}; C.MOUNT = {};
+    for (const j of C.joints) C.JOINT[j.id] = j;
+    for (const m of C.mounts) C.MOUNT[m.id] = m;
+    C.AIM = C.joints.find(j => j.aims) || null;
+    CHS[v] = C;
+  }
+  for (const id of new Set(Object.values(LOADOUT.mounts))) WP[id] = await get(`weapons/${id}.json`);
+  for (const C of Object.values(CHS)) {
+    const L = C.locomotion;
+    if (L.kind !== 'tracks' || STRIPS[L.pod.texture]) continue;
+    const t = L.pod.tread;
+    const cp = mk('clipPath', { id: 'tread-' + L.pod.texture.replace(/\W/g, '-') }, defs); // in the pod's own pixels
+    mk('rect', { x: t.rect[0], y: t.rect[1], width: t.rect[2], height: t.rect[3] }, cp);
+    try { await treadStrip(L.pod); } catch (e) { console.warn('tracks will not roll:', e); }
+  }
+}
+const frame = name => { const f = TEX.frames[name]; return { f, p: TEX.pages[f.page] }; };
+// Draws a texture with its canvas top-left at (x, y). Works the same for a
+// texture that is a whole file and for a frame packed into an atlas page.
+function drawTex(parent, name, x = 0, y = 0, attrs = {}) {
+  const { f, p } = frame(name);
+  const g = mk('g', attrs, parent);
+  const s = mk('svg', { x: x + f.offset[0], y: y + f.offset[1], width: f.rect[2], height: f.rect[3], viewBox: f.rect.join(' '), overflow: 'hidden' }, g);
+  mk('image', { href: 'assets/' + p.file, width: p.size[0], height: p.size[1] }, s);
+  return g;
+}
+// One tread link, repeated into a strip at load time: slid under a clip, it rolls.
+// All pods share the one pod texture, so they share the strip too.
+async function treadStrip(pod) {
+  const { f, p } = frame(pod.texture), t = pod.tread;
+  const img = new Image();
+  img.src = 'assets/' + p.file;
+  await img.decode();
+  const [x, y, w, h] = t.rect;
+  const top = t.cell - Math.ceil((t.cell - y) / t.pitch) * t.pitch;
+  const n = Math.ceil((y + h + t.pitch - top) / t.pitch);
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = n * t.pitch;
+  const g = cv.getContext('2d');
+  const sx = x - f.offset[0] + f.rect[0], sy = t.cell - f.offset[1] + f.rect[1];
+  for (let i = 0; i < n; i++) g.drawImage(img, sx, sy, w, t.pitch, 0, i * t.pitch, w, t.pitch);
+  STRIPS[pod.texture] = { url: cv.toDataURL('image/webp'), top, h: cv.height };
+}
+
+// ---------- robots ----------
+const bots = {};
+function buildBot(side) {
+  const CH = CHS[PICK[side]];
+  const root = mk('g', {}, $('bots'));
+  const body = mk('g', {}, root);
+  const sh = CH.shadow;
+  mk('rect', { x: sh.rect[0], y: sh.rect[1], width: sh.rect[2], height: sh.rect[3], rx: sh.radius, fill: '#000', opacity: .5, filter: 'url(#soft)' }, body);
+  // Everything is drawn into the hull or into a joint, in z order.
+  const items = { hull: [] };
+  for (const j of CH.joints) items[j.id] = [];
+  const add = (parent, z, draw) => items[parent].push({ z, draw });
+  const fill = (id, g) => { for (const it of items[id].sort((a, c) => a.z - c.z)) it.draw(g); };
+  for (const l of CH.layers) add(l.parent, l.z, g => drawTex(g, l.texture, ...(l.at || [0, 0]), l.tint === 'side' ? { filter: `url(#glow-${side})` } : {}));
+  const rolls = {}, guns = {}, joints = {};
+  const L = CH.locomotion;
+  if (L.kind === 'tracks') add('hull', L.z, g => {
+    const w = TEX.frames[L.pod.texture].size[0], t = L.pod.tread, s = STRIPS[L.pod.texture];
+    for (const p of L.pods) {
+      // Mirrored pods are flipped inside their own box, so they stay at `at`.
+      const pg = mk('g', { transform: p.flip ? `translate(${p.at[0] + w} ${p.at[1]}) scale(-1 1)` : `translate(${p.at[0]} ${p.at[1]})` }, g);
+      drawTex(pg, L.pod.texture);
+      if (!s) continue;
+      rolls[p.id] = mk('g', {}, mk('g', { 'clip-path': `url(#tread-${L.pod.texture.replace(/\W/g, '-')})` }, pg));
+      mk('image', { href: s.url, x: t.rect[0], y: s.top, width: t.rect[2], height: s.h }, rolls[p.id]);
+    }
+  });
+  for (const m of CH.mounts) {
+    const w = WP[LOADOUT.mounts[m.id]];
+    if (w) add(m.parent, m.z, g => { guns[m.id] = mk('g', {}, g); if (w.texture) drawTex(guns[m.id], w.texture, m.at[0] - w.anchor[0], m.at[1] - w.anchor[1]); });
+  }
+  for (const j of CH.joints) add(j.parent, j.z, g => { joints[j.id] = mk('g', {}, g); fill(j.id, joints[j.id]); });
+  fill('hull', body);
+  const b = {
+    side, C: CH, root, body, guns, rolls, joints, ang: Object.fromEntries(CH.joints.map(j => [j.id, 0])),
+    x: side === 'p' ? 140 : 220, y: side === 'p' ? 430 : 210, h: side === 'p' ? 0 : 180,
+    odoL: 0, odoR: 0, aim: null, err: 0, hullGoal: null, hold: false, alive: true,
+    drive: { mode: 'idle' }, kick: { x: 0, y: 0 }
+  };
+  bots[side] = b;
+  render(b);
+}
+// Turn of a joint (or the hull) relative to the board, minus the hull's heading.
+const jointTurn = (b, id) => { let a = 0; while (id !== 'hull') { a += b.ang[id]; id = b.C.JOINT[id].parent; } return a; };
+// A canvas point on the hull or on a joint → a board point.
+function toBoard(b, px, py, parent = 'hull') {
+  const CH = b.C;
+  while (parent !== 'hull') {
+    const j = CH.JOINT[parent], a = b.ang[parent] * RAD, c = Math.cos(a), s = Math.sin(a), dx = px - j.pivot[0], dy = py - j.pivot[1];
+    px = j.pivot[0] + dx * c - dy * s; py = j.pivot[1] + dx * s + dy * c;
+    parent = j.parent;
+  }
+  const x = (px - CH.origin[0]) * SC, y = (py - CH.origin[1]) * SC, c = Math.cos(b.h * RAD), s = Math.sin(b.h * RAD);
+  return { x: b.x + x * c - y * s, y: b.y + x * s + y * c };
+}
+const gun = id => Object.keys(LOADOUT.mounts).find(m => LOADOUT.mounts[m] === id);
+const weaponAt = mount => WP[LOADOUT.mounts[mount]];
+// The muzzle in canvas coordinates, unturned.
+function muzzleLocal(b, mount) {
+  const m = b.C.MOUNT[mount], w = weaponAt(mount);
+  return [m.at[0] + w.muzzles[0][0] - w.anchor[0], m.at[1] + w.muzzles[0][1] - w.anchor[1]];
+}
+const muzzle = (b, mount) => toBoard(b, ...muzzleLocal(b, mount), b.C.MOUNT[mount].parent);
+function render(b) {
+  const CH = b.C;
+  b.root.setAttribute('transform', `translate(${(b.x + b.kick.x).toFixed(2)} ${(b.y + b.kick.y).toFixed(2)}) rotate(${b.h.toFixed(2)}) scale(${SC}) translate(${-CH.origin[0]} ${-CH.origin[1]})`);
+  for (const j of CH.joints) b.joints[j.id].setAttribute('transform', `rotate(${b.ang[j.id].toFixed(2)} ${j.pivot[0]} ${j.pivot[1]})`);
+  const L = CH.locomotion;
+  if (L.kind === 'tracks') for (const p of L.pods) {
+    if (!b.rolls[p.id]) continue;
+    const odo = p.side === 'left' ? b.odoL : b.odoR;
+    b.rolls[p.id].setAttribute('transform', `translate(0 ${(-mod(odo, L.pod.tread.pitch)).toFixed(2)})`);
+  }
+}
+
+// ---------- turret ----------
+// The aiming joint that carries a mount, or null when the gun is on the hull.
+function aimJointOf(C, mount) {
+  let id = C.MOUNT[mount].parent;
+  while (id !== 'hull') { if (C.JOINT[id].aims) return C.JOINT[id]; id = C.JOINT[id].parent; }
+  return null;
+}
+// What it takes to put the mount's line of fire through point T (the guns sit
+// off the pivot, so the aim leads a little). J: the joint to turn and ang: its
+// angle, clamped to its arc; hull: how far the hull itself still has to turn.
+// With no mount (idle) only the aiming joint follows, the hull never does.
+function solve(b, T, mount) {
+  const C = b.C, J = mount ? aimJointOf(C, mount) : C.AIM;
+  const lead = (P, ox) => {
+    const dx = T.x - P.x, dy = T.y - P.y, d = Math.max(1, Math.hypot(dx, dy));
+    return angleOf(dx, dy) - Math.asin(clamp(ox * SC / d, -1, 1)) / RAD;
+  };
+  if (J) {
+    const ox = mount ? muzzleLocal(b, mount)[0] - J.pivot[0] : 0;
+    const a = n180(lead(toBoard(b, J.pivot[0], J.pivot[1], J.parent), ox) - b.h - jointTurn(b, J.parent));
+    const c = J.arc ? clamp(a, J.arc[0], J.arc[1]) : a;
+    return { J, ang: c, hull: a - c };
+  }
+  if (!mount) return { J: null, hull: 0 };
+  return { J: null, hull: n180(lead(b, muzzleLocal(b, mount)[0] - C.origin[0]) - b.h) };
+}
+// A gun the hull has to point: the robot stops driving while it aims and fires.
+const hullAimed = (b, mount) => { const J = aimJointOf(b.C, mount); return !J || !!J.arc; };
+function idleTarget(b) {
+  const foe = bots[other(b.side)];
+  let best = null, bd = 1e9;
+  for (const d of drones) if (d.shown && !d.gone && d.owner !== b.side) {
+    const dd = Math.hypot(d.x - b.x, d.y - b.y);
+    if (dd < bd) { bd = dd; best = d; }
+  }
+  return best ? { x: best.x, y: best.y } : { x: foe.x, y: foe.y };
+}
+async function aim(b, getT, mount) {
+  const gen = S.gen;
+  b.aim = { getT, mount };
+  b.hold = hullAimed(b, mount);
+  const s = solve(b, getT(), mount);
+  if (Math.abs(s.J ? n180(s.ang - b.ang[s.J.id]) : 0) > 25) SND.servo();
+  if (Math.abs(s.hull) > 20) SND.tracks();
+  b.err = 99; // wait for the next frame to measure
+  const until = performance.now() + 2500 * k();
+  while (gen === S.gen && b.alive && performance.now() < until) {
+    await new Promise(r => requestAnimationFrame(r));
+    if (b.err < 1.5) break;
+  }
+}
+function unaim(b) { b.aim = null; b.hold = false; b.hullGoal = null; }
+function recoil(b, mount) {
+  const d = weaponAt(mount).recoil || 0;
+  anim(b.guns[mount], [{ transform: 'translateY(0px)' }, { transform: `translateY(${d}px)`, offset: .15 }, { transform: 'translateY(0px)' }], { duration: 260, easing: 'ease-out', fill: 'none' });
+}
+
+// ---------- driving ----------
+function turnTo(b, goal, dt, mult = 1) {
+  const L = b.C.locomotion, rate = L.turn * mult, r = L.gauge / 2;
+  const err = n180(goal - b.h), step = clamp(err, -rate * dt, rate * dt);
+  b.h += step;
+  b.odoL += r * step * RAD;
+  b.odoR -= r * step * RAD;
+  return Math.abs(err - step) < .3;
+}
+// Robots only move when a card tells them to. Otherwise they stand still and
+// keep their front toward the enemy.
+const CONTACT = 90; // centre to centre when two Frames touch front to front
+const facing = b => { const f = bots[other(b.side)]; return angleOf(f.x - b.x, f.y - b.y); };
+// Drive to a point: turn on the spot, then drive straight, in reverse when that
+// is the shorter turn. Resolves on arrival; the robot then turns to face again.
+function driveTo(b, wx, wy, { speed = 1, turn = 1, reverse = true } = {}) {
+  return new Promise(res => {
+    const ang = angleOf(wx - b.x, wy - b.y), dist = Math.hypot(wx - b.x, wy - b.y);
+    if (dist < 1 || !b.alive) return res();
+    if (!motion) { b.x = wx; b.y = wy; b.h = facing(b); return res(); }
+    const dir = reverse && Math.abs(n180(ang - b.h)) > 90 ? -1 : 1;
+    b.drive = { mode: 'turn', goal: dir > 0 ? ang : ang + 180, dir, dist, speed, turn, res };
+  });
+}
+function drive(b, dt) {
+  const D = b.drive;
+  if (b.hold) return; // aiming with the hull
+  if (D.mode === 'idle') { turnTo(b, facing(b), dt); return; }
+  if (D.mode === 'turn') { if (turnTo(b, D.goal, dt, D.turn * SPD[b.side])) D.mode = 'go'; return; }
+  const step = Math.min(D.dist, b.C.locomotion.drive * D.speed * SPD[b.side] * SC * dt);
+  const nx = b.x + Math.sin(b.h * RAD) * step * D.dir, ny = b.y - Math.cos(b.h * RAD) * step * D.dir, f = bots[other(b.side)];
+  const gap = (x, y) => Math.hypot(f.x - x, f.y - y);
+  if (gap(nx, ny) < CONTACT && gap(nx, ny) < gap(b.x, b.y)) { b.drive = { mode: 'idle' }; D.res(); return; } // touching: stop
+  b.x = nx; b.y = ny;
+  b.odoL += step * D.dir / SC; b.odoR += step * D.dir / SC;
+  D.dist -= step;
+  if (D.dist <= .01) { b.drive = { mode: 'idle' }; D.res(); }
+}
+// A spot `dist` away to one side (s = -1 left, 1 right of the line to the
+// enemy), reached by driving off at 45-65° forward or in reverse: tracks can't
+// slide sideways. Tries the other side when there is no room.
+function sideSpot(b, s, dist) {
+  const A = AREA[b.side], face = facing(b);
+  for (const ss of [s, -s]) {
+    const out = [];
+    for (const dev of [45, 55, 65]) for (const a of [face + ss * dev, face + 180 - ss * dev]) {
+      const x = b.x + Math.sin(a * RAD) * dist, y = b.y - Math.cos(a * RAD) * dist;
+      if (x >= A.x[0] && x <= A.x[1] && y >= A.y[0] && y <= A.y[1]) out.push({ x, y });
+    }
+    if (out.length) return out[Math.floor(Math.random() * out.length)];
+  }
+  return { x: b.x, y: b.y };
+}
+
+// ---------- drones (stand-ins: the pack has no drone art) ----------
+// A drone exists for the rules the moment its card is played (it counts for
+// "2 drones up" and can be shot down); it is drawn when the launch animation
+// on its owner's queue gets to it.
+let drones = [];
+function newDrone(side) { const d = { owner: side, alive: true, shown: false, gone: false }; drones.push(d); return d; }
+function showDrone(d) {
+  if (d.shown || d.gone) return;
+  const side = d.owner, b = bots[side], bay = b.C.sockets.reduce((a, c) => (c.at[1] > a.at[1] ? c : a)), p = toBoard(b, ...bay.at, bay.parent); // the rearmost socket
+  const g = mk('g', {}, $('drones'));
+  for (const [x, y] of [[-7, -7], [7, -7], [-7, 7], [7, 7]]) mk('line', { x1: 0, y1: 0, x2: x, y2: y, stroke: '#2b2d30', 'stroke-width': 2.4 }, g);
+  const rot = [];
+  for (const [x, y] of [[-7, -7], [7, -7], [-7, 7], [7, 7]]) {
+    mk('circle', { cx: x, cy: y, r: 5.2, fill: '#cfc6b3', opacity: .22 }, g);
+    const r = mk('g', {}, g);
+    mk('line', { x1: -4.6, y1: 0, x2: 4.6, y2: 0, stroke: '#1b1c1e', 'stroke-width': 1.4, 'stroke-linecap': 'round' }, r);
+    rot.push([r, x, y]);
+  }
+  mk('rect', { x: -4.5, y: -6, width: 9, height: 12, rx: 2.5, fill: '#7b7f66', stroke: '#16171a', 'stroke-width': 1.4 }, g);
+  mk('rect', { x: -2.5, y: -4.5, width: 5, height: 3, rx: 1, fill: '#d9cfb8' }, g);
+  mk('circle', { cx: 0, cy: 3, r: 1.6, fill: side === 'p' ? '#2ed6ca' : '#ef5656' }, g);
+  const foe = bots[other(side)];
+  Object.assign(d, { shown: true, el: g, rot, x: p.x, y: p.y, dir: b.h + 180, phase: 'orbit', spin: 0,
+    ang: Math.atan2(p.y - foe.y, p.x - foe.x), r: Math.hypot(p.x - foe.x, p.y - foe.y), w: (Math.random() < .5 ? -1 : 1) * 1.5,
+    strikeAt: S.now + rnd(3600, 5000) });
+  SND.buzz();
+  puff(p.x, p.y, 5, '#6b6760', 700, 8);
+}
+function stepDrone(d, dt) {
+  const foe = bots[other(d.owner)], ox = d.x, oy = d.y;
+  d.spin += dt * 2200;
+  if (d.phase === 'orbit') {
+    d.r += (78 - d.r) * Math.min(1, dt * 1.6);
+    d.ang += d.w * dt;
+    d.x = foe.x + Math.cos(d.ang) * d.r; d.y = foe.y + Math.sin(d.ang) * d.r;
+    // a drone already shot down by the rules keeps circling until the shots reach it
+    if (S.now > d.strikeAt && d.alive && !S.over) { d.phase = 'dive'; SND.buzz(); }
+  } else {
+    const dx = foe.x - d.x, dy = foe.y - d.y, dist = Math.hypot(dx, dy), step = 210 * dt;
+    if (dist <= step + 10) {
+      // The strike is a timed event, not a card: rules and picture happen together.
+      d.alive = false; hideDrone(d, false);
+      if (S.over) return;
+      explode(foe.x, foe.y, .8);
+      const killed = damage(foe.side, 6);
+      hitFx(foe.side, 6, foe.x, foe.y);
+      if (killed) die(foe.side);
+      return;
+    }
+    d.x += dx / dist * step; d.y += dy / dist * step;
+  }
+  if (Math.hypot(d.x - ox, d.y - oy) > .01) d.dir += n180(angleOf(d.x - ox, d.y - oy) - d.dir) * Math.min(1, dt * 10);
+  d.el.setAttribute('transform', `translate(${d.x.toFixed(2)} ${d.y.toFixed(2)}) rotate(${d.dir.toFixed(1)})`);
+  for (const [r, x, y] of d.rot) r.setAttribute('transform', `translate(${x} ${y}) rotate(${(d.spin % 360).toFixed(0)})`);
+}
+function hideDrone(d, boom = true) {
+  if (d.gone) return;
+  d.gone = true;
+  if (d.shown) {
+    if (boom) { explode(d.x, d.y, .5); sparks(d.x, d.y, '#ffc35a', 8, 22); }
+    d.el.remove();
+  }
+  if (!d.alive) drones = drones.filter(x => x !== d);
+}
+
+// ---------- live effects ----------
+let live = [];
+function beam(b, w, getT, dur) {
+  const col = b.side === 'p' ? '#2ed6ca' : '#ef5656';
+  const outer = mk('line', { stroke: col, 'stroke-width': 6, 'stroke-linecap': 'round', opacity: .55, filter: 'url(#blur2)' });
+  const inner = mk('line', { stroke: '#fffbe8', 'stroke-width': 1.8, 'stroke-linecap': 'round' });
+  let t = 0;
+  live.push(dt => {
+    t += dt * 1000;
+    const m = muzzle(b, w), T = getT(), f = Math.max(0, 1 - t / dur);
+    for (const l of [outer, inner]) { l.setAttribute('x1', m.x); l.setAttribute('y1', m.y); l.setAttribute('x2', T.x); l.setAttribute('y2', T.y); }
+    outer.setAttribute('opacity', .55 * f); inner.setAttribute('opacity', f);
+    if (t >= dur || S.ended) { outer.remove(); inner.remove(); return false; }
+    return true;
+  });
+}
+function tracer(b, w, getT, speed) {
+  return new Promise(res => {
+    const m = muzzle(b, w);
+    const l = mk('line', { stroke: '#ffd27a', 'stroke-width': 2, 'stroke-linecap': 'round' });
+    let x = m.x, y = m.y;
+    live.push(dt => {
+      const T = getT(), dx = T.x - x, dy = T.y - y, dist = Math.hypot(dx, dy), step = speed * dt;
+      if (dist <= step + 4) { l.remove(); res(T); return false; }
+      const ux = dx / dist, uy = dy / dist;
+      x += ux * step; y += uy * step;
+      l.setAttribute('x1', x - ux * 9); l.setAttribute('y1', y - uy * 9); l.setAttribute('x2', x); l.setAttribute('y2', y);
+      return true;
+    });
+  });
+}
+function flash(p, r) {
+  const f = mk('circle', { cx: p.x, cy: p.y, r, fill: '#ffe7a8' });
+  anim(f, [{ transform: 'scale(.3)', opacity: 1 }, { transform: 'scale(1.4)', opacity: 0 }], 140).then(() => f.remove());
+}
+
+// ---------- the loop ----------
+let last = performance.now();
+function tick(now) {
+  const real = Math.min(50, now - last) / 1000;
+  last = now;
+  const dt = real / k();
+  S.now += dt * 1000;
+  for (const side of ['p', 'e']) {
+    const b = bots[side];
+    if (!b) continue;
+    if (b.alive && !S.ended) {
+      if (b.hullGoal !== null) motion ? turnTo(b, b.hullGoal, dt, SPD[side]) : (b.h = b.hullGoal);
+      if (motion) drive(b, dt);
+    }
+    if (b.alive) {
+      const T = b.aim ? b.aim.getT() : idleTarget(b);
+      const s = solve(b, T, b.aim ? b.aim.mount : null);
+      let jerr = 0;
+      if (s.J) {
+        const err = n180(s.ang - b.ang[s.J.id]);
+        const rate = s.J.turn_rate * (b.aim ? SPD[side] : 1), step = motion ? clamp(err, -rate * dt, rate * dt) : err;
+        b.ang[s.J.id] = n180(b.ang[s.J.id] + step);
+        jerr = Math.abs(err - step);
+      }
+      b.hullGoal = b.aim && b.hold && Math.abs(s.hull) > .2 ? b.h + s.hull : null;
+      b.err = Math.max(jerr, b.aim ? Math.abs(s.hull) : 0);
+    }
+    const kd = Math.exp(-dt * 7); b.kick.x *= kd; b.kick.y *= kd;
+    render(b);
+  }
+  for (const d of [...drones]) if (d.shown && !d.gone) stepDrone(d, dt);
+  live = live.filter(f => f(dt));
+  requestAnimationFrame(tick);
+}
+
+// ---------- sound (event sounds only) ----------
+const A = { ctx: null, master: null, on: true, noise: null };
+function audio() {
+  if (!A.ctx) {
+    const C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return null;
+    A.ctx = new C();
+    const comp = A.ctx.createDynamicsCompressor();
+    A.master = A.ctx.createGain(); A.master.gain.value = .5;
+    A.master.connect(comp); comp.connect(A.ctx.destination);
+    const b = A.ctx.createBuffer(1, A.ctx.sampleRate, A.ctx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    A.noise = b;
+  }
+  if (A.ctx.state === 'suspended') A.ctx.resume();
+  return A.on ? A.ctx : null;
+}
+function env(c, t, vol, attack, dur) {
+  const g = c.createGain();
+  g.gain.setValueAtTime(.0001, t);
+  g.gain.exponentialRampToValueAtTime(Math.max(.0001, vol), t + attack);
+  g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  g.connect(A.master);
+  return g;
+}
+function tone({ type = 'sine', f0, f1, dur, vol = .2, attack = .005, filter, delay = 0 }) {
+  const c = audio(); if (!c) return;
+  const t = c.currentTime + delay;
+  const o = c.createOscillator(); o.type = type;
+  o.frequency.setValueAtTime(f0, t);
+  if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  let out = env(c, t, vol, attack, dur);
+  if (filter) { const f = c.createBiquadFilter(); f.type = filter[0]; f.frequency.value = filter[1]; f.connect(out); out = f; }
+  o.connect(out); o.start(t); o.stop(t + dur + .05);
+}
+function noise({ dur, vol = .2, type = 'lowpass', f0, f1, q = 1, attack = .005, delay = 0 }) {
+  const c = audio(); if (!c) return;
+  const t = c.currentTime + delay;
+  const src = c.createBufferSource(); src.buffer = A.noise; src.loop = true;
+  const f = c.createBiquadFilter(); f.type = type; f.Q.value = q;
+  f.frequency.setValueAtTime(f0, t);
+  if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  src.connect(f); f.connect(env(c, t, vol, attack, dur));
+  src.start(t, Math.random() * .5); src.stop(t + dur + .05);
+}
+const SND = {
+  swish: () => noise({ dur: .18, vol: .16, type: 'bandpass', f0: 500, f1: 3500, q: 1.2 }),
+  deal: () => noise({ dur: .05, vol: .1, type: 'highpass', f0: 3000 }),
+  laser: () => { tone({ type: 'sawtooth', f0: 1600, f1: 240, dur: .32, vol: .1, filter: ['lowpass', 5000] }); tone({ type: 'square', f0: 820, f1: 160, dur: .25, vol: .05, filter: ['lowpass', 3000] }); },
+  mg: () => { noise({ dur: .07, vol: .32, type: 'bandpass', f0: 1800, f1: 500, q: .8 }); tone({ f0: 160, f1: 60, dur: .08, vol: .25 }); },
+  clang: () => [523, 1187, 1741, 2390].forEach((f, i) => tone({ f0: f, dur: .45 - i * .08, vol: .09 / (i + 1) + .02 })),
+  boom: (s = 1) => { tone({ f0: 90, f1: 30, dur: .6 * s, vol: .5 }); noise({ dur: .9 * s, vol: .4, f0: 2400, f1: 80, attack: .003 }); },
+  servo: () => tone({ type: 'sawtooth', f0: 140, f1: 300, dur: .35, vol: .05, filter: ['lowpass', 900] }),
+  tracks: () => noise({ dur: .45, vol: .1, type: 'bandpass', f0: 160, f1: 380, q: 2 }),
+  buzz: () => tone({ type: 'square', f0: 120, f1: 150, dur: .3, vol: .07, filter: ['lowpass', 1100] }),
+  refuse: () => tone({ type: 'square', f0: 110, dur: .18, vol: .08, filter: ['lowpass', 900] }),
+  win: () => [523, 659, 784, 1047].forEach((f, i) => tone({ type: 'triangle', f0: f, dur: .35, vol: .12, delay: i * .12 })),
+  lose: () => [392, 330, 262, 196].forEach((f, i) => tone({ type: 'triangle', f0: f, dur: .4, vol: .12, delay: i * .16 }))
+};
+addEventListener('pointerdown', () => audio(), true);
+
+// ---------- effects ----------
+function shake(p = 5, dur = 280) {
+  if (!motion) return;
+  const f = [];
+  for (let i = 0; i < 6; i++) f.push({ transform: `translate(${rnd(-p, p)}px,${rnd(-p, p)}px)` });
+  f.push({ transform: 'translate(0px,0px)' });
+  anim(world, f, { duration: dur, fill: 'none' });
+}
+function floatText(x, y, txt, color, size = 18) {
+  const t = mk('text', { x, y, 'text-anchor': 'middle', fill: color, 'font-size': size, 'font-weight': 800, stroke: '#121416', 'stroke-width': 3.5, 'paint-order': 'stroke' });
+  t.textContent = txt;
+  anim(t, [{ transform: 'translateY(0px) scale(.6)', opacity: 1 }, { transform: 'translateY(-10px) scale(1.15)', opacity: 1, offset: .2 }, { transform: 'translateY(-38px) scale(1)', opacity: 0 }], { duration: 1000, easing: 'ease-out' }).then(() => t.remove());
+}
+function sparks(x, y, color, n = 9, spread = 30) {
+  if (!motion) return;
+  for (let i = 0; i < n; i++) {
+    const c = mk('circle', { cx: x, cy: y, r: rnd(1.4, 3), fill: color });
+    const a = rnd(0, Math.PI * 2), d = rnd(spread * .4, spread);
+    anim(c, [{ transform: 'translate(0px,0px)', opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d}px)`, opacity: 0 }], { duration: rnd(260, 480), easing: 'ease-out' }).then(() => c.remove());
+  }
+}
+function puff(x, y, r, color = '#6b6760', dur = 1100, drift = 14) {
+  const sm = mk('circle', { cx: x, cy: y, r, fill: color });
+  return anim(sm, [{ transform: tr(0, 0, .4), opacity: .65 }, { transform: tr(rnd(4, drift), rnd(-drift, drift * .4), 2), opacity: 0 }], { duration: rnd(dur * .8, dur * 1.2), easing: 'ease-out' }).then(() => sm.remove());
+}
+function explode(x, y, s = 1) {
+  SND.boom(s);
+  const fl = mk('circle', { cx: x, cy: y, r: 22 * s, fill: '#ffe7a8' });
+  anim(fl, [{ transform: 'scale(.2)', opacity: 1 }, { transform: 'scale(1.3)', opacity: 0 }], { duration: 320, easing: 'ease-out' }).then(() => fl.remove());
+  const ring = mk('circle', { cx: x, cy: y, r: 10 * s, fill: 'none', stroke: '#f08a24', 'stroke-width': 4 });
+  anim(ring, [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(3.4)', opacity: 0 }], { duration: 480, easing: 'ease-out' }).then(() => ring.remove());
+  if (motion) {
+    for (let i = 0; i < 10 * s; i++) {
+      const b = mk('rect', { x: x - 2, y: y - 2, width: rnd(3, 6), height: rnd(2, 4), fill: i % 2 ? '#8d8a80' : '#f08a24' });
+      const a = rnd(0, Math.PI * 2), d = rnd(24, 60) * s;
+      anim(b, [{ transform: tr(0, 0), opacity: 1 }, { transform: tr(Math.cos(a) * d, Math.sin(a) * d, 1, rnd(-360, 360)), opacity: 0 }], { duration: rnd(500, 800), easing: 'cubic-bezier(.2,.7,.4,1)' }).then(() => b.remove());
+    }
+    for (let i = 0; i < 4 + 2 * s; i++) puff(x + rnd(-8, 8) * s, y + rnd(-6, 6) * s, rnd(6, 10) * s, '#57534c', 1100, 24);
+  }
+  sparks(x, y, '#ffc35a', 10, 40 * s);
+  shake(5 * s, 300);
+}
+function flicker(g) { anim(g, [{ opacity: 1 }, { opacity: .35 }, { opacity: 1 }, { opacity: .35 }, { opacity: 1 }], { duration: 260, fill: 'none' }); }
+
+// ---------- hp ----------
+// S[side] is the rules' HP: the coloured bar and the number change the moment
+// a card is played. V[side] is what the picture has shown so far: the pale bar
+// behind stays until the hit actually lands on screen.
+const V = { p: 60, e: 60 };
+function showHp(side) {
+  $(side + 'Fill').style.transform = `scaleX(${S[side] / S.max})`;
+  $(side + 'Txt').textContent = (side === 'p' ? 'You · ' : 'Enemy · ') + S[side];
+}
+function showLag(side) { $(side + 'Lag').style.transform = `scaleX(${V[side] / S.max})`; }
+function setHp(side, v) { S[side] = V[side] = clamp(v, 0, S.max); showHp(side); showLag(side); }
+// Rules: lower HP now. True when this destroys the robot.
+function damage(side, amt) {
+  if (S.over) return false;
+  S[side] = clamp(S[side] - amt, 0, S.max);
+  showHp(side);
+  if (S[side] > 0) return false;
+  S.over = true; // no more cards; the picture still has to catch up
+  return true;
+}
+// Picture: a hit lands on screen.
+function hitFx(side, amt, x, y) {
+  V[side] = Math.max(S[side], V[side] - amt);
+  showLag(side);
+  if (S.ended) return;
+  if (amt >= 6) { // a shove away from the attacker; visual only
+    const b = bots[side], f = foeOf(side), d = Math.max(1, Math.hypot(b.x - f.x, b.y - f.y)), m = amt * .7;
+    b.kick.x += (b.x - f.x) / d * m; b.kick.y += (b.y - f.y) / d * m;
+  }
+  SND.clang();
+  flicker(bots[side].body);
+  floatText(x, y - 20, '-' + amt, side === 'p' ? '#ff6a55' : '#ffd36b');
+}
+async function die(side) {
+  if (S.ended) return;
+  S.ended = true;
+  for (const sd of ['p', 'e']) { V[sd] = S[sd]; showLag(sd); }
+  const b = bots[side];
+  b.alive = false;
+  unaim(b);
+  explode(b.x, b.y, 2);
+  await wait(180);
+  explode(b.x - 24, b.y + 10, 1.2);
+  setTimeout(() => (side === 'p' ? SND.lose : SND.win)(), 700);
+  anim(b.body, [{ opacity: 1, filter: 'brightness(1)' }, { opacity: .55, filter: 'brightness(.35)' }], { duration: 800, easing: 'ease-in' });
+  for (const d of [...drones]) hideDrone(d);
+  $('bannerTxt').textContent = side === 'p' ? 'Your robot is destroyed' : 'Enemy destroyed';
+  anim($('banner'), [{ transform: 'scale(.6)', opacity: 0 }, { transform: 'scale(1.05)', opacity: 1, offset: .7 }, { transform: 'scale(1)', opacity: 1 }], 380);
+  const gen = S.gen;
+  await wait(2600);
+  if (gen === S.gen) reset();
+}
+
+// ---------- guards: Dodge and Zigzag change the next attack's values at once ----------
+const guard = { p: { pool: 0, each: 0 }, e: { pool: 0, each: 0 } };
+function showGuard(side) {
+  const g = guard[side], t = [];
+  if (g.pool) t.push('Dodge ' + g.pool);
+  if (g.each) t.push('Zigzag ' + g.each);
+  $(side + 'Guard').textContent = t.join(' · ');
+}
+// Rules for an attack: it takes the target's guards (Dodge, a pool, for any
+// attack; Zigzag, off every hit, only for a ranged one) and deals its hits now.
+function attack(side, target, hits, ranged) {
+  const g = guard[target], each = ranged ? g.each : 0;
+  const dealt = hits.map(a => { let d = Math.max(0, a - each); const x = Math.min(g.pool, d); g.pool -= x; return d - x; });
+  g.pool = 0; if (ranged) g.each = 0;
+  showGuard(target);
+  let killed = false;
+  for (const d of dealt) if (d) killed = damage(target, d) || killed;
+  return { target, hits: dealt, landed: 0, killed };
+}
+
+// ---------- rules: every card takes effect the moment it is played ----------
+const foeOf = side => bots[other(side)];
+const nearestFoeDrone = side => {
+  const b = bots[side], at = d => (d.shown ? d : b);
+  return drones.filter(d => d.alive && d.owner !== side).sort((a, c) => Math.hypot(at(a).x - b.x, at(a).y - b.y) - Math.hypot(at(c).x - b.x, at(c).y - b.y))[0];
+};
+const RULE = {
+  'Laser': side => attack(side, other(side), [10], true),
+  'Burst': side => attack(side, other(side), [3, 3, 3], true),
+  'Ram': side => attack(side, other(side), [8], false),
+  'Dodge': side => { guard[side].pool += 7; showGuard(side); return {}; },
+  'Zigzag': side => { guard[side].each = 4; showGuard(side); return {}; },
+  'Launch drone': side => ({ drone: newDrone(side) }),
+  'Shoot down': side => { const d = nearestFoeDrone(side); d.alive = false; return { drone: d }; }
+};
+const ownDrones = side => drones.filter(d => d.alive && d.owner === side).length;
+function refusal(side, name) {
+  if (name === 'Shoot down' && !nearestFoeDrone(side)) return 'no enemy drone';
+  if (name === 'Launch drone' && ownDrones(side) >= 2) return '2 drones up';
+  if (name === 'Dodge' && guard[side].pool) return 'already dodging';
+  if (name === 'Zigzag' && guard[side].each) return 'already zigzagging';
+  return null;
+}
+
+// ---------- the animation queue: one per robot, both run at once ----------
+// A robot's own animations play in order. The target's reactions are not
+// queued: the attacker's animation lands each hit (land) when it gets there.
+// A backlog plays faster, from 3 waiting it skips the driving, and anything
+// older than LATE ms plays as an instant flash.
+const LATE = 1500;
+const lanes = { p: [], e: [] }, pumping = { p: false, e: false }, SPD = { p: 1, e: 1 };
+const lw = (side, ms) => wait(ms / SPD[side]);
+function enqueue(side, it) { it.t = performance.now(); lanes[side].push(it); showQueue(side); pump(side); }
+async function pump(side) {
+  if (pumping[side]) return;
+  pumping[side] = true;
+  const gen = S.gen, lane = lanes[side];
+  while (lane.length && gen === S.gen) {
+    const it = lane[0], waiting = lane.length - 1;
+    SPD[side] = Math.min(2.5, 1 + .5 * waiting);
+    it.mode = S.ended ? 'skip' : performance.now() - it.t > LATE * k() ? 'instant' : waiting >= 2 ? 'short' : 'full';
+    showQueue(side);
+    if (it.mode === 'instant') instant(it);
+    else if (it.mode !== 'skip') await ANIM[it.name](it);
+    if (gen !== S.gen) return;
+    while (it.hits && it.landed < it.hits.length) land(it, null); // whatever the picture skipped
+    lane.shift();
+    showQueue(side);
+    if (it.killed) await die(it.target);
+  }
+  if (gen === S.gen) { pumping[side] = false; SPD[side] = 1; showQueue(side); }
+}
+// The next hit of an attack reaches the screen. At (x, y), or just the bars when null.
+function land(it, x, y) {
+  if (!it.hits || it.landed >= it.hits.length) return false;
+  const amt = it.hits[it.landed++];
+  if (x === null) { V[it.target] = Math.max(S[it.target], V[it.target] - amt); showLag(it.target); return amt > 0; }
+  if (amt > 0) hitFx(it.target, amt, x, y);
+  else if (!S.ended) floatText(x, y - 20, 'avoided', '#9be0d0', 14);
+  return amt > 0;
+}
+// Too far behind: no aiming or driving, just the outcome.
+function instant(it) {
+  const f = bots[it.target || other(it.side)];
+  if (it.hits) for (let i = 0; i < it.hits.length; i++) land(it, f.x + rnd(-12, 12), f.y + rnd(-12, 12));
+  if (it.name === 'Launch drone') showDrone(it.drone);
+  if (it.name === 'Shoot down') hideDrone(it.drone);
+}
+function showQueue(side) {
+  const n = lanes[side].length - 1, t = $(side + 'Queue');
+  t.textContent = n > 0 ? `+${n}${SPD[side] > 1 ? ' ×' + SPD[side] : ''}` : '';
+  const q = $('qInfo');
+  if (q) q.textContent = `Queue: you ${Math.max(0, lanes.p.length)} · enemy ${Math.max(0, lanes.e.length)}`;
+}
+
+// ---------- animations (the same for both sides) ----------
+const ANIM = {
+  async 'Laser'(it) {
+    const side = it.side, b = bots[side], f = bots[it.target], off = { x: rnd(-10, 10), y: rnd(-12, 12) };
+    const T = () => ({ x: f.x + off.x, y: f.y + off.y });
+    const w = gun('laser');
+    await aim(b, T, w);
+    if (S.ended) return unaim(b);
+    recoil(b, w);
+    flash(muzzle(b, w), 6);
+    SND.laser();
+    beam(b, w, T, weaponAt(w).fire.duration / SPD[side]);
+    await lw(side, 160);
+    const p = T();
+    if (land(it, p.x, p.y)) { sparks(p.x, p.y, '#ffd27a', 12, 26); puff(p.x, p.y, 6, '#4a4741', 1200, 12); }
+    await lw(side, 220);
+    unaim(b);
+  },
+  async 'Burst'(it) {
+    const side = it.side, b = bots[side], f = bots[it.target];
+    const T = () => ({ x: f.x, y: f.y });
+    const w = gun('machine_gun'), F = weaponAt(w).fire;
+    await aim(b, T, w);
+    const flying = [];
+    for (let i = 0; i < F.rounds && !S.ended; i++) {
+      const off = { x: rnd(-16, 16), y: rnd(-18, 18) };
+      recoil(b, w); flash(muzzle(b, w), 4); SND.mg();
+      flying.push(tracer(b, w, () => ({ x: f.x + off.x, y: f.y + off.y }), F.speed * SPD[side]).then(p => { if (land(it, p.x, p.y)) sparks(p.x, p.y, '#ffc35a', 6, 16); }));
+      await lw(side, F.interval);
+    }
+    await Promise.all(flying);
+    await lw(side, 140);
+    unaim(b);
+  },
+  async 'Dodge'(it) {
+    const b = bots[it.side];
+    SND.swish(); SND.tracks();
+    if (it.mode === 'short') { puff(b.x, b.y + 24, 6, '#6b6760', 600, 10); return lw(it.side, 150); }
+    const p = sideSpot(b, Math.random() < .5 ? -1 : 1, 46);
+    await driveTo(b, p.x, p.y, { speed: 2.6, turn: 2.2 });
+  },
+  async 'Zigzag'(it) {
+    const b = bots[it.side];
+    if (it.mode === 'short') { SND.tracks(); puff(b.x, b.y + 24, 6, '#6b6760', 600, 10); return lw(it.side, 150); }
+    let s = Math.random() < .5 ? -1 : 1;
+    for (let i = 0; i < 2 && !S.ended; i++, s = -s) {
+      SND.tracks();
+      const p = sideSpot(b, s, 32);
+      await driveTo(b, p.x, p.y, { speed: 2.4, turn: 2.4 });
+    }
+  },
+  async 'Ram'(it) {
+    const side = it.side, b = bots[side], f = bots[it.target];
+    if (it.mode === 'short') { // no drive: just the blow
+      if (land(it, f.x, f.y)) { sparks(f.x, f.y, '#ffc35a', 14, 30); shake(4, 200); }
+      return lw(side, 200);
+    }
+    const home = { x: b.x, y: b.y }, d = Math.hypot(f.x - b.x, f.y - b.y), t = Math.max(0, (d - CONTACT) / d);
+    SND.tracks();
+    await driveTo(b, b.x + (f.x - b.x) * t, b.y + (f.y - b.y) * t, { speed: 3, turn: 2, reverse: false });
+    if (S.ended || !b.alive) return;
+    const dd = Math.max(1, Math.hypot(f.x - b.x, f.y - b.y)), ux = (f.x - b.x) / dd, uy = (f.y - b.y) / dd;
+    const p = { x: b.x + ux * 46, y: b.y + uy * 46 };
+    b.kick.x -= ux * 4; b.kick.y -= uy * 4; // the rammer bounces a little too
+    if (land(it, p.x, p.y)) { sparks(p.x, p.y, '#ffc35a', 14, 30); shake(4, 200); }
+    await lw(side, 180);
+    await driveTo(b, home.x, home.y, { speed: 1.6, turn: 1.5 });
+  },
+  async 'Launch drone'(it) { showDrone(it.drone); await lw(it.side, 300); },
+  async 'Shoot down'(it) {
+    const side = it.side, b = bots[side], d = it.drone;
+    for (let i = 0; i < 60 && !d.shown && !d.gone; i++) await wait(16); // its launch may still be on the other queue
+    if (!d.shown || d.gone) return hideDrone(d);
+    let lastP = { x: d.x, y: d.y };
+    const T = () => (d.gone ? lastP : (lastP = { x: d.x, y: d.y }));
+    const w = gun('machine_gun'), F = weaponAt(w).fire;
+    await aim(b, T, w);
+    const flying = [];
+    for (let i = 0; i < F.rounds && !S.ended; i++) {
+      recoil(b, w); flash(muzzle(b, w), 4); SND.mg();
+      const last = i === F.rounds - 1;
+      flying.push(tracer(b, w, T, F.speed * SPD[side]).then(p => { if (d.gone) return; if (last) hideDrone(d); else sparks(p.x, p.y, '#ffc35a', 4, 10); }));
+      await lw(side, 110);
+    }
+    await Promise.all(flying);
+    hideDrone(d);
+    await lw(side, 200);
+    unaim(b);
+  }
+};
+
+// ---------- cards ----------
+const cards = { p: [], e: [] };
+function nextName(side) { return DECK[(S.deck[side]++ + (side === 'e' ? 3 : 0)) % DECK.length]; }
+function drawCard(c) {
+  c.inner.replaceChildren();
+  const d = DEF[c.name];
+  mk('rect', { width: 76, height: 88, rx: 10, fill: d.col, stroke: '#121416', 'stroke-width': 2.5 }, c.inner);
+  mk('rect', { x: 5, y: 30, width: 66, height: 34, rx: 6, fill: d.ink, opacity: .85 }, c.inner);
+  const n = mk('text', { x: 38, y: 22, 'text-anchor': 'middle', fill: d.ink, 'font-size': c.name.length > 9 ? 13 : 15, 'font-weight': 800 }, c.inner);
+  n.textContent = c.name;
+  const v = mk('text', { x: 38, y: 56, 'text-anchor': 'middle', fill: d.col, 'font-size': d.val.length > 3 ? 18 : 26, 'font-weight': 800 }, c.inner);
+  v.textContent = d.val;
+  mk('circle', { cx: 62, cy: 76, r: 9, fill: '#121416' }, c.inner);
+  const cost = mk('text', { x: 62, y: 80.5, 'text-anchor': 'middle', fill: '#ece6da', 'font-size': 13, 'font-weight': 800 }, c.inner);
+  cost.textContent = d.cost;
+  if (c.side === 'e') c.inner.setAttribute('opacity', .9);
+}
+function makeCards(side) {
+  const host = $(side === 'p' ? 'pCards' : 'eCards');
+  host.replaceChildren();
+  cards[side] = [];
+  for (let i = 0; i < 4; i++) {
+    const x = 10 + i * 86, y = side === 'p' ? 542 : 6;
+    const outer = mk('g', { transform: `translate(${x},${y})`, class: side === 'p' ? 'card' : '' }, host);
+    const inner = mk('g', {}, outer);
+    const c = { side, x, y, host, outer, inner, name: nextName(side) };
+    drawCard(c);
+    if (side === 'p') outer.addEventListener('click', () => play('p', i));
+    cards[side].push(c);
+  }
+}
+// The played card flies off as a copy; its slot is refilled at once, so the
+// next card can be played straight away.
+function flyCard(c, name) {
+  SND.swish();
+  const ghost = { side: c.side, name, inner: mk('g', {}, mk('g', { transform: `translate(${c.x},${c.y})`, 'pointer-events': 'none' }, c.host)) };
+  drawCard(ghost);
+  const dx = 180 - (c.x + 38), dy = 320 - (c.y + 44);
+  anim(ghost.inner, [
+    { transform: tr(0, 0), opacity: 1 },
+    { transform: tr(0, c.side === 'p' ? -14 : 14, 1.08), opacity: 1, offset: .25 },
+    { transform: tr(dx, dy, 1.25), opacity: 0 }
+  ], { duration: 400, easing: 'ease-in' }).then(() => ghost.inner.parent ? ghost.inner.parent.remove() : ghost.inner.parentNode?.remove());
+  c.name = nextName(c.side);
+  drawCard(c);
+  SND.deal();
+  anim(c.inner, [{ transform: tr(0, c.side === 'p' ? 50 : -50), opacity: 0 }, { transform: tr(0, 0), opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.2,1.3,.5,1)' });
+}
+function play(side, i) {
+  if (S.over) return false;
+  const c = cards[side][i];
+  const no = refusal(side, c.name);
+  if (no) { if (side === 'p') { SND.refuse(); floatText(c.x + 38, c.y - 4, no, '#ece6da', 13); } return false; }
+  const name = c.name;
+  const it = RULE[name](side); // the effect, now
+  it.name = name; it.side = side;
+  flyCard(c, name);
+  enqueue(side, it); // the picture, when the queue gets there
+  return true;
+}
+
+// ---------- auto, smoke, controls ----------
+function choose(side) {
+  const idx = [0, 1, 2, 3].filter(i => !refusal(side, cards[side][i].name));
+  const sd = idx.find(i => cards[side][i].name === 'Shoot down');
+  if (sd !== undefined && Math.random() < .8) return sd;
+  const rest = idx.filter(i => cards[side][i].name !== 'Shoot down');
+  return rest.length ? rest[Math.floor(Math.random() * rest.length)] : idx[0];
+}
+async function loop(side, lo, hi) {
+  const gen = S.gen;
+  while (gen === S.gen && (side === 'e' || S.auto)) {
+    await wait(rnd(lo, hi));
+    if (gen !== S.gen || (side === 'p' && !S.auto)) break;
+    if (!S.over) { const i = choose(side); if (i !== undefined) play(side, i); }
+  }
+}
+setInterval(() => {
+  if (!motion) return;
+  for (const side of ['p', 'e']) {
+    const b = bots[side];
+    if (b && !S.over && S[side] > 0 && S[side] < S.max / 3) puff(b.x + rnd(-20, 20), b.y + rnd(-24, 20), rnd(4, 7), '#4a4741', 1400, 18);
+  }
+}, 380);
+function reset() {
+  S.gen++;
+  S.over = false; S.ended = false;
+  for (const sd of ['p', 'e']) { lanes[sd].length = 0; pumping[sd] = false; SPD[sd] = 1; showQueue(sd); }
+  fx.replaceChildren();
+  live = [];
+  for (const d of drones) if (d.shown && !d.gone) d.el.remove();
+  drones = [];
+  $('bots').replaceChildren();
+  $('banner').getAnimations().forEach(a => a.cancel());
+  buildBot('e'); buildBot('p');
+  setHp('p', S.max); setHp('e', S.max);
+  for (const sd of ['p', 'e']) { guard[sd].pool = 0; guard[sd].each = 0; showGuard(sd); }
+  startLoops();
+}
+function startLoops() { loop('e', 1700, 2800); if (S.auto) loop('p', 1400, 2300); }
+$('auto').onclick = () => {
+  S.auto = !S.auto;
+  $('auto').classList.toggle('on', S.auto);
+  $('auto').textContent = S.auto ? 'Stop auto battle' : 'Auto battle';
+  S.gen++;
+  startLoops();
+};
+$('slow').onclick = () => { S.slow = !S.slow; $('slow').classList.toggle('on', S.slow); };
+$('reset').onclick = reset;
+// Plays six of your cards as fast as it can, to fill the queue.
+$('spam').onclick = async () => {
+  for (let n = 0; n < 6 && !S.over; n++) {
+    const i = [0, 1, 2, 3].find(j => !refusal('p', cards.p[j].name));
+    if (i === undefined) break;
+    play('p', i);
+    await new Promise(r => setTimeout(r, 120));
+  }
+};
+for (const row of document.querySelectorAll('.pick')) {
+  const side = row.dataset.side;
+  for (const v in VARIANT) {
+    const btn = document.createElement('button');
+    btn.textContent = VARIANT[v].label;
+    btn.setAttribute('aria-pressed', PICK[side] === v);
+    btn.classList.toggle('on', PICK[side] === v);
+    btn.onclick = () => {
+      PICK[side] = v;
+      for (const o of row.querySelectorAll('button')) { const on = o === btn; o.classList.toggle('on', on); o.setAttribute('aria-pressed', on); }
+      if (Object.keys(CHS).length) reset();
+    };
+    row.appendChild(btn);
+  }
+}
+$('snd').onclick = () => {
+  A.on = !A.on;
+  $('snd').classList.toggle('on', A.on);
+  $('snd').textContent = A.on ? 'Sound on' : 'Sound off';
+  if (A.on) audio();
+};
+if (RM) { $('rm').style.display = 'block'; $('rmOn').onclick = () => { motion = true; $('rm').style.display = 'none'; }; }
+
+async function start(data) {
+  if (data && data.slow) { S.slow = true; $('slow').classList.add('on'); }
+  if (data && data.pick) for (const row of document.querySelectorAll('.pick')) {
+    const side = row.dataset.side, v = data.pick[side];
+    if (VARIANT[v]) { PICK[side] = v; [...row.querySelectorAll('button')].forEach((o, i) => { const on = Object.keys(VARIANT)[i] === v; o.classList.toggle('on', on); o.setAttribute('aria-pressed', on); }); }
+  }
+  try { await loadAssets(); } catch (e) {
+    $('bannerTxt').textContent = 'Could not load the robot';
+    $('banner').setAttribute('opacity', 1);
+    console.error(e);
+    return;
+  }
+  makeCards('p'); makeCards('e');
+  reset();
+  requestAnimationFrame(t => { last = t; requestAnimationFrame(tick); });
+}
+window.claude?.hot?.snapshot?.(() => ({ slow: S.slow, pick: { ...PICK } }));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

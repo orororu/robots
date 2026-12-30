@@ -1,0 +1,130 @@
+{
+  "schema": "robots/chassis@1",
+  "id": "frame_swivel",
+  "name": "Frame, swivel guns",
+  "chassis": "Frame",
+  "canvas": [512, 512],
+  "origin": [256, 256],
+  "shadow": {
+    "rect": [96, 80, 320, 360],
+    "radius": 90
+  },
+  "locomotion": {
+    "kind": "tracks",
+    "drive": 160,
+    "turn": 160,
+    "gauge": 204,
+    "z": 0,
+    "pod": {
+      "texture": "frame/pod",
+      "tread": {
+        "rect": [33, 7, 72, 168],
+        "cell": 55,
+        "pitch": 28
+      }
+    },
+    "pods": [
+      {
+        "id": "tl",
+        "side": "left",
+        "at": [85, 74]
+      },
+      {
+        "id": "bl",
+        "side": "left",
+        "at": [85, 263]
+      },
+      {
+        "id": "tr",
+        "side": "right",
+        "at": [293, 74],
+        "flip": true
+      },
+      {
+        "id": "br",
+        "side": "right",
+        "at": [293, 263],
+        "flip": true
+      }
+    ]
+  },
+  "joints": [
+    {
+      "id": "turret",
+      "parent": "hull",
+      "pivot": [256, 222],
+      "turn_rate": 160,
+      "arc": [-30, 30],
+      "aims": true,
+      "z": 3
+    }
+  ],
+  "layers": [
+    {
+      "id": "body",
+      "parent": "hull",
+      "texture": "frame/body",
+      "z": 2
+    },
+    {
+      "id": "turret",
+      "parent": "turret",
+      "texture": "frame/turret",
+      "z": 0
+    },
+    {
+      "id": "light",
+      "parent": "turret",
+      "texture": "frame/glow",
+      "at": [260, 226],
+      "tint": "side",
+      "z": 1
+    }
+  ],
+  "mounts": [
+    {
+      "id": "w1",
+      "parent": "turret",
+      "at": [355, 225],
+      "size": "M",
+      "z": 2
+    },
+    {
+      "id": "w2",
+      "parent": "turret",
+      "at": [157, 225],
+      "size": "M",
+      "z": 2
+    }
+  ],
+  "sockets": [
+    {
+      "id": "m1",
+      "parent": "hull",
+      "at": [203, 385],
+      "z": 4
+    },
+    {
+      "id": "m2",
+      "parent": "hull",
+      "at": [308, 385],
+      "z": 4
+    },
+    {
+      "id": "m3",
+      "parent": "hull",
+      "at": [256, 406],
+      "z": 4
+    }
+  ],
+  "battery": {
+    "parent": "hull",
+    "at": [256, 310],
+    "z": -1,
+    "visible": false
+  },
+  "armor": {
+    "light": null,
+    "heavy": null
+  }
+}
