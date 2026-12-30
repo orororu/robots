@@ -26,6 +26,38 @@
       "size": [256, 256]
     },
     {
+      "file": "textures/sentinel/arm_left.webp",
+      "size": [512, 512]
+    },
+    {
+      "file": "textures/sentinel/arm_right.webp",
+      "size": [512, 512]
+    },
+    {
+      "file": "textures/sentinel/body.webp",
+      "size": [512, 512]
+    },
+    {
+      "file": "textures/sentinel/glow_body.webp",
+      "size": [140, 16]
+    },
+    {
+      "file": "textures/sentinel/glow_head.webp",
+      "size": [25, 5]
+    },
+    {
+      "file": "textures/sentinel/head.webp",
+      "size": [512, 512]
+    },
+    {
+      "file": "textures/sentinel/leg_left.webp",
+      "size": [512, 512]
+    },
+    {
+      "file": "textures/sentinel/leg_right.webp",
+      "size": [512, 512]
+    },
+    {
       "file": "textures/weapons/laser.webp",
       "size": [121, 225]
     },
@@ -71,14 +103,62 @@
       "offset": [0, 0],
       "size": [256, 256]
     },
-    "weapons/laser": {
+    "sentinel/arm_left": {
       "page": 6,
+      "rect": [0, 0, 512, 512],
+      "offset": [0, 0],
+      "size": [512, 512]
+    },
+    "sentinel/arm_right": {
+      "page": 7,
+      "rect": [0, 0, 512, 512],
+      "offset": [0, 0],
+      "size": [512, 512]
+    },
+    "sentinel/body": {
+      "page": 8,
+      "rect": [0, 0, 512, 512],
+      "offset": [0, 0],
+      "size": [512, 512]
+    },
+    "sentinel/glow_body": {
+      "page": 9,
+      "rect": [0, 0, 140, 16],
+      "offset": [0, 0],
+      "size": [140, 16]
+    },
+    "sentinel/glow_head": {
+      "page": 10,
+      "rect": [0, 0, 25, 5],
+      "offset": [0, 0],
+      "size": [25, 5]
+    },
+    "sentinel/head": {
+      "page": 11,
+      "rect": [0, 0, 512, 512],
+      "offset": [0, 0],
+      "size": [512, 512]
+    },
+    "sentinel/leg_left": {
+      "page": 12,
+      "rect": [0, 0, 512, 512],
+      "offset": [0, 0],
+      "size": [512, 512]
+    },
+    "sentinel/leg_right": {
+      "page": 13,
+      "rect": [0, 0, 512, 512],
+      "offset": [0, 0],
+      "size": [512, 512]
+    },
+    "weapons/laser": {
+      "page": 14,
       "rect": [0, 0, 121, 225],
       "offset": [0, 0],
       "size": [121, 225]
     },
     "weapons/machine_gun": {
-      "page": 7,
+      "page": 15,
       "rect": [0, 0, 89, 179],
       "offset": [0, 0],
       "size": [89, 179]

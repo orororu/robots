@@ -1,0 +1,45 @@
+{
+  "schema": "robots/chassis@1",
+  "id": "sentinel",
+  "name": "Sentinel",
+  "chassis": "Sentinel",
+  "canvas": [512, 512],
+  "origin": [256, 285],
+  "shadow": { "rect": [80, 150, 352, 270], "radius": 120 },
+  "locomotion": {
+    "kind": "legs",
+    "drive": 200,
+    "turn": 180,
+    "gauge": 160,
+    "z": 0,
+    "stride": 364,
+    "feet": [
+      { "id": "left", "texture": "sentinel/leg_left", "travel": [0, 182] },
+      { "id": "right", "texture": "sentinel/leg_right", "travel": [0, -184] }
+    ]
+  },
+  "joints": [
+    { "id": "arm_left", "parent": "hull", "pivot": [140, 300], "turn_rate": 200, "arc": [-15, 15], "aims": true, "z": 3 },
+    { "id": "arm_right", "parent": "hull", "pivot": [372, 300], "turn_rate": 200, "arc": [-15, 15], "aims": true, "z": 3 },
+    { "id": "head", "parent": "hull", "pivot": [256, 268], "turn_rate": 240, "arc": [-45, 45], "aims": true, "z": 4 }
+  ],
+  "layers": [
+    { "id": "body", "parent": "hull", "texture": "sentinel/body", "z": 1 },
+    { "id": "body_glow", "parent": "hull", "texture": "sentinel/glow_body", "at": [187, 209], "tint": "side", "z": 2 },
+    { "id": "arm_left", "parent": "arm_left", "texture": "sentinel/arm_left", "z": 0 },
+    { "id": "arm_right", "parent": "arm_right", "texture": "sentinel/arm_right", "z": 0 },
+    { "id": "head", "parent": "head", "texture": "sentinel/head", "z": 0 },
+    { "id": "head_glow", "parent": "head", "texture": "sentinel/glow_head", "at": [243, 231], "tint": "side", "z": 1 }
+  ],
+  "mounts": [
+    { "id": "w1", "parent": "arm_right", "at": [393, 166], "size": "M", "z": 1 },
+    { "id": "w2", "parent": "arm_left", "at": [119, 166], "size": "M", "z": 1 }
+  ],
+  "sockets": [
+    { "id": "m1", "parent": "hull", "at": [224, 351], "z": 2 },
+    { "id": "m2", "parent": "hull", "at": [288, 351], "z": 2 },
+    { "id": "m3", "parent": "hull", "at": [256, 351], "z": 2 }
+  ],
+  "battery": { "parent": "hull", "at": [256, 363], "z": -1, "visible": false },
+  "armor": { "light": null, "heavy": null }
+}

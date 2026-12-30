@@ -91,8 +91,8 @@ ul.fx b{font-family:"Saira Condensed",sans-serif;font-size:18px}
 </div>
 
 <section>
-<h1>Turret, swivel or fixed guns</h1>
-<p class="lead">The same Frame robot with its guns attached three ways. Pick one for each side and tap your cards. Both robots keep their front toward the enemy. They stand still facing the enemy and only move when a card says so: Dodge and Zigzag dart aside, Ram drives in and back. A turret just aims; a swivel or fixed gun turns the whole robot to face its target. Cards take effect at once and their animations queue up: try “Spam 6 cards”.</p>
+<h1>Frame and Sentinel</h1>
+<p class="lead">The tracked Frame with its guns attached three ways, and the walking Sentinel. Pick a robot for each side and tap your cards. Both robots keep their front toward the enemy. They stand still facing the enemy and only move when a card says so: Dodge and Zigzag dart aside, Ram drives in and back. A turret just aims; a swivel or fixed gun turns the whole robot to face its target. Cards take effect at once and their animations queue up: try “Spam 6 cards”.</p>
 <div id="rm">Your system asks for reduced motion, so animations are off. <button id="rmOn">Play animations anyway</button></div>
 <div class="row">
 <button id="auto" class="main">Auto battle</button>
@@ -141,11 +141,12 @@ const AREA = { p: { x: [80, 280], y: [392, 462] }, e: { x: [80, 280], y: [178, 2
 // Three descriptions of the Frame: the real one with a full turret, and two
 // variants that differ only in how the guns are attached (variants/*.json).
 const VARIANT = {
-  turret: { file: 'assets/chassis/frame.json', label: 'Turret' },
-  swivel: { file: 'variants/frame_swivel.json', label: 'Swivel ±30°' },
-  fixed: { file: 'variants/frame_fixed.json', label: 'Fixed guns' }
+  turret: { file: 'assets/chassis/frame.json', label: 'Frame, turret' },
+  swivel: { file: 'variants/frame_swivel.json', label: 'Frame, swivel' },
+  fixed: { file: 'variants/frame_fixed.json', label: 'Frame, fixed guns' },
+  sentinel: { file: 'assets/chassis/sentinel.json', label: 'Sentinel' }
 };
-const PICK = { p: 'turret', e: 'fixed' };
+const PICK = { p: 'turret', e: 'sentinel' };
 const LOADOUT = { mounts: { w1: 'laser', w2: 'machine_gun' } }; // the same guns on every robot
 let TEX;
 const CHS = {}, WP = {}, STRIPS = {};
@@ -163,6 +164,7 @@ const DECK = ['Laser', 'Dodge', 'Burst', 'Ram', 'Launch drone', 'Zigzag', 'Laser
 const FX = [
   ['Turret', 'turns to the nearest enemy drone, or to the opponent; fires on the move, the hull keeps driving'],
   ['Swivel ±30°', 'the guns turn up to 30° either way; if the target is further round, the robot stops and turns its hull the rest of the way'],
+  ['Sentinel', 'walks: each foot slides forward and back in a walk cycle as it moves or turns, then it settles into a stance. Each arm carries one gun and turns up to 15° on its own; the head follows the target. Past 15° the whole robot turns, like the swivel'],
   ['Fixed guns', 'the guns point where the hull points: the robot stops, turns to face, fires, then drives on. It turns faster (240°/s against 90°/s)'],
   ['Laser', 'the laser recoils, a beam in your team colour, a burn on the enemy hull'],
   ['Burst', 'three machine gun rounds with tracers'],
@@ -200,7 +202,8 @@ async function loadAssets() {
     C.JOINT = {}; C.MOUNT = {};
     for (const j of C.joints) C.JOINT[j.id] = j;
     for (const m of C.mounts) C.MOUNT[m.id] = m;
-    C.AIM = C.joints.find(j => j.aims) || null;
+    C.ONLY = {};
+    for (const j of C.joints) { const ms = C.mounts.filter(m => m.parent === j.id); C.ONLY[j.id] = ms.length === 1 ? ms[0].id : null; }
     CHS[v] = C;
   }
   for (const id of new Set(Object.values(LOADOUT.mounts))) WP[id] = await get(`weapons/${id}.json`);
@@ -268,6 +271,8 @@ function buildBot(side) {
       mk('image', { href: s.url, x: t.rect[0], y: s.top, width: t.rect[2], height: s.h }, rolls[p.id]);
     }
   });
+  const feet = {};
+  if (L.kind === 'legs') for (const ft of L.feet) add('hull', L.z, g => { feet[ft.id] = mk('g', {}, g); drawTex(feet[ft.id], ft.texture, ...(ft.at || [0, 0])); });
   for (const m of CH.mounts) {
     const w = WP[LOADOUT.mounts[m.id]];
     if (w) add(m.parent, m.z, g => { guns[m.id] = mk('g', {}, g); if (w.texture) drawTex(guns[m.id], w.texture, m.at[0] - w.anchor[0], m.at[1] - w.anchor[1]); });
@@ -275,9 +280,9 @@ function buildBot(side) {
   for (const j of CH.joints) add(j.parent, j.z, g => { joints[j.id] = mk('g', {}, g); fill(j.id, joints[j.id]); });
   fill('hull', body);
   const b = {
-    side, C: CH, root, body, guns, rolls, joints, ang: Object.fromEntries(CH.joints.map(j => [j.id, 0])),
+    side, C: CH, root, body, guns, rolls, feet, joints, ang: Object.fromEntries(CH.joints.map(j => [j.id, 0])),
     x: side === 'p' ? 140 : 220, y: side === 'p' ? 430 : 210, h: side === 'p' ? 0 : 180,
-    odoL: 0, odoR: 0, aim: null, err: 0, hullGoal: null, hold: false, alive: true,
+    odoL: 0, odoR: 0, walk: 0, walked: 0, aim: null, err: 0, hullGoal: null, hold: false, alive: true,
     drive: { mode: 'idle' }, kick: { x: 0, y: 0 }
   };
   bots[side] = b;
@@ -314,6 +319,11 @@ function render(b) {
     const odo = p.side === 'left' ? b.odoL : b.odoR;
     b.rolls[p.id].setAttribute('transform', `translate(0 ${(-mod(odo, L.pod.tread.pitch)).toFixed(2)})`);
   }
+  // Walk cycle: each foot slides along its travel and back once per stride.
+  if (L.kind === 'legs') {
+    const f = (1 - Math.cos(2 * Math.PI * b.walk / L.stride)) / 2;
+    for (const ft of L.feet) b.feet[ft.id].setAttribute('transform', `translate(${(ft.travel[0] * f).toFixed(2)} ${(ft.travel[1] * f).toFixed(2)})`);
+  }
 }
 
 // ---------- turret ----------
@@ -323,24 +333,26 @@ function aimJointOf(C, mount) {
   while (id !== 'hull') { if (C.JOINT[id].aims) return C.JOINT[id]; id = C.JOINT[id].parent; }
   return null;
 }
-// What it takes to put the mount's line of fire through point T (the guns sit
-// off the pivot, so the aim leads a little). J: the joint to turn and ang: its
-// angle, clamped to its arc; hull: how far the hull itself still has to turn.
-// With no mount (idle) only the aiming joint follows, the hull never does.
-function solve(b, T, mount) {
-  const C = b.C, J = mount ? aimJointOf(C, mount) : C.AIM;
-  const lead = (P, ox) => {
-    const dx = T.x - P.x, dy = T.y - P.y, d = Math.max(1, Math.hypot(dx, dy));
-    return angleOf(dx, dy) - Math.asin(clamp(ox * SC / d, -1, 1)) / RAD;
-  };
-  if (J) {
-    const ox = mount ? muzzleLocal(b, mount)[0] - J.pivot[0] : 0;
-    const a = n180(lead(toBoard(b, J.pivot[0], J.pivot[1], J.parent), ox) - b.h - jointTurn(b, J.parent));
-    const c = J.arc ? clamp(a, J.arc[0], J.arc[1]) : a;
-    return { J, ang: c, hull: a - c };
-  }
-  if (!mount) return { J: null, hull: 0 };
-  return { J: null, hull: n180(lead(b, muzzleLocal(b, mount)[0] - C.origin[0]) - b.h) };
+// Bearing from P to T, corrected for a line of fire that runs `ox` canvas px
+// to the side of P (the guns sit off the pivot, so the aim leads a little).
+function lead(T, P, ox) {
+  const dx = T.x - P.x, dy = T.y - P.y, d = Math.max(1, Math.hypot(dx, dy));
+  return angleOf(dx, dy) - Math.asin(clamp(ox * SC / d, -1, 1)) / RAD;
+}
+// Angle for joint J that points the mount's line of fire (or, with no mount,
+// the joint's centre line) at T, clamped to its arc; excess: the part of the
+// turn the arc can't make.
+function jointWant(b, J, T, mount) {
+  const ox = mount ? muzzleLocal(b, mount)[0] - J.pivot[0] : 0;
+  const a = n180(lead(T, toBoard(b, J.pivot[0], J.pivot[1], J.parent), ox) - b.h - jointTurn(b, J.parent));
+  const c = J.arc ? clamp(a, J.arc[0], J.arc[1]) : a;
+  return { ang: c, excess: a - c };
+}
+// How far the hull itself has to turn to aim this mount at T.
+function hullNeed(b, T, mount) {
+  const J = aimJointOf(b.C, mount);
+  if (J) return jointWant(b, J, T, mount).excess;
+  return n180(lead(T, b, muzzleLocal(b, mount)[0] - b.C.origin[0]) - b.h);
 }
 // A gun the hull has to point: the robot stops driving while it aims and fires.
 const hullAimed = (b, mount) => { const J = aimJointOf(b.C, mount); return !J || !!J.arc; };
@@ -357,9 +369,9 @@ async function aim(b, getT, mount) {
   const gen = S.gen;
   b.aim = { getT, mount };
   b.hold = hullAimed(b, mount);
-  const s = solve(b, getT(), mount);
-  if (Math.abs(s.J ? n180(s.ang - b.ang[s.J.id]) : 0) > 25) SND.servo();
-  if (Math.abs(s.hull) > 20) SND.tracks();
+  const J = aimJointOf(b.C, mount);
+  if (J && Math.abs(n180(jointWant(b, J, getT(), mount).ang - b.ang[J.id])) > 25) SND.servo();
+  if (Math.abs(hullNeed(b, getT(), mount)) > 20) SND.tracks();
   b.err = 99; // wait for the next frame to measure
   const until = performance.now() + 2500 * k();
   while (gen === S.gen && b.alive && performance.now() < until) {
@@ -380,6 +392,7 @@ function turnTo(b, goal, dt, mult = 1) {
   b.h += step;
   b.odoL += r * step * RAD;
   b.odoR -= r * step * RAD;
+  b.walk += r * Math.abs(step) * RAD;
   return Math.abs(err - step) < .3;
 }
 // Robots only move when a card tells them to. Otherwise they stand still and
@@ -407,7 +420,7 @@ function drive(b, dt) {
   const gap = (x, y) => Math.hypot(f.x - x, f.y - y);
   if (gap(nx, ny) < CONTACT && gap(nx, ny) < gap(b.x, b.y)) { b.drive = { mode: 'idle' }; D.res(); return; } // touching: stop
   b.x = nx; b.y = ny;
-  b.odoL += step * D.dir / SC; b.odoR += step * D.dir / SC;
+  b.odoL += step * D.dir / SC; b.odoR += step * D.dir / SC; b.walk += step / SC;
   D.dist -= step;
   if (D.dist <= .01) { b.drive = { mode: 'idle' }; D.res(); }
 }
@@ -544,18 +557,26 @@ function tick(now) {
     }
     if (b.alive) {
       const T = b.aim ? b.aim.getT() : idleTarget(b);
-      const s = solve(b, T, b.aim ? b.aim.mount : null);
+      // Every aiming joint follows the target (a turret, both arms, a head).
+      // The one carrying the firing gun lines up that gun's line of fire.
+      const fm = b.aim ? b.aim.mount : null, FJ = fm ? aimJointOf(b.C, fm) : null;
       let jerr = 0;
-      if (s.J) {
-        const err = n180(s.ang - b.ang[s.J.id]);
-        const rate = s.J.turn_rate * (b.aim ? SPD[side] : 1), step = motion ? clamp(err, -rate * dt, rate * dt) : err;
-        b.ang[s.J.id] = n180(b.ang[s.J.id] + step);
-        jerr = Math.abs(err - step);
+      for (const J of b.C.joints) {
+        if (!J.aims) continue;
+        const r = jointWant(b, J, T, J === FJ ? fm : b.C.ONLY[J.id]);
+        const err = n180(r.ang - b.ang[J.id]);
+        const rate = J.turn_rate * (b.aim ? SPD[side] : 1), step = motion ? clamp(err, -rate * dt, rate * dt) : err;
+        b.ang[J.id] = n180(b.ang[J.id] + step);
+        if (J === FJ) jerr = Math.abs(err - step);
       }
-      b.hullGoal = b.aim && b.hold && Math.abs(s.hull) > .2 ? b.h + s.hull : null;
-      b.err = Math.max(jerr, b.aim ? Math.abs(s.hull) : 0);
+      const need = fm ? hullNeed(b, T, fm) : 0;
+      b.hullGoal = b.aim && b.hold && Math.abs(need) > .2 ? b.h + need : null;
+      b.err = Math.max(jerr, b.aim ? Math.abs(need) : 0);
     }
     const kd = Math.exp(-dt * 7); b.kick.x *= kd; b.kick.y *= kd;
+    const Lc = b.C.locomotion;
+    if (Lc.kind === 'legs' && b.walk === b.walked) { const half = Lc.stride / 2, goal = Math.round(b.walk / half) * half; b.walk += (goal - b.walk) * Math.min(1, dt * 6); }
+    b.walked = b.walk;
     render(b);
   }
   for (const d of [...drones]) if (d.shown && !d.gone) stepDrone(d, dt);

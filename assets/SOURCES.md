@@ -32,3 +32,25 @@ Also in `src/frame/`: `legs.png` (the pack's four-pod layer, kept as the
 source of the pod), `assembled.png` (legs, hull and turret flattened) and
 `reference/` (the approved sketch, the sprite reference sheet, assembled
 robots facing up, turned and as the enemy, and an animated preview).
+
+## Sentinel sprite pack
+
+A humanoid chassis seen from directly above, generated with OpenAI image
+generation from the same art direction and an approved overhead sketch. The
+pack's weapon and icon images are pixel-identical to the ones above, so they
+are not duplicated. Use is subject to OpenAI's terms.
+
+| Shipped texture | Master | How it was made |
+|---|---|---|
+| `sentinel/body.webp` | `src/sentinel/body.png` | WebP, quality 90 |
+| `sentinel/head.webp` | `src/sentinel/head.png` | WebP, quality 90 |
+| `sentinel/arm_left.webp` | `src/sentinel/arm_left.png` | WebP, quality 90 |
+| `sentinel/arm_right.webp` | `src/sentinel/arm_right.png` | WebP, quality 90 |
+| `sentinel/leg_left.webp` | `src/sentinel/leg_left.png` | WebP, quality 90 |
+| `sentinel/leg_right.webp` | `src/sentinel/leg_right.png` | WebP, quality 90 |
+| `sentinel/glow_body.webp` | `src/sentinel/glow_body.png` | the lights cut from the pack's 512 px layer (187, 209, 140×16), lossless WebP |
+| `sentinel/glow_head.webp` | `src/sentinel/glow_head.png` | the visor light cut from the pack's 512 px layer (243, 231, 25×5), lossless WebP |
+
+Also in `src/sentinel/`: `assembled.png` (the flattened robot) and
+`reference/` (the approved sketch, the sprite reference sheet, the equipped
+robot as player and enemy, a two-laser loadout and an animated preview).

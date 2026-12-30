@@ -78,6 +78,16 @@ for (const f of list('chassis')) {
       if (!isPoint(p.at)) bad(f, `pod ${p.id}: at is [x, y]`);
     }
   }
+  else if (L.kind === 'legs') {
+    if (!(L.stride > 0)) bad(f, 'legs need a stride (px of travel per walk cycle)');
+    if (!(L.gauge > 0)) bad(f, 'legs need a gauge (for stepping while turning on the spot)');
+    if (!Array.isArray(L.feet) || !L.feet.length) bad(f, 'legs need feet');
+    for (const ft of L.feet || []) {
+      texture(f, ft.texture);
+      if (!isPoint(ft.travel)) bad(f, `foot ${ft.id}: travel is [x, y]`);
+      if (ft.at !== undefined && !isPoint(ft.at)) bad(f, `foot ${ft.id}: at is [x, y]`);
+    }
+  }
   for (const tier of ['light', 'heavy']) texture(f, c.armor?.[tier] ?? null, true);
 }
 

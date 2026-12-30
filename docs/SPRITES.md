@@ -87,11 +87,27 @@ first. A joint's whole group sits at the joint's `z` in its parent.
 |---|---|---|
 | `tracks` | `drive`, `turn`, `gauge` (distance between the left and right tracks), `pod`, `pods` | treads roll |
 | `wheels` | `drive`, `turn`, `wheels: [{ "id", "texture", "at", "radius" }]` | wheels spin |
-| `legs` | `drive`, `turn`, `frames: ["scout/legs_0", ...]`, `stride` (px per frame) | walk cycle, frames advance with distance |
+| `legs` | `drive`, `turn`, `gauge` (for stepping while turning on the spot), `stride`, `feet` | feet slide back and forth in a walk cycle |
 | `hover` | `drive`, `turn`, `bob` (px) | slow bob of the shadow distance |
 | `rotors` | `drive`, `turn`, `rotors: [{ "id", "texture", "at" }]` | rotor discs spin |
 
-Only `tracks` is implemented so far (the Frame).
+`tracks` (the Frame) and `legs` (the Sentinel) are implemented so far.
+
+Legs are **one texture per foot**, slid along its `travel` and back once per
+walk cycle; `stride` is how far the robot moves in one cycle (canvas px).
+Turning on the spot steps too: an angle θ counts as `gauge / 2 × θ` of travel.
+A robot that stops settles into the nearer of the two end stances.
+
+```json
+"locomotion": { "kind": "legs", "drive": 200, "turn": 180, "gauge": 160, "z": 0, "stride": 364,
+  "feet": [
+    { "id": "left", "texture": "sentinel/leg_left", "travel": [0, 182] },
+    { "id": "right", "texture": "sentinel/leg_right", "travel": [0, -184] }
+  ] }
+```
+
+A foot is drawn at its `at` (default `[0, 0]`) plus `travel × (1 − cos φ) / 2`,
+where φ goes once round per `stride`.
 
 Tracks are **one pod texture placed several times**, which saves space when
 the pods look alike (the Frame's four do):
