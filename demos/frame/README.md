@@ -20,7 +20,7 @@ It shows:
 The page loads JSON with `fetch`, so serve it over HTTP rather than opening the file:
 
 ```sh
-python3 -m http.server -d demos/frame 8000   # then open http://localhost:8000
+cd serve && gleam run   # then open http://localhost:8000
 ```
 
 `assets` is a symlink to the repo's `assets/`.
