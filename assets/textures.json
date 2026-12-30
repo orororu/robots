@@ -18,6 +18,42 @@
       "size": [512, 512]
     },
     {
+      "file": "textures/hopper/body.webp",
+      "size": [512, 512]
+    },
+    {
+      "file": "textures/hopper/foot_left.webp",
+      "size": [512, 512]
+    },
+    {
+      "file": "textures/hopper/foot_right.webp",
+      "size": [512, 512]
+    },
+    {
+      "file": "textures/hopper/glow.webp",
+      "size": [19, 7]
+    },
+    {
+      "file": "textures/hopper/shin_left.webp",
+      "size": [512, 512]
+    },
+    {
+      "file": "textures/hopper/shin_right.webp",
+      "size": [512, 512]
+    },
+    {
+      "file": "textures/hopper/thigh_left.webp",
+      "size": [512, 512]
+    },
+    {
+      "file": "textures/hopper/thigh_right.webp",
+      "size": [512, 512]
+    },
+    {
+      "file": "textures/hopper/turret.webp",
+      "size": [512, 512]
+    },
+    {
       "file": "textures/icons/laser.webp",
       "size": [256, 256]
     },
@@ -91,74 +127,128 @@
       "offset": [0, 0],
       "size": [512, 512]
     },
-    "icons/laser": {
+    "hopper/body": {
       "page": 4,
-      "rect": [0, 0, 256, 256],
+      "rect": [0, 0, 512, 512],
       "offset": [0, 0],
-      "size": [256, 256]
+      "size": [512, 512]
     },
-    "icons/machine_gun": {
+    "hopper/foot_left": {
       "page": 5,
-      "rect": [0, 0, 256, 256],
+      "rect": [0, 0, 512, 512],
       "offset": [0, 0],
-      "size": [256, 256]
+      "size": [512, 512]
     },
-    "sentinel/arm_left": {
+    "hopper/foot_right": {
       "page": 6,
       "rect": [0, 0, 512, 512],
       "offset": [0, 0],
       "size": [512, 512]
     },
-    "sentinel/arm_right": {
+    "hopper/glow": {
       "page": 7,
-      "rect": [0, 0, 512, 512],
+      "rect": [0, 0, 19, 7],
       "offset": [0, 0],
-      "size": [512, 512]
+      "size": [19, 7]
     },
-    "sentinel/body": {
+    "hopper/shin_left": {
       "page": 8,
       "rect": [0, 0, 512, 512],
       "offset": [0, 0],
       "size": [512, 512]
     },
-    "sentinel/glow_body": {
+    "hopper/shin_right": {
       "page": 9,
-      "rect": [0, 0, 140, 16],
+      "rect": [0, 0, 512, 512],
       "offset": [0, 0],
-      "size": [140, 16]
+      "size": [512, 512]
     },
-    "sentinel/glow_head": {
+    "hopper/thigh_left": {
       "page": 10,
-      "rect": [0, 0, 25, 5],
+      "rect": [0, 0, 512, 512],
       "offset": [0, 0],
-      "size": [25, 5]
+      "size": [512, 512]
     },
-    "sentinel/head": {
+    "hopper/thigh_right": {
       "page": 11,
       "rect": [0, 0, 512, 512],
       "offset": [0, 0],
       "size": [512, 512]
     },
-    "sentinel/leg_left": {
+    "hopper/turret": {
       "page": 12,
       "rect": [0, 0, 512, 512],
       "offset": [0, 0],
       "size": [512, 512]
     },
-    "sentinel/leg_right": {
+    "icons/laser": {
       "page": 13,
+      "rect": [0, 0, 256, 256],
+      "offset": [0, 0],
+      "size": [256, 256]
+    },
+    "icons/machine_gun": {
+      "page": 14,
+      "rect": [0, 0, 256, 256],
+      "offset": [0, 0],
+      "size": [256, 256]
+    },
+    "sentinel/arm_left": {
+      "page": 15,
+      "rect": [0, 0, 512, 512],
+      "offset": [0, 0],
+      "size": [512, 512]
+    },
+    "sentinel/arm_right": {
+      "page": 16,
+      "rect": [0, 0, 512, 512],
+      "offset": [0, 0],
+      "size": [512, 512]
+    },
+    "sentinel/body": {
+      "page": 17,
+      "rect": [0, 0, 512, 512],
+      "offset": [0, 0],
+      "size": [512, 512]
+    },
+    "sentinel/glow_body": {
+      "page": 18,
+      "rect": [0, 0, 140, 16],
+      "offset": [0, 0],
+      "size": [140, 16]
+    },
+    "sentinel/glow_head": {
+      "page": 19,
+      "rect": [0, 0, 25, 5],
+      "offset": [0, 0],
+      "size": [25, 5]
+    },
+    "sentinel/head": {
+      "page": 20,
+      "rect": [0, 0, 512, 512],
+      "offset": [0, 0],
+      "size": [512, 512]
+    },
+    "sentinel/leg_left": {
+      "page": 21,
+      "rect": [0, 0, 512, 512],
+      "offset": [0, 0],
+      "size": [512, 512]
+    },
+    "sentinel/leg_right": {
+      "page": 22,
       "rect": [0, 0, 512, 512],
       "offset": [0, 0],
       "size": [512, 512]
     },
     "weapons/laser": {
-      "page": 14,
+      "page": 23,
       "rect": [0, 0, 121, 225],
       "offset": [0, 0],
       "size": [121, 225]
     },
     "weapons/machine_gun": {
-      "page": 15,
+      "page": 24,
       "rect": [0, 0, 89, 179],
       "offset": [0, 0],
       "size": [89, 179]

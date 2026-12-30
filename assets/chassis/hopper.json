@@ -1,0 +1,62 @@
+{
+  "schema": "robots/chassis@1",
+  "id": "hopper",
+  "name": "Hopper",
+  "chassis": "Hopper",
+  "canvas": [512, 512],
+  "origin": [256, 259],
+  "shadow": { "rect": [70, 150, 372, 260], "radius": 120 },
+  "locomotion": {
+    "kind": "hop",
+    "drive": 240,
+    "turn": 200,
+    "gauge": 160,
+    "z": 0,
+    "stride": 240,
+    "hop": { "duration": 560, "height": 0.08 },
+    "legs": [
+      {
+        "id": "left", "hip": [168, 303], "knee": [62, 316], "ankle": [119, 371], "mirror": false,
+        "thigh": { "texture": "hopper/thigh_left", "z": 3 },
+        "shin": { "texture": "hopper/shin_left", "z": 1 },
+        "foot": { "texture": "hopper/foot_left", "z": 0 }
+      },
+      {
+        "id": "right", "hip": [343, 303], "knee": [449, 316], "ankle": [392, 371], "mirror": true,
+        "thigh": { "texture": "hopper/thigh_right", "z": 3 },
+        "shin": { "texture": "hopper/shin_right", "z": 1 },
+        "foot": { "texture": "hopper/foot_right", "z": 0 }
+      }
+    ],
+    "keys": [
+      { "t": 0, "hip": 0, "shin": 0, "shift": 0 },
+      { "t": 0.175, "hip": 8, "shin": -14, "shift": 5 },
+      { "t": 0.3, "hip": -12, "shin": 10, "shift": -8 },
+      { "t": 0.475, "hip": 4, "shin": -8, "shift": -22 },
+      { "t": 0.6, "hip": 3, "shin": -6, "shift": -19 },
+      { "t": 0.725, "hip": -8, "shin": 8, "shift": -7 },
+      { "t": 0.85, "hip": 8, "shin": -14, "shift": 4 },
+      { "t": 1, "hip": 0, "shin": 0, "shift": 0 }
+    ],
+    "air": [0.3, 0.85]
+  },
+  "joints": [
+    { "id": "turret", "parent": "hull", "pivot": [256, 232], "turn_rate": 200, "arc": null, "aims": true, "z": 4 }
+  ],
+  "layers": [
+    { "id": "body", "parent": "hull", "texture": "hopper/body", "z": 2 },
+    { "id": "turret", "parent": "turret", "texture": "hopper/turret", "z": 0 },
+    { "id": "glow", "parent": "turret", "texture": "hopper/glow", "at": [247, 230], "tint": "side", "z": 1 }
+  ],
+  "mounts": [
+    { "id": "w1", "parent": "turret", "at": [340, 233], "size": "M", "z": 2 },
+    { "id": "w2", "parent": "turret", "at": [172, 233], "size": "M", "z": 2 }
+  ],
+  "sockets": [
+    { "id": "m1", "parent": "hull", "at": [221, 346], "z": 2.5 },
+    { "id": "m2", "parent": "hull", "at": [290, 346], "z": 2.5 },
+    { "id": "m3", "parent": "hull", "at": [255, 346], "z": 2.5 }
+  ],
+  "battery": { "parent": "hull", "at": [256, 361], "z": -1, "visible": false },
+  "armor": { "light": null, "heavy": null }
+}

@@ -60,7 +60,7 @@ for (const f of list('chassis')) {
   }
   if (c.battery) place('battery', { id: 'battery', ...c.battery });
   const L = c.locomotion;
-  if (!L || !['tracks', 'wheels', 'legs', 'hover', 'rotors'].includes(L.kind)) bad(f, 'locomotion.kind is tracks, wheels, legs, hover or rotors');
+  if (!L || !['tracks', 'wheels', 'legs', 'hop', 'hover', 'rotors'].includes(L.kind)) bad(f, 'locomotion.kind is tracks, wheels, legs, hop, hover or rotors');
   else if (L.kind === 'tracks') {
     if (!(L.gauge > 0)) bad(f, 'tracks need a gauge');
     const pod = L.pod || {}, t = pod.tread || {};
@@ -86,6 +86,19 @@ for (const f of list('chassis')) {
       texture(f, ft.texture);
       if (!isPoint(ft.travel)) bad(f, `foot ${ft.id}: travel is [x, y]`);
       if (ft.at !== undefined && !isPoint(ft.at)) bad(f, `foot ${ft.id}: at is [x, y]`);
+    }
+  }
+  else if (L.kind === 'hop') {
+    if (!(L.stride > 0) || !(L.gauge > 0)) bad(f, 'hop needs a stride and a gauge');
+    if (!(L.hop?.duration > 0) || !(L.hop?.height >= 0)) bad(f, 'hop.duration > 0 and hop.height >= 0');
+    if (!isPoint(L.air) || !(0 <= L.air[0] && L.air[0] < L.air[1] && L.air[1] <= 1)) bad(f, 'air is [from, to] within 0..1');
+    const keys = L.keys || [];
+    if (keys.length < 2 || keys[0].t !== 0 || keys[keys.length - 1].t !== 1 || keys.some((k, i) => i && !(k.t > keys[i - 1].t))) bad(f, 'keys run from t 0 to t 1, in order');
+    for (const k of keys) for (const n of ['hip', 'shin', 'shift']) if (!Number.isFinite(k[n])) bad(f, `key at t ${k.t}: ${n} is a number`);
+    if (!Array.isArray(L.legs) || !L.legs.length) bad(f, 'hop needs legs');
+    for (const g of L.legs || []) {
+      for (const p of ['hip', 'knee', 'ankle']) if (!isPoint(g[p])) bad(f, `leg ${g.id}: ${p} is [x, y]`);
+      for (const p of ['thigh', 'shin', 'foot']) { texture(f, g[p]?.texture); if (!Number.isFinite(g[p]?.z)) bad(f, `leg ${g.id}: ${p}.z is a number`); }
     }
   }
   for (const tier of ['light', 'heavy']) texture(f, c.armor?.[tier] ?? null, true);

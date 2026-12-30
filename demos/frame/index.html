@@ -91,8 +91,8 @@ ul.fx b{font-family:"Saira Condensed",sans-serif;font-size:18px}
 </div>
 
 <section>
-<h1>Frame and Sentinel</h1>
-<p class="lead">The tracked Frame with its guns attached three ways, and the walking Sentinel. Pick a robot for each side and tap your cards. Both robots keep their front toward the enemy. They stand still facing the enemy and only move when a card says so: Dodge and Zigzag dart aside, Ram drives in and back. A turret just aims; a swivel or fixed gun turns the whole robot to face its target. Cards take effect at once and their animations queue up: try “Spam 6 cards”.</p>
+<h1>Frame, Sentinel and Hopper</h1>
+<p class="lead">The tracked Frame with its guns attached three ways, the walking Sentinel and the jumping Hopper. Pick a robot for each side and tap your cards. Both robots keep their front toward the enemy. They stand still facing the enemy and only move when a card says so: Dodge and Zigzag dart aside, Ram drives in and back. A turret just aims; a swivel or fixed gun turns the whole robot to face its target. Cards take effect at once and their animations queue up: try “Spam 6 cards”.</p>
 <div id="rm">Your system asks for reduced motion, so animations are off. <button id="rmOn">Play animations anyway</button></div>
 <div class="row">
 <button id="auto" class="main">Auto battle</button>
@@ -144,9 +144,10 @@ const VARIANT = {
   turret: { file: 'assets/chassis/frame.json', label: 'Frame, turret' },
   swivel: { file: 'variants/frame_swivel.json', label: 'Frame, swivel' },
   fixed: { file: 'variants/frame_fixed.json', label: 'Frame, fixed guns' },
-  sentinel: { file: 'assets/chassis/sentinel.json', label: 'Sentinel' }
+  sentinel: { file: 'assets/chassis/sentinel.json', label: 'Sentinel' },
+  hopper: { file: 'assets/chassis/hopper.json', label: 'Hopper' }
 };
-const PICK = { p: 'turret', e: 'sentinel' };
+const PICK = { p: 'turret', e: 'hopper' };
 const LOADOUT = { mounts: { w1: 'laser', w2: 'machine_gun' } }; // the same guns on every robot
 let TEX;
 const CHS = {}, WP = {}, STRIPS = {};
@@ -165,6 +166,7 @@ const FX = [
   ['Turret', 'turns to the nearest enemy drone, or to the opponent; fires on the move, the hull keeps driving'],
   ['Swivel ±30°', 'the guns turn up to 30° either way; if the target is further round, the robot stops and turns its hull the rest of the way'],
   ['Sentinel', 'walks: each foot slides forward and back in a walk cycle as it moves or turns, then it settles into a stance. Each arm carries one gun and turns up to 15° on its own; the head follows the target. Past 15° the whole robot turns, like the swivel'],
+  ['Hopper', 'jumps instead of driving: no turning first, it leaps straight to the spot while still facing the enemy, the body rising off its shadow. Dodge is a high leap aside, Ram a pounce. Legs fold and kick in three parts (thigh, shin, foot); the gun yoke turns all the way round'],
   ['Fixed guns', 'the guns point where the hull points: the robot stops, turns to face, fires, then drives on. It turns faster (240°/s against 90°/s)'],
   ['Laser', 'the laser recoils, a beam in your team colour, a burn on the enemy hull'],
   ['Burst', 'three machine gun rounds with tracers'],
@@ -249,9 +251,10 @@ const bots = {};
 function buildBot(side) {
   const CH = CHS[PICK[side]];
   const root = mk('g', {}, $('bots'));
+  const shadow = mk('g', {}, root);
   const body = mk('g', {}, root);
   const sh = CH.shadow;
-  mk('rect', { x: sh.rect[0], y: sh.rect[1], width: sh.rect[2], height: sh.rect[3], rx: sh.radius, fill: '#000', opacity: .5, filter: 'url(#soft)' }, body);
+  mk('rect', { x: sh.rect[0], y: sh.rect[1], width: sh.rect[2], height: sh.rect[3], rx: sh.radius, fill: '#000', opacity: .5, filter: 'url(#soft)' }, shadow);
   // Everything is drawn into the hull or into a joint, in z order.
   const items = { hull: [] };
   for (const j of CH.joints) items[j.id] = [];
@@ -271,7 +274,13 @@ function buildBot(side) {
       mk('image', { href: s.url, x: t.rect[0], y: s.top, width: t.rect[2], height: s.h }, rolls[p.id]);
     }
   });
-  const feet = {};
+  const feet = {}, legs = {};
+  // Hop legs: thigh, shin and foot, each at its own depth (the shin and foot
+  // tuck under the body, the thigh lies over it). Posed in render.
+  if (L.kind === 'hop') for (const g of L.legs) {
+    legs[g.id] = {};
+    for (const part of ['thigh', 'shin', 'foot']) add('hull', g[part].z, gr => { legs[g.id][part] = mk('g', {}, gr); drawTex(legs[g.id][part], g[part].texture); });
+  }
   if (L.kind === 'legs') for (const ft of L.feet) add('hull', L.z, g => { feet[ft.id] = mk('g', {}, g); drawTex(feet[ft.id], ft.texture, ...(ft.at || [0, 0])); });
   for (const m of CH.mounts) {
     const w = WP[LOADOUT.mounts[m.id]];
@@ -280,9 +289,9 @@ function buildBot(side) {
   for (const j of CH.joints) add(j.parent, j.z, g => { joints[j.id] = mk('g', {}, g); fill(j.id, joints[j.id]); });
   fill('hull', body);
   const b = {
-    side, C: CH, root, body, guns, rolls, feet, joints, ang: Object.fromEntries(CH.joints.map(j => [j.id, 0])),
+    side, C: CH, root, shadow, body, guns, rolls, feet, legs, joints, ang: Object.fromEntries(CH.joints.map(j => [j.id, 0])),
     x: side === 'p' ? 140 : 220, y: side === 'p' ? 430 : 210, h: side === 'p' ? 0 : 180,
-    odoL: 0, odoR: 0, walk: 0, walked: 0, aim: null, err: 0, hullGoal: null, hold: false, alive: true,
+    odoL: 0, odoR: 0, walk: 0, walked: 0, hopP: 0, hopH: 0, aim: null, err: 0, hullGoal: null, hold: false, alive: true,
     drive: { mode: 'idle' }, kick: { x: 0, y: 0 }
   };
   bots[side] = b;
@@ -319,12 +328,42 @@ function render(b) {
     const odo = p.side === 'left' ? b.odoL : b.odoR;
     b.rolls[p.id].setAttribute('transform', `translate(0 ${(-mod(odo, L.pod.tread.pitch)).toFixed(2)})`);
   }
+  if (L.kind === 'hop') {
+    // The body rises (drawn bigger, nearer the camera) off a shadow that stays
+    // on the ground; the legs follow the jump keyframes.
+    const P = hopPose(L, b.hopP), up = b.hopH * hopBump(L, b.hopP), [ox, oy] = CH.origin;
+    b.body.setAttribute('transform', `translate(${ox} ${(oy + P.shift).toFixed(2)}) scale(${(1 + up).toFixed(4)}) translate(${-ox} ${-oy})`);
+    b.shadow.setAttribute('transform', `translate(${ox} ${oy}) scale(${(1 - up * .8).toFixed(4)}) translate(${-ox} ${-oy})`);
+    b.shadow.setAttribute('opacity', (1 - up * 1.6).toFixed(3));
+    for (const g of L.legs) {
+      const m = g.mirror ? -1 : 1, hip = P.hip * m, shin = P.shin * m; // shin: relative to its neutral sprite
+      const T1 = `rotate(${hip.toFixed(2)} ${g.hip[0]} ${g.hip[1]})`, T2 = `${T1} rotate(${(shin - hip).toFixed(2)} ${g.knee[0]} ${g.knee[1]})`;
+      b.legs[g.id].thigh.setAttribute('transform', T1);
+      b.legs[g.id].shin.setAttribute('transform', T2);
+      b.legs[g.id].foot.setAttribute('transform', `${T2} rotate(${(-shin).toFixed(2)} ${g.ankle[0]} ${g.ankle[1]})`); // follows the ankle, keeps facing forward
+    }
+  }
   // Walk cycle: each foot slides along its travel and back once per stride.
   if (L.kind === 'legs') {
     const f = (1 - Math.cos(2 * Math.PI * b.walk / L.stride)) / 2;
     for (const ft of L.feet) b.feet[ft.id].setAttribute('transform', `translate(${(ft.travel[0] * f).toFixed(2)} ${(ft.travel[1] * f).toFixed(2)})`);
   }
 }
+
+// ---------- hop ----------
+const smooth = u => u * u * (3 - 2 * u);
+// The leg pose and body shift at phase p (0..1) of a hop, between keyframes.
+function hopPose(L, p) {
+  const K = L.keys;
+  let i = 1;
+  while (i < K.length - 1 && K[i].t < p) i++;
+  const a = K[i - 1], c = K[i], u = smooth(clamp((p - a.t) / (c.t - a.t), 0, 1));
+  return { hip: a.hip + (c.hip - a.hip) * u, shin: a.shin + (c.shin - a.shin) * u, shift: a.shift + (c.shift - a.shift) * u };
+}
+// 0 on the ground, 1 at the top of the jump.
+const hopBump = (L, p) => (p <= L.air[0] || p >= L.air[1] ? 0 : Math.sin(Math.PI * (p - L.air[0]) / (L.air[1] - L.air[0])));
+// How far along the ground the jump has got: all of it happens in the air.
+const hopTravel = (L, p) => smooth(clamp((p - L.air[0]) / (L.air[1] - L.air[0]), 0, 1));
 
 // ---------- turret ----------
 // The aiming joint that carries a mount, or null when the gun is on the hull.
@@ -401,11 +440,18 @@ const CONTACT = 90; // centre to centre when two Frames touch front to front
 const facing = b => { const f = bots[other(b.side)]; return angleOf(f.x - b.x, f.y - b.y); };
 // Drive to a point: turn on the spot, then drive straight, in reverse when that
 // is the shorter turn. Resolves on arrival; the robot then turns to face again.
-function driveTo(b, wx, wy, { speed = 1, turn = 1, reverse = true } = {}) {
+function driveTo(b, wx, wy, { speed = 1, turn = 1, reverse = true, height } = {}) {
   return new Promise(res => {
     const ang = angleOf(wx - b.x, wy - b.y), dist = Math.hypot(wx - b.x, wy - b.y);
     if (dist < 1 || !b.alive) return res();
     if (!motion) { b.x = wx; b.y = wy; b.h = facing(b); return res(); }
+    const L = b.C.locomotion;
+    if (L.kind === 'hop') { // no turning first: it jumps in any direction, still facing the enemy
+      const dur = Math.max(L.hop.duration, dist / (L.drive * SC * speed) * 1600);
+      b.drive = { mode: 'leap', fx: b.x, fy: b.y, tx: wx, ty: wy, t: 0, dur, height: height ?? L.hop.height, res };
+      SND.spring();
+      return;
+    }
     const dir = reverse && Math.abs(n180(ang - b.h)) > 90 ? -1 : 1;
     b.drive = { mode: 'turn', goal: dir > 0 ? ang : ang + 180, dir, dist, speed, turn, res };
   });
@@ -414,6 +460,17 @@ function drive(b, dt) {
   const D = b.drive;
   if (b.hold) return; // aiming with the hull
   if (D.mode === 'idle') { turnTo(b, facing(b), dt); return; }
+  if (D.mode === 'leap') {
+    const L = b.C.locomotion, f = bots[other(b.side)];
+    D.t = Math.min(1, D.t + dt * 1000 * SPD[b.side] / D.dur);
+    const e = hopTravel(L, D.t), nx = D.fx + (D.tx - D.fx) * e, ny = D.fy + (D.ty - D.fy) * e;
+    const gap = (x, y) => Math.hypot(f.x - x, f.y - y);
+    if (gap(nx, ny) < CONTACT && gap(nx, ny) < gap(b.x, b.y)) { D.fx = D.tx = b.x; D.fy = D.ty = b.y; } // touching: come down here
+    else { b.x = nx; b.y = ny; }
+    b.hopP = D.t; b.hopH = D.height;
+    if (D.t >= 1) { b.drive = { mode: 'idle' }; b.hopP = 0; D.res(); }
+    return;
+  }
   if (D.mode === 'turn') { if (turnTo(b, D.goal, dt, D.turn * SPD[b.side])) D.mode = 'go'; return; }
   const step = Math.min(D.dist, b.C.locomotion.drive * D.speed * SPD[b.side] * SC * dt);
   const nx = b.x + Math.sin(b.h * RAD) * step * D.dir, ny = b.y - Math.cos(b.h * RAD) * step * D.dir, f = bots[other(b.side)];
@@ -575,6 +632,10 @@ function tick(now) {
     }
     const kd = Math.exp(-dt * 7); b.kick.x *= kd; b.kick.y *= kd;
     const Lc = b.C.locomotion;
+    if (Lc.kind === 'hop' && b.drive.mode !== 'leap') {
+      if (b.walk === b.walked) { const goal = Math.round(b.walk / Lc.stride) * Lc.stride; b.walk += (goal - b.walk) * Math.min(1, dt * 6); }
+      b.hopP = mod(b.walk / Lc.stride, 1); b.hopH = Lc.hop.height * .5;
+    }
     if (Lc.kind === 'legs' && b.walk === b.walked) { const half = Lc.stride / 2, goal = Math.round(b.walk / half) * half; b.walk += (goal - b.walk) * Math.min(1, dt * 6); }
     b.walked = b.walk;
     render(b);
@@ -637,6 +698,7 @@ const SND = {
   clang: () => [523, 1187, 1741, 2390].forEach((f, i) => tone({ f0: f, dur: .45 - i * .08, vol: .09 / (i + 1) + .02 })),
   boom: (s = 1) => { tone({ f0: 90, f1: 30, dur: .6 * s, vol: .5 }); noise({ dur: .9 * s, vol: .4, f0: 2400, f1: 80, attack: .003 }); },
   servo: () => tone({ type: 'sawtooth', f0: 140, f1: 300, dur: .35, vol: .05, filter: ['lowpass', 900] }),
+  spring: () => { tone({ type: 'triangle', f0: 180, f1: 620, dur: .16, vol: .09 }); noise({ dur: .08, vol: .08, type: 'highpass', f0: 2500, delay: .02 }); },
   tracks: () => noise({ dur: .45, vol: .1, type: 'bandpass', f0: 160, f1: 380, q: 2 }),
   buzz: () => tone({ type: 'square', f0: 120, f1: 150, dur: .3, vol: .07, filter: ['lowpass', 1100] }),
   refuse: () => tone({ type: 'square', f0: 110, dur: .18, vol: .08, filter: ['lowpass', 900] }),
@@ -876,7 +938,7 @@ const ANIM = {
     SND.swish(); SND.tracks();
     if (it.mode === 'short') { puff(b.x, b.y + 24, 6, '#6b6760', 600, 10); return lw(it.side, 150); }
     const p = sideSpot(b, Math.random() < .5 ? -1 : 1, 46);
-    await driveTo(b, p.x, p.y, { speed: 2.6, turn: 2.2 });
+    await driveTo(b, p.x, p.y, { speed: 2.6, turn: 2.2, height: .28 });
   },
   async 'Zigzag'(it) {
     const b = bots[it.side];
@@ -885,7 +947,7 @@ const ANIM = {
     for (let i = 0; i < 2 && !S.ended; i++, s = -s) {
       SND.tracks();
       const p = sideSpot(b, s, 32);
-      await driveTo(b, p.x, p.y, { speed: 2.4, turn: 2.4 });
+      await driveTo(b, p.x, p.y, { speed: 2.4, turn: 2.4, height: .14 });
     }
   },
   async 'Ram'(it) {
@@ -896,14 +958,14 @@ const ANIM = {
     }
     const home = { x: b.x, y: b.y }, d = Math.hypot(f.x - b.x, f.y - b.y), t = Math.max(0, (d - CONTACT) / d);
     SND.tracks();
-    await driveTo(b, b.x + (f.x - b.x) * t, b.y + (f.y - b.y) * t, { speed: 3, turn: 2, reverse: false });
+    await driveTo(b, b.x + (f.x - b.x) * t, b.y + (f.y - b.y) * t, { speed: 3, turn: 2, reverse: false, height: .32 });
     if (S.ended || !b.alive) return;
     const dd = Math.max(1, Math.hypot(f.x - b.x, f.y - b.y)), ux = (f.x - b.x) / dd, uy = (f.y - b.y) / dd;
     const p = { x: b.x + ux * 46, y: b.y + uy * 46 };
     b.kick.x -= ux * 4; b.kick.y -= uy * 4; // the rammer bounces a little too
     if (land(it, p.x, p.y)) { sparks(p.x, p.y, '#ffc35a', 14, 30); shake(4, 200); }
     await lw(side, 180);
-    await driveTo(b, home.x, home.y, { speed: 1.6, turn: 1.5 });
+    await driveTo(b, home.x, home.y, { speed: 1.6, turn: 1.5, height: .16 });
   },
   async 'Launch drone'(it) { showDrone(it.drone); await lw(it.side, 300); },
   async 'Shoot down'(it) {

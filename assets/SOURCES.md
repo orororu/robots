@@ -54,3 +54,27 @@ are not duplicated. Use is subject to OpenAI's terms.
 Also in `src/sentinel/`: `assembled.png` (the flattened robot) and
 `reference/` (the approved sketch, the sprite reference sheet, the equipped
 robot as player and enemy, a two-laser loadout and an animated preview).
+
+## Hopper sprite pack
+
+A frog-like jumping chassis seen from directly above, generated with OpenAI
+image generation from the same art direction and an approved sketch. The
+right leg pieces mirror the left ones. The pack's weapon and icon images are
+pixel-identical to ours, so they are not duplicated. Use is subject to
+OpenAI's terms.
+
+| Shipped texture | Master | How it was made |
+|---|---|---|
+| `hopper/body.webp` | `src/hopper/body.png` | WebP, quality 90 |
+| `hopper/turret.webp` | `src/hopper/turret.png` | WebP, quality 90 |
+| `hopper/thigh_left.webp`, `thigh_right.webp` | `src/hopper/thigh_*.png` | WebP, quality 90 |
+| `hopper/shin_left.webp`, `shin_right.webp` | `src/hopper/shin_*.png` | WebP, quality 90 |
+| `hopper/foot_left.webp`, `foot_right.webp` | `src/hopper/foot_*.png` | WebP, quality 90 |
+| `hopper/glow.webp` | `src/hopper/glow.png` | the status light cut from the pack's 512 px layer (247, 230, 19×7), lossless WebP |
+
+Also in `src/hopper/`:
+
+- `assembled.png`: the flattened robot.
+- `jump_animation.json`: the pack's jump keyframes, the source of `keys` in `chassis/hopper.json`.
+- `reference/`: the approved sketch, the sprite reference sheet, the leg rig sheet, the equipped robot as player, as enemy and turned, a mixed loadout and an animated preview.
+

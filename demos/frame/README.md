@@ -1,4 +1,4 @@
-# Frame and Sentinel battle demo
+# Frame, Sentinel and Hopper battle demo
 
 A throwaway prototype of the sprite battle view. It is not wired to `core`; it has its own toy rules.
 
@@ -11,6 +11,7 @@ It shows:
   - fixed guns, where the robot stops and turns its hull to aim.
 
   `variants/frame_swivel.json` and `variants/frame_fixed.json` are the same Frame with only the attachment changed.
+- **The Hopper,** from `assets/chassis/hopper.json`: it leaps instead of driving, and does so without turning, so it always faces the enemy. Its legs fold and kick in three parts, and its body rises off the shadow. Dodge is a high leap and Ram a pounce.
 - **The Sentinel,** a walking robot from `assets/chassis/sentinel.json`: two feet in a walk cycle, two arms that each aim one gun within ±15°, and a head that follows the target.
 - **Movement driven by cards:** robots stand facing the enemy. Dodge and Zigzag dart aside, and Ram drives in and back.
 - **Instant rules with a queue of animations:**

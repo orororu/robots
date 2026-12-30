@@ -88,10 +88,11 @@ first. A joint's whole group sits at the joint's `z` in its parent.
 | `tracks` | `drive`, `turn`, `gauge` (distance between the left and right tracks), `pod`, `pods` | treads roll |
 | `wheels` | `drive`, `turn`, `wheels: [{ "id", "texture", "at", "radius" }]` | wheels spin |
 | `legs` | `drive`, `turn`, `gauge` (for stepping while turning on the spot), `stride`, `feet` | feet slide back and forth in a walk cycle |
+| `hop` | `drive`, `turn`, `gauge`, `stride`, `hop`, `legs`, `keys`, `air` | jumps: legs fold and kick, the body rises off its shadow |
 | `hover` | `drive`, `turn`, `bob` (px) | slow bob of the shadow distance |
 | `rotors` | `drive`, `turn`, `rotors: [{ "id", "texture", "at" }]` | rotor discs spin |
 
-`tracks` (the Frame) and `legs` (the Sentinel) are implemented so far.
+`tracks` (the Frame), `legs` (the Sentinel) and `hop` (the Hopper) are implemented so far.
 
 Legs are **one texture per foot**, slid along its `travel` and back once per
 walk cycle; `stride` is how far the robot moves in one cycle (canvas px).
@@ -108,6 +109,34 @@ A robot that stops settles into the nearer of the two end stances.
 
 A foot is drawn at its `at` (default `[0, 0]`) plus `travel × (1 − cos φ) / 2`,
 where φ goes once round per `stride`.
+
+Hop legs are **jointed**: each leg is a thigh, a shin and a foot, with hip,
+knee and ankle points in the neutral canvas. They are not `joints`, because
+the parts sit at different depths: the Hopper's shins and feet tuck under the
+body (`z` 1 and 0) while the thighs lie over it (`z` 3). Each part has its own
+`z` in the hull.
+
+```json
+"locomotion": { "kind": "hop", "drive": 240, "turn": 200, "gauge": 160, "z": 0, "stride": 240,
+  "hop": { "duration": 560, "height": 0.08 },
+  "legs": [{ "id": "left", "hip": [168, 303], "knee": [62, 316], "ankle": [119, 371], "mirror": false,
+             "thigh": { "texture": "hopper/thigh_left", "z": 3 },
+             "shin": { "texture": "hopper/shin_left", "z": 1 },
+             "foot": { "texture": "hopper/foot_left", "z": 0 } }, ...],
+  "keys": [{ "t": 0, "hip": 0, "shin": 0, "shift": 0 }, ..., { "t": 1, "hip": 0, "shin": 0, "shift": 0 }],
+  "air": [0.3, 0.85] }
+```
+
+- **`keys`:** one jump, from t 0 to t 1, smoothstepped between keys.
+  - `hip` turns the thigh about the hip.
+  - `shin` is the shin's angle relative to its neutral sprite, not to the thigh.
+  - `shift` moves the body along y.
+  - A `mirror` leg uses the negated angles.
+  - The foot follows the ankle and keeps facing forward.
+- **`air`:** the part of the jump spent off the ground. All ground travel happens in it.
+- **The jump's peak** draws the body `1 + height` times bigger, nearer the camera, while the shadow shrinks and fades. `hop.height` is for ordinary hops; a move can ask for a higher jump, such as a leap to dodge.
+- **Moving:** a hopper jumps straight to where it is going without turning first.
+- **Turning on the spot:** it shuffles in small hops, with an angle θ counting as `gauge / 2 × θ` of travel per `stride`.
 
 Tracks are **one pod texture placed several times**, which saves space when
 the pods look alike (the Frame's four do):
