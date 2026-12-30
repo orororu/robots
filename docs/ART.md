@@ -62,26 +62,9 @@ it bolts on: it turns to aim and recoils around this point) and a **muzzle**
 ## Sockets: showing installed parts
 
 Each chassis sprite has named sockets: small mount plates drawn on the hull,
-seen from above, with their positions in a JSON file beside the sprite.
-Coordinates are canvas pixels with the front up; `z` says whether the part
-draws above the hull (weapons on shoulders) or under it (a pack partly
-hidden by the hull):
-
-```json
-{
-  "chassis": "Frame",
-  "weapons": [
-    { "id": "w1", "x": 380, "y": 220, "size": "M", "z": "above" },
-    { "id": "w2", "x": 132, "y": 220, "size": "M", "z": "above" }
-  ],
-  "modules": [
-    { "id": "m1", "x": 160, "y": 320, "z": "above" },
-    { "id": "m2", "x": 352, "y": 320, "z": "above" },
-    { "id": "m3", "x": 256, "y": 170, "z": "above" }
-  ],
-  "battery": { "x": 256, "y": 360, "z": "under" }
-}
-```
+seen from above. Their positions, the draw order and any turning turret go
+in the chassis' description file, `assets/chassis/<id>.json`; the format is
+in docs/SPRITES.md.
 
 How each kind of part is shown:
 

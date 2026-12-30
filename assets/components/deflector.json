@@ -1,0 +1,10 @@
+{
+  "schema": "robots/component@1",
+  "id": "deflector",
+  "part": "Deflector",
+  "kind": "module",
+  "texture": null,
+  "icon": null,
+  "anchor": [0, 0],
+  "effect": { "kind": "shield", "colour": "side" }
+}

@@ -1,0 +1,10 @@
+{
+  "schema": "robots/component@1",
+  "id": "cell",
+  "part": "Cell",
+  "kind": "battery",
+  "texture": null,
+  "icon": null,
+  "anchor": [0, 0],
+  "effect": null
+}

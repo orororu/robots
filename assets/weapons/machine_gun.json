@@ -1,0 +1,12 @@
+{
+  "schema": "robots/weapon@1",
+  "id": "machine_gun",
+  "part": "Machine gun",
+  "size": "S",
+  "texture": "weapons/machine_gun",
+  "icon": "icons/machine_gun",
+  "anchor": [44, 122],
+  "muzzles": [[44, 4]],
+  "recoil": 8,
+  "fire": { "kind": "tracer", "rounds": 3, "interval": 120, "speed": 620 }
+}

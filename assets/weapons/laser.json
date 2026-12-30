@@ -1,0 +1,12 @@
+{
+  "schema": "robots/weapon@1",
+  "id": "laser",
+  "part": "Laser",
+  "size": "M",
+  "texture": "weapons/laser",
+  "icon": "icons/laser",
+  "anchor": [61, 155],
+  "muzzles": [[61, 14]],
+  "recoil": 10,
+  "fire": { "kind": "beam", "colour": "side", "duration": 380 }
+}

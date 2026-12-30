@@ -1,0 +1,87 @@
+{
+  "schema": "robots/textures@1",
+  "pages": [
+    {
+      "file": "textures/frame/body.webp",
+      "size": [512, 512]
+    },
+    {
+      "file": "textures/frame/glow.webp",
+      "size": [20, 12]
+    },
+    {
+      "file": "textures/frame/pod.webp",
+      "size": [135, 184]
+    },
+    {
+      "file": "textures/frame/turret.webp",
+      "size": [512, 512]
+    },
+    {
+      "file": "textures/icons/laser.webp",
+      "size": [256, 256]
+    },
+    {
+      "file": "textures/icons/machine_gun.webp",
+      "size": [256, 256]
+    },
+    {
+      "file": "textures/weapons/laser.webp",
+      "size": [121, 225]
+    },
+    {
+      "file": "textures/weapons/machine_gun.webp",
+      "size": [89, 179]
+    }
+  ],
+  "frames": {
+    "frame/body": {
+      "page": 0,
+      "rect": [0, 0, 512, 512],
+      "offset": [0, 0],
+      "size": [512, 512]
+    },
+    "frame/glow": {
+      "page": 1,
+      "rect": [0, 0, 20, 12],
+      "offset": [0, 0],
+      "size": [20, 12]
+    },
+    "frame/pod": {
+      "page": 2,
+      "rect": [0, 0, 135, 184],
+      "offset": [0, 0],
+      "size": [135, 184]
+    },
+    "frame/turret": {
+      "page": 3,
+      "rect": [0, 0, 512, 512],
+      "offset": [0, 0],
+      "size": [512, 512]
+    },
+    "icons/laser": {
+      "page": 4,
+      "rect": [0, 0, 256, 256],
+      "offset": [0, 0],
+      "size": [256, 256]
+    },
+    "icons/machine_gun": {
+      "page": 5,
+      "rect": [0, 0, 256, 256],
+      "offset": [0, 0],
+      "size": [256, 256]
+    },
+    "weapons/laser": {
+      "page": 6,
+      "rect": [0, 0, 121, 225],
+      "offset": [0, 0],
+      "size": [121, 225]
+    },
+    "weapons/machine_gun": {
+      "page": 7,
+      "rect": [0, 0, 89, 179],
+      "offset": [0, 0],
+      "size": [89, 179]
+    }
+  }
+}
