@@ -924,6 +924,21 @@ pub fn jump() -> Card {
   defence("Jump", [Mobility], 9, 5, All([Attack, Melee]))
 }
 
+/// Hopper moves: a spring-legged jumper. A Leap clears every attack on the
+/// table, ranged and melee alike; a Hop dodges one; a Stomp lands on the
+/// enemy.
+pub fn leap() -> Card {
+  defence("Leap", [Mobility], 11, 8, All([Attack]))
+}
+
+pub fn hop() -> Card {
+  defence("Hop", [Mobility], 6, 5, One([Attack]))
+}
+
+pub fn stomp() -> Card {
+  attack("Stomp", [Melee, Kinetic], 9, 9)
+}
+
 /// Mosquito moves: a flyer is hard to hit, each move against a different
 /// kind of attack.
 /// Rises out of reach of a melee blow.

@@ -62,7 +62,16 @@ pub fn all() -> List(Component) {
 }
 
 pub fn chassis() -> List(Chassis) {
-  [frame(), brute(), tank(), scout(), mosquito(), juggernaut(), carrier()]
+  [
+    frame(),
+    brute(),
+    tank(),
+    scout(),
+    mosquito(),
+    juggernaut(),
+    carrier(),
+    hopper(),
+  ]
 }
 
 // DAMAGE ----------------------------------------------------------------------
@@ -706,5 +715,21 @@ pub fn carrier() -> Chassis {
     module_sockets: 3,
     wear: 0,
     mounts_take: DroneBaysOnly,
+  )
+}
+
+/// A spring-legged jumper: two medium mounts, and jumps that make it hard
+/// to pin down. Leaps lower every attack on the table, so it closes in on
+/// gunners (with Smoke, better still) and fights up close.
+pub fn hopper() -> Chassis {
+  Chassis(
+    "Hopper",
+    hp: 25,
+    capacity: 12.0,
+    weapon_mounts: [4.0, 4.0],
+    cards: [cards.leap(), cards.leap(), cards.hop(), cards.stomp()],
+    module_sockets: 3,
+    wear: 0,
+    mounts_take: AnyWeapon,
   )
 }

@@ -105,6 +105,7 @@ the front, an L one well past it:
 | Mosquito | S | 3 |
 | Juggernaut | L | 4 |
 | Carrier | M, M (drone bays only) | 3 |
+| Hopper | M, M | 3 |
 
 ## What to make
 

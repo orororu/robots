@@ -199,6 +199,10 @@ so over a match your energy is spent roughly in proportion to your deck.
   Mosquito 15/7 (one weapon mount of 2; six dodges: Hover against melee,
   Barrel roll ×2 and Zigzag against range, Dodge ×2 against anything. A
   level monster: weak on purpose, lasers get through).
+  Hopper 25/12 (two medium mounts; a jumper: Leap ×2 lowers every attack
+  on the opponent's table by 8, Hop lowers one by 5, Stomp hits for 9 in
+  melee. Meant for late levels, paired with Smoke as a melee fighter. Not
+  in any loot chart or enemy yet).
   (All HP was halved to make battles about 2.5 times shorter.)
   (Later 15 HP moved from every chassis to armor: Plating was 12.5,
   Frame 45. In a run most fights are against worn-down enemies that chip HP
